@@ -3,76 +3,39 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CyberShield — AI Threat Detection</title>
+  <title>CyberShield 3.1 — Security Intelligence Workspace</title>
   <link rel="stylesheet" href="/static/css/style.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 </head>
 <body>
 
-<!-- ── Sidebar ───────────────────────────────────────────── -->
-<aside class="sidebar">
-  <div class="logo">
-    <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-      <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z"/>
-    </svg>
-    CyberShield
-  </div>
-
-  <nav>
-    <a class="nav-item" data-section="dashboard">
-      <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-        <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 016 3.75h2.25A2.25 2.25 0 0110.5 6v2.25a2.25 2.25 0 01-2.25 2.25H6a2.25 2.25 0 01-2.25-2.25V6zM3.75 15.75A2.25 2.25 0 016 13.5h2.25a2.25 2.25 0 012.25 2.25V18a2.25 2.25 0 01-2.25 2.25H6A2.25 2.25 0 013.75 18v-2.25zM13.5 6a2.25 2.25 0 012.25-2.25H18A2.25 2.25 0 0120.25 6v2.25A2.25 2.25 0 0118 10.5h-2.25a2.25 2.25 0 01-2.25-2.25V6zM13.5 15.75a2.25 2.25 0 012.25-2.25H18a2.25 2.25 0 012.25 2.25V18A2.25 2.25 0 0118 20.25h-2.25A2.25 2.25 0 0113.5 18v-2.25z"/>
-      </svg>
-      <span data-lang-key="nav_dashboard">Dashboard</span>
-    </a>
-    <a class="nav-item" data-section="url">
-      <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-        <path stroke-linecap="round" stroke-linejoin="round" d="M13.19 8.688a4.5 4.5 0 011.242 7.244l-4.5 4.5a4.5 4.5 0 01-6.364-6.364l1.757-1.757m13.35-.622l1.757-1.757a4.5 4.5 0 00-6.364-6.364l-4.5 4.5a4.5 4.5 0 001.242 7.244"/>
-      </svg>
-      <span data-lang-key="nav_url">URL Check</span>
-    </a>
-    <a class="nav-item" data-section="text">
-      <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-        <path stroke-linecap="round" stroke-linejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 01-2.25 2.25h-15a2.25 2.25 0 01-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25m19.5 0v.243a2.25 2.25 0 01-1.07 1.916l-7.5 4.615a2.25 2.25 0 01-2.36 0L3.32 8.91a2.25 2.25 0 01-1.07-1.916V6.75"/>
-      </svg>
-      <span data-lang-key="nav_text">Email Analysis</span>
-    </a>
-    <a class="nav-item" data-section="deepfake">
-      <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-        <path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z"/>
-        <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
-      </svg>
-      <span data-lang-key="nav_deepfake">Deepfake Detection</span>
-    </a>
-    <a class="nav-item" data-section="ransomware">
-      <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c.866-1.5 2.845-2.75 5.303-2.75s4.437 1.25 5.303 2.75M12 12.75m0 0h-1.5m1.5 0h1.5M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
-      </svg>
-      <span data-lang-key="nav_ransomware">Ransomware Detection</span>
-    </a>
-    <a class="nav-item" data-section="history">
-      <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-        <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z"/>
-      </svg>
-      <span data-lang-key="nav_history">History</span>
-    </a>
-  </nav>
-
-  <div class="sidebar-footer">
-    <div class="lang-switcher">
-      <button class="lang-btn active" data-lang="en" onclick="setLang('en')">EN</button>
-      <button class="lang-btn" data-lang="ru" onclick="setLang('ru')">RU</button>
-    </div>
-  </div>
-</aside>
-
 <!-- ── Main Content ──────────────────────────────────────── -->
 <main>
+<header class="workspace-header">
+  <div class="workspace-brand"><span class="brand-mark">⌁</span><span>CyberShield</span><small>SECURITY INTELLIGENCE PLATFORM</small></div>
+  <div class="workspace-controls"><span class="system-chip"><i></i> LOCAL ENGINE</span><div class="lang-switcher"><button class="lang-btn active" data-lang="en" onclick="setLang('en')">EN</button><button class="lang-btn" data-lang="ru" onclick="setLang('ru')">RU</button></div></div>
+</header>
+<div class="module-rail" aria-label="Analysis modules">
+  <button class="module-pill active" data-target="dashboard" onclick="navigate('dashboard')">◫ <span>Overview</span></button>
+  <button class="module-pill" data-target="url" onclick="navigate('url')">↗ <span>URL Analysis</span></button>
+  <button class="module-pill" data-target="text" onclick="navigate('text')">✉ <span>Email & Text</span></button>
+  <button class="module-pill" data-target="deepfake" onclick="navigate('deepfake')">◎ <span>Deepfake</span></button>
+  <button class="module-pill" data-target="ransomware" onclick="navigate('ransomware')">⌁ <span>Ransomware</span></button>
+  <button class="module-pill" data-target="threat-intel" onclick="navigate('threat-intel')">⌕ <span>Threat Intel</span></button>
+  <button class="module-pill" data-target="history" onclick="navigate('history')">◷ <span>History</span></button>
+</div>
+
 
   <!-- Dashboard -->
   <section id="dashboard" class="section">
     <div class="page-header">
       <h1 data-lang-key="dash_title">Overview</h1>
       <p data-lang-key="dash_subtitle">AI-powered threat detection dashboard</p>
+    </div>
+    <div class="map-panel card dashboard-map-panel">
+      <div class="map-heading"><div><h2>Global Security Map</h2><p>Explore country geography. Threat activity is shown only when a verified geographic intelligence source is connected.</p></div><span class="live-indicator">GEOGRAPHIC VIEW</span></div>
+      <div id="threat-map" role="application" aria-label="Interactive world map"></div>
+      <div class="map-country-info" id="map-country-info"><strong>Select a country</strong><span>Click a country to zoom and view its geographic profile. No attack telemetry is fabricated.</span></div>
     </div>
 
     <div class="stats-grid">
@@ -110,21 +73,30 @@
           <span class="stat-value primary" id="stat-deepfake">—</span>
         </div>
         <div class="stat-card">
-          <span class="stat-label">Ransomware</span>
+          <span class="stat-label">Ransomware Text</span>
           <span class="stat-value primary" id="stat-ransomware">—</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Static File Triage</span>
+          <span class="stat-value primary" id="stat-ransomware-file">—</span>
         </div>
       </div>
     </div>
 
+    <div class="dashboard-charts">
+      <div class="card chart-card"><div class="card-title">Risk distribution · recorded scans</div><canvas id="risk-chart" height="230" aria-label="Risk distribution chart"></canvas><p class="chart-note">Calculated from saved scan records.</p></div>
+      <div class="card chart-card"><div class="card-title">Analysis activity · recorded scans</div><canvas id="type-chart" height="230" aria-label="Scans by analysis type chart"></canvas><p class="chart-note">Counts reflect the local database only.</p></div>
+    </div>
     <div class="card" style="border-color:rgba(88,166,255,0.2);background:rgba(88,166,255,0.04)">
       <div style="display:flex;align-items:center;gap:10px;color:var(--primary)">
         <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M11.25 11.25l.041-.02a.75.75 0 011.063.852l-.708 2.836a.75.75 0 001.063.853l.041-.021M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9-3.75h.008v.008H12V8.25z"/>
         </svg>
-        <strong>Powered by Gemma3:4b via Ollama</strong>
+        <strong id="ai-provider-title">Local AI engine — Ollama</strong>
       </div>
       <p style="margin-top:8px;font-size:13px;color:var(--text-muted)">
-        Local AI model — no data leaves your machine. All analysis is performed privately.
+        <span id="ai-status">Checking local AI engine status...</span><br>
+        Local analysis remains on-device. IOC enrichment sends an indicator to VirusTotal only when explicitly requested.
       </p>
     </div>
   </section>
@@ -135,6 +107,8 @@
       <h1 data-lang-key="url_title">URL Phishing Check</h1>
       <p data-lang-key="url_subtitle">Analyze a URL for phishing indicators using Gemma3:4b</p>
     </div>
+<div class="capability-panel"><div class="capability-heading"><span>URL DETECTION CAPABILITIES</span><small>Detection scope · current implementation</small></div><div class="capability-grid"><article class="capability-item"><b>URL normalization</b><p>Canonicalizes the submitted URL before checks.</p></article><article class="capability-item"><b>IP-based URLs</b><p>Flags hosts expressed as IPv4 or IPv6 literals.</p></article><article class="capability-item"><b>Punycode</b><p>Identifies internationalized hostnames encoded with xn-- labels.</p></article><article class="capability-item"><b>Suspicious TLDs</b><p>Checks the hostname suffix against a heuristic watchlist.</p></article><article class="capability-item"><b>Subdomain structure</b><p>Flags unusually deep hostname nesting.</p></article><article class="capability-item"><b>Typosquatting</b><p>Looks for brand-like spelling and edit-distance patterns.</p></article><article class="capability-item"><b>Credential paths</b><p>Checks paths and query keys associated with login and credential capture.</p></article><article class="capability-item"><b>URL structure</b><p>Inspects user-info, encoding, delimiters and unusual URL composition.</p></article></div></div>
+
 
     <div class="card">
       <div class="form-group">
@@ -153,6 +127,11 @@
         <span data-lang-key="analyzing">Analyzing with Gemma3:4b...</span>
       </div>
       <div id="url-result" class="result-box"></div>
+      <div class="evaluation-panel" id="url-evaluation">
+        <div class="evaluation-title"><strong>Model evaluation · Confusion matrix</strong><span class="evaluation-badge">Not yet measured</span></div>
+        <p>No validated, labelled hold-out dataset is currently configured for this detector. True/false positives and negatives, precision, recall and F1 will appear here only after a reproducible benchmark run. No synthetic metrics are displayed.</p>
+        <div class="matrix-placeholder"><span>TP</span><span>FP</span><span>FN</span><span>TN</span></div>
+      </div>
     </div>
   </section>
 
@@ -162,6 +141,8 @@
       <h1 data-lang-key="text_title">Email / Message Analysis</h1>
       <p data-lang-key="text_subtitle">Detect phishing tactics in email or message content</p>
     </div>
+<div class="capability-panel"><div class="capability-heading"><span>EMAIL & TEXT DETECTION CAPABILITIES</span><small>Detection scope · current implementation</small></div><div class="capability-grid"><article class="capability-item"><b>Urgency & fear</b><p>Looks for pressure, threats and urgent calls to action.</p></article><article class="capability-item"><b>Credential requests</b><p>Detects requests for passwords, verification codes or account access.</p></article><article class="capability-item"><b>Brand impersonation</b><p>Identifies language claiming to represent a trusted organization.</p></article><article class="capability-item"><b>Financial manipulation</b><p>Checks payment, banking and prize-related lures.</p></article><article class="capability-item"><b>Suspicious links</b><p>Extracts links actually present in the submitted message.</p></article><article class="capability-item"><b>Evidence-grounded explanation</b><p>Displays the text evidence supporting each triggered indicator.</p></article></div></div>
+
 
     <div class="card">
       <div class="form-group">
@@ -180,6 +161,11 @@
         <span data-lang-key="analyzing">Analyzing with Gemma3:4b...</span>
       </div>
       <div id="text-result" class="result-box"></div>
+      <div class="evaluation-panel" id="text-evaluation">
+        <div class="evaluation-title"><strong>Model evaluation · Confusion matrix</strong><span class="evaluation-badge">Not yet measured</span></div>
+        <p>No validated, labelled hold-out dataset is currently configured for this detector. True/false positives and negatives, precision, recall and F1 will appear here only after a reproducible benchmark run. No synthetic metrics are displayed.</p>
+        <div class="matrix-placeholder"><span>TP</span><span>FP</span><span>FN</span><span>TN</span></div>
+      </div>
     </div>
   </section>
 
@@ -189,6 +175,8 @@
       <h1 data-lang-key="deepfake_title">Deepfake Detection</h1>
       <p data-lang-key="deepfake_subtitle">Upload an image or video to detect AI-generated manipulation</p>
     </div>
+<div class="capability-panel"><div class="capability-heading"><span>MEDIA FORENSICS CAPABILITIES</span><small>Detection scope · current implementation</small></div><div class="capability-grid"><article class="capability-item"><b>Image integrity checks</b><p>Validates uploaded media and inspects visible artifacts.</p></article><article class="capability-item"><b>Frame sampling</b><p>Samples selected frames from supported video files.</p></article><article class="capability-item"><b>Visual model assessment</b><p>Uses the configured vision model for preliminary triage.</p></article><article class="capability-item"><b>Forensic limitations</b><p>A general-purpose vision model is not a validated deepfake detector.</p></article></div></div>
+
 
     <div class="card">
       <div class="upload-zone" id="upload-zone">
@@ -215,6 +203,11 @@
       </div>
 
       <div id="deepfake-result" class="result-box"></div>
+      <div class="evaluation-panel" id="deepfake-evaluation">
+        <div class="evaluation-title"><strong>Model evaluation · Confusion matrix</strong><span class="evaluation-badge">Not yet measured</span></div>
+        <p>No validated, labelled hold-out dataset is currently configured for this detector. True/false positives and negatives, precision, recall and F1 will appear here only after a reproducible benchmark run. No synthetic metrics are displayed.</p>
+        <div class="matrix-placeholder"><span>TP</span><span>FP</span><span>FN</span><span>TN</span></div>
+      </div>
     </div>
   </section>
 
@@ -224,6 +217,8 @@
       <h1 data-lang-key="ransomware_title">Ransomware Detection</h1>
       <p data-lang-key="ransomware_subtitle">Analyze file behavior and patterns to detect ransomware indicators</p>
     </div>
+<div class="capability-panel"><div class="capability-heading"><span>RANSOMWARE TRIAGE CAPABILITIES</span><small>Detection scope · current implementation</small></div><div class="capability-grid"><article class="capability-item"><b>Ransom-note patterns</b><p>Looks for file-encryption demands and recovery instructions.</p></article><article class="capability-item"><b>File indicators</b><p>Checks supported file signatures, hashes and printable strings.</p></article><article class="capability-item"><b>Entropy</b><p>Measures file entropy as a triage signal, not proof of encryption.</p></article><article class="capability-item"><b>Behavior indicators</b><p>Examines submitted behavioral text for suspicious activity.</p></article><article class="capability-item"><b>Execution safety</b><p>Static file triage does not execute the uploaded sample.</p></article></div></div>
+
 
     <div class="card">
       <div class="form-group">
@@ -242,6 +237,39 @@
         <span data-lang-key="analyzing">Analyzing with Gemma3:4b...</span>
       </div>
       <div id="ransomware-result" class="result-box"></div>
+      <div class="evaluation-panel" id="ransomware-evaluation">
+        <div class="evaluation-title"><strong>Model evaluation · Confusion matrix</strong><span class="evaluation-badge">Not yet measured</span></div>
+        <p>No validated, labelled hold-out dataset is currently configured for this detector. True/false positives and negatives, precision, recall and F1 will appear here only after a reproducible benchmark run. No synthetic metrics are displayed.</p>
+        <div class="matrix-placeholder"><span>TP</span><span>FP</span><span>FN</span><span>TN</span></div>
+      </div>
+
+      <hr style="border:0;border-top:1px solid var(--border);margin:24px 0">
+      <div class="form-group">
+        <label for="ransomware-file-input">Static file triage (non-executing)</label>
+        <input type="file" id="ransomware-file-input">
+        <p class="upload-hint" style="margin-top:8px">Analyzes file signature, SHA-256, entropy and selected printable strings. The sample is never executed. Maximum 25 MB.</p>
+      </div>
+      <button id="ransomware-file-btn" class="btn btn-primary" onclick="checkRansomwareFile()">Analyze File</button>
+      <div id="ransomware-file-loading" class="loading-row"><span class="spinner"></span><span>Performing static triage...</span></div>
+      <div id="ransomware-file-result" class="result-box"></div>
+    </div>
+  </section>
+
+  <!-- Threat Intelligence -->
+  <section id="threat-intel" class="section">
+    <div class="page-header">
+      <h1>Threat Intelligence</h1>
+      <p>Enrich a URL, domain, IP address or file hash using VirusTotal.</p>
+    </div>
+    <div class="card">
+      <div class="form-group">
+        <label for="ioc-input">Indicator of Compromise (IOC)</label>
+        <input type="text" id="ioc-input" placeholder="example.com, 8.8.8.8, SHA-256 hash, or https://...">
+      </div>
+      <p style="font-size:13px;color:var(--text-muted);margin-bottom:14px">Privacy: submitting an IOC sends that indicator to VirusTotal when an API key is configured. No lookup occurs until you press the button.</p>
+      <button id="ioc-btn" class="btn btn-primary" onclick="lookupIOC()">Lookup Indicator</button>
+      <div id="ioc-loading" class="loading-row"><span class="spinner"></span><span>Querying threat intelligence provider...</span></div>
+      <div id="ioc-result" class="result-box"></div>
     </div>
   </section>
 
@@ -258,6 +286,7 @@
       <button class="filter-btn" data-filter="text" data-lang-key="hist_filter_text">Email</button>
       <button class="filter-btn" data-filter="deepfake" data-lang-key="hist_filter_df">Deepfake</button>
       <button class="filter-btn" data-filter="ransomware" data-lang-key="hist_filter_ransomware">Ransomware</button>
+      <button class="filter-btn" data-filter="ransomware_file">Static File</button>
     </div>
 
     <div id="history-list" class="history-list"></div>
@@ -268,6 +297,7 @@
 <!-- Toast notification -->
 <div id="toast" class="toast"></div>
 
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="/static/js/app.js"></script>
 </body>
 </html>
