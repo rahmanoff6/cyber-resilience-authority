@@ -1,48 +1,12 @@
-# Python
+.venv/
 venv/
+venv_old/
 __pycache__/
 *.py[cod]
-*.pyo
-*.pyd
-.Python
-*.egg-info/
-dist/
-build/
-*.egg
-.eggs/
-
-# Environment
 .env
-.env.local
-*.env
-
-# Database
-*.db
-*.sqlite3
 cybershield.db
-
-# Uploads
+cybershield.db-shm
+cybershield.db-wal
 uploads/*
 !uploads/.gitkeep
-
-# IDE
-.vscode/
-.idea/
-*.swp
-*.swo
-
-# OS
-.DS_Store
-Thumbs.db
-desktop.ini
-
-# Logs
-*.log
-logs/
-
-# Temp
-tmp/
-temp/
-
-# Local Claude settings
 .claude/

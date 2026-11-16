@@ -1,4 +1,4 @@
-const API = 'http://localhost:8000/api';
+const API = '/api';
 
 // ── Language ──────────────────────────────────────────────
 const LANG = {
@@ -44,10 +44,10 @@ const LANG = {
     hist_filter_ransomware: 'Ransomware',
     hist_empty: 'No scans yet. Run your first analysis.',
     analyzing: 'Analyzing with Gemma3:4b...',
-    result_safe: 'Safe',
+    result_safe: 'No strong indicators detected',
     result_phishing: 'Phishing Detected',
     result_deepfake: 'Deepfake Detected',
-    result_genuine: 'Appears Genuine',
+    result_genuine: 'No manipulation indicators identified',
     indicators_title: 'Indicators Found',
     no_indicators: 'No specific indicators found.',
     risk_high: 'HIGH RISK',
@@ -102,10 +102,10 @@ const LANG = {
     hist_filter_df: 'Дипфейк',
     hist_empty: 'Проверок ещё нет. Запустите первый анализ.',
     analyzing: 'Анализирую с Gemma3:4b...',
-    result_safe: 'Безопасно',
+    result_safe: 'Сильные признаки не обнаружены',
     result_phishing: 'Обнаружен фишинг',
     result_deepfake: 'Обнаружен дипфейк',
-    result_genuine: 'Выглядит подлинным',
+    result_genuine: 'Признаки манипуляции не выявлены',
     indicators_title: 'Обнаруженные признаки',
     no_indicators: 'Конкретных признаков не найдено.',
     risk_high: 'ВЫСОКИЙ РИСК',
@@ -170,13 +170,53 @@ function t(key) { return LANG[currentLang][key] || key; }
 // ── Navigation ────────────────────────────────────────────
 function navigate(section) {
   currentSection = section;
-  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
-  document.getElementById(section).classList.add('active');
+  document.querySelectorAll('.section').forEach(s => { s.classList.remove('active','entering'); });
+  const targetSection = document.getElementById(section);
+  targetSection.classList.add('active','entering');
+  requestAnimationFrame(() => targetSection.classList.remove('entering'));
   document.querySelectorAll('.nav-item').forEach(item => {
     item.classList.toggle('active', item.dataset.section === section);
   });
-  if (section === 'dashboard') loadStats();
+  document.querySelectorAll('.module-pill').forEach(item => item.classList.toggle('active', item.dataset.target === section));
+  window.scrollTo({top: 0, behavior: 'smooth'});
+  if (section === 'dashboard') { loadStats(); initThreatMap(); }
   if (section === 'history') loadHistory();
+}
+
+
+// ── Interactive world map (geographic profile; no invented threat telemetry) ──
+let threatMap = null;
+let countryLayer = null;
+async function initThreatMap() {
+  const host = document.getElementById('threat-map');
+  if (!host || threatMap || !window.L) return;
+  threatMap = L.map(host, {worldCopyJump:true, scrollWheelZoom:false, minZoom:1.4}).setView([22, 12], 1.55);
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+    attribution: '&copy; OpenStreetMap &copy; CARTO', subdomains:'abcd', maxZoom:8
+  }).addTo(threatMap);
+  try {
+    const response = await fetch('https://raw.githubusercontent.com/datasets/geo-countries/master/data/countries.geojson');
+    if (!response.ok) throw new Error('Country boundary source unavailable');
+    const geo = await response.json();
+    countryLayer = L.geoJSON(geo, {
+      style: {color:'#426078', weight:0.65, fillColor:'#172a38', fillOpacity:0.24},
+      onEachFeature: (feature, layer) => {
+        const props = feature.properties || {};
+        const name = props.ADMIN || props.name || props.NAME || 'Unknown country';
+        const iso = props.ISO_A3 || props.ISO3 || props.iso_a3 || 'N/A';
+        layer.on('mouseover', () => layer.setStyle({color:'#65a9ff', weight:1.5, fillOpacity:0.55}));
+        layer.on('mouseout', () => countryLayer.resetStyle(layer));
+        layer.on('click', () => {
+          threatMap.fitBounds(layer.getBounds(), {padding:[24,24], maxZoom:5, animate:true, duration:0.8});
+          const panel = document.getElementById('map-country-info');
+          panel.innerHTML = `<strong>${escapeHtml(name)} <small>${escapeHtml(iso)}</small></strong><span>Geographic profile selected. No verified country-level threat feed is connected, so CyberShield is not reporting attack counts for this location.</span>`;
+        });
+      }
+    }).addTo(threatMap);
+  } catch (err) {
+    document.getElementById('map-country-info').innerHTML = '<strong>Country boundaries unavailable</strong><span>Check the network connection. The map does not substitute sample data for live intelligence.</span>';
+  }
+  setTimeout(() => threatMap.invalidateSize(), 150);
 }
 
 // ── URL Check ─────────────────────────────────────────────
@@ -199,7 +239,7 @@ async function checkUrl() {
   } catch (e) {
     showToast(t('err_server') + ' ' + e.message, 'error');
   } finally {
-    setLoading('url', false);
+    setLoading('url', false); loadStats();
   }
 }
 
@@ -223,7 +263,7 @@ async function checkText() {
   } catch (e) {
     showToast(t('err_server') + ' ' + e.message, 'error');
   } finally {
-    setLoading('text', false);
+    setLoading('text', false); loadStats();
   }
 }
 
@@ -246,7 +286,7 @@ async function checkRansomware() {
   } catch (e) {
     showToast(t('err_server') + ' ' + e.message, 'error');
   } finally {
-    setLoading('ransomware', false);
+    setLoading('ransomware', false); loadStats();
   }
 }
 
@@ -255,7 +295,7 @@ function setupUploadZone() {
   const zone = document.getElementById('upload-zone');
   const fileInput = document.getElementById('file-input');
 
-  zone.addEventListener('click', () => fileInput.click());
+  zone.addEventListener('click', event => { if (event.target !== fileInput) fileInput.click(); });
   zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('dragover'); });
   zone.addEventListener('dragleave', () => zone.classList.remove('dragover'));
   zone.addEventListener('drop', e => {
@@ -272,13 +312,16 @@ function setupUploadZone() {
 function handleFileSelect(file) {
   selectedFile = file;
   const zone = document.getElementById('upload-zone');
+  const fileInput = document.getElementById('file-input');
   zone.innerHTML = `
     <svg width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
       <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
     </svg>
-    <p style="color:var(--success);font-weight:600">${file.name}</p>
+    <p style="color:var(--success);font-weight:600">${escapeHtml(file.name)}</p>
     <p class="upload-hint">${(file.size / 1024 / 1024).toFixed(2)} MB — click to change</p>
   `;
+  // Preserve the original input node so users can change the selected file repeatedly.
+  zone.appendChild(fileInput);
 }
 
 async function checkDeepfake() {
@@ -298,8 +341,29 @@ async function checkDeepfake() {
   } catch (e) {
     showToast(t('err_server') + ' ' + e.message, 'error');
   } finally {
-    setLoading('deepfake', false);
+    setLoading('deepfake', false); loadStats();
   }
+}
+
+// ── Safe rendering helpers ─────────────────────────────────
+function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, char => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[char]));
+}
+
+function resultMeta(data) {
+  const status = data.analysis_status || 'legacy';
+  const method = data.analysis_method || 'legacy-analysis';
+  const confidence = data.confidence || 'not reported';
+  return `<div class="result-meta"><span>Status: ${escapeHtml(status)}</span><span>Method: ${escapeHtml(method)}</span><span>Qualitative confidence: ${escapeHtml(confidence)}</span>${data.confidence_basis ? `<span>Basis: ${escapeHtml(data.confidence_basis)}</span>` : ''}</div>
+    <p style="font-size:12px;color:var(--text-muted);margin-top:8px">${escapeHtml(data.confidence_note || 'Confidence is qualitative, not a calibrated probability.')} ${escapeHtml(data.disclaimer || 'A low-risk result does not prove the input is safe.')}</p>`;
+}
+
+function evidenceHtml(data) {
+  const evidence = Array.isArray(data.evidence) ? data.evidence : [];
+  if (!evidence.length) return '';
+  return `<p class="indicators-title" style="margin-top:14px">Supporting evidence</p><ul class="evidence-list">${evidence.map(item => `<li><strong>${escapeHtml(item.indicator || 'Evidence')}:</strong> ${escapeHtml(item.evidence || '')}</li>`).join('')}</ul>`;
 }
 
 // ── Result Rendering ──────────────────────────────────────
@@ -318,7 +382,7 @@ function showPhishingResult(section, data, isPhishing) {
   const indicators = data.indicators || [];
   const indicatorsHtml = indicators.length
     ? `<p class="indicators-title">${t('indicators_title')}</p>
-       <ul class="indicator-list">${indicators.map(i => `<li class="indicator-item"><span class="indicator-dot"></span>${i}</li>`).join('')}</ul>`
+       <ul class="indicator-list">${indicators.map(i => `<li class="indicator-item"><span class="indicator-dot"></span>${escapeHtml(i)}</li>`).join('')}</ul>`
     : `<p style="color:var(--text-muted);font-size:13px">${t('no_indicators')}</p>`;
 
   box.innerHTML = `
@@ -327,8 +391,10 @@ function showPhishingResult(section, data, isPhishing) {
       <span class="badge ${badgeClass}" style="margin-left:auto">${badgeText}</span>
     </div>
     <div class="result-body">
-      <p class="result-explanation">${data.explanation || ''}</p>
+      <p class="result-explanation">${escapeHtml(data.explanation || '')}</p>
       ${indicatorsHtml}
+      ${evidenceHtml(data)}
+      ${resultMeta(data)}
     </div>
   `;
   box.classList.add('visible');
@@ -338,7 +404,7 @@ function showDeepfakeResult(data) {
   const box = document.getElementById('deepfake-result');
   const isDeepfake = data.is_deepfake;
   const confidence = data.confidence || 'low';
-  const headerClass = isDeepfake ? 'danger' : 'safe';
+  const headerClass = data.risk_level === 'high' || isDeepfake ? 'danger' : data.risk_level === 'medium' ? 'medium' : 'safe';
   const icon = isDeepfake
     ? `<svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>`
     : `<svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z"/></svg>`;
@@ -349,11 +415,11 @@ function showDeepfakeResult(data) {
   const indicators = data.indicators || [];
   const indicatorsHtml = indicators.length
     ? `<p class="indicators-title">${t('indicators_title')}</p>
-       <ul class="indicator-list">${indicators.map(i => `<li class="indicator-item"><span class="indicator-dot"></span>${i}</li>`).join('')}</ul>`
+       <ul class="indicator-list">${indicators.map(i => `<li class="indicator-item"><span class="indicator-dot"></span>${escapeHtml(i)}</li>`).join('')}</ul>`
     : `<p style="color:var(--text-muted);font-size:13px">${t('no_indicators')}</p>`;
 
   const extraInfo = data.media_type === 'video' && data.frames_analyzed
-    ? `<p style="font-size:12px;color:var(--text-muted);margin-top:10px">Frames analyzed: ${data.frames_analyzed} — Deepfake frames: ${data.deepfake_frames}</p>`
+    ? `<p style="font-size:12px;color:var(--text-muted);margin-top:10px">Frames analyzed: ${escapeHtml(data.frames_analyzed)} — Deepfake frames: ${escapeHtml(data.deepfake_frames)}</p>`
     : '';
 
   box.innerHTML = `
@@ -362,16 +428,18 @@ function showDeepfakeResult(data) {
       <span class="badge ${confidenceBadge}" style="margin-left:auto">${t('confidence')}: ${confidence.toUpperCase()}</span>
     </div>
     <div class="result-body">
-      <p class="result-explanation">${data.explanation || ''}</p>
+      <p class="result-explanation">${escapeHtml(data.explanation || '')}</p>
       ${indicatorsHtml}
+      ${evidenceHtml(data)}
+      ${resultMeta(data)}
       ${extraInfo}
     </div>
   `;
   box.classList.add('visible');
 }
 
-function showRansomwareResult(data) {
-  const box = document.getElementById('ransomware-result');
+function showRansomwareResult(data, targetId = 'ransomware-result') {
+  const box = document.getElementById(targetId);
   const isRansomware = data.is_ransomware;
   const riskLevel = data.risk_level || 'low';
   const family = data.ransomware_family || 'Unknown';
@@ -380,14 +448,14 @@ function showRansomwareResult(data) {
     ? `<svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"/></svg>`
     : `<svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z"/></svg>`;
 
-  const title = isRansomware ? `Ransomware Detected: ${family}` : 'No Ransomware Detected';
+  const title = isRansomware ? `Ransomware Detected: ${escapeHtml(family)}` : 'No strong ransomware indicators detected';
   const badgeClass = riskLevel === 'high' ? 'badge-high' : riskLevel === 'medium' ? 'badge-medium' : 'badge-low';
   const badgeText = riskLevel === 'high' ? t('risk_high') : riskLevel === 'medium' ? t('risk_medium') : t('risk_low');
 
   const indicators = data.indicators || [];
   const indicatorsHtml = indicators.length
     ? `<p class="indicators-title">${t('indicators_title')}</p>
-       <ul class="indicator-list">${indicators.map(i => `<li class="indicator-item"><span class="indicator-dot"></span>${i}</li>`).join('')}</ul>`
+       <ul class="indicator-list">${indicators.map(i => `<li class="indicator-item"><span class="indicator-dot"></span>${escapeHtml(i)}</li>`).join('')}</ul>`
     : `<p style="color:var(--text-muted);font-size:13px">${t('no_indicators')}</p>`;
 
   box.innerHTML = `
@@ -396,8 +464,10 @@ function showRansomwareResult(data) {
       <span class="badge ${badgeClass}" style="margin-left:auto">${badgeText}</span>
     </div>
     <div class="result-body">
-      <p class="result-explanation">${data.explanation || ''}</p>
+      <p class="result-explanation">${escapeHtml(data.explanation || '')}</p>
       ${indicatorsHtml}
+      ${evidenceHtml(data)}
+      ${resultMeta(data)}
     </div>
   `;
   box.classList.add('visible');
@@ -416,8 +486,65 @@ async function loadStats() {
     document.getElementById('stat-text').textContent = data.by_type.text;
     document.getElementById('stat-deepfake').textContent = data.by_type.deepfake;
     document.getElementById('stat-ransomware').textContent = data.by_type.ransomware || 0;
+    document.getElementById('stat-ransomware-file').textContent = data.by_type.ransomware_file || 0;
+    drawDashboardCharts(data);
+    const healthResponse = await fetch(`${API}/health`);
+    if (healthResponse.ok) {
+      const health = await healthResponse.json();
+      const status = health.ai;
+      const statusEl = document.getElementById('ai-status');
+      if (status.available && status.model_available) statusEl.textContent = `Connected · ${status.configured_model} available locally.`;
+      else if (status.available) statusEl.textContent = `Ollama is running, but ${status.configured_model} is not installed. Heuristic fallback will be used.`;
+      else statusEl.textContent = 'Ollama is unavailable. Heuristic fallback is active; results will be marked degraded.';
+    }
   } catch (e) { /* server might not be ready */ }
 }
+
+
+// Charts use only aggregate counts returned by /api/history/stats.
+function drawDashboardCharts(stats) {
+  const risk = [
+    {label:'High', value:Number(stats.high_risk||0), color:'#f85149'},
+    {label:'Medium', value:Number(stats.medium_risk||0), color:'#d29922'},
+    {label:'Low', value:Number(stats.low_risk||0), color:'#3fb950'},
+    {label:'Unclassified', value:Number(stats.unclassified||0), color:'#718096'}
+  ];
+  const types = [
+    {label:'URL',value:Number(stats.by_type?.url||0)},
+    {label:'Email / Text',value:Number(stats.by_type?.text||0)},
+    {label:'Deepfake',value:Number(stats.by_type?.deepfake||0)},
+    {label:'Ransomware',value:Number(stats.by_type?.ransomware||0)},
+    {label:'Static file',value:Number(stats.by_type?.ransomware_file||0)}
+  ];
+  drawDonut('risk-chart', risk);
+  drawBars('type-chart', types);
+}
+function canvasContext(id) {
+  const canvas=document.getElementById(id); if(!canvas) return null;
+  const ratio=window.devicePixelRatio||1, width=canvas.clientWidth||500, height=230;
+  canvas.width=width*ratio; canvas.height=height*ratio;
+  const ctx=canvas.getContext('2d'); ctx.scale(ratio,ratio); return {ctx,width,height};
+}
+function drawDonut(id, items) {
+  const c=canvasContext(id); if(!c)return; const {ctx,width,height}=c;
+  const total=items.reduce((s,x)=>s+x.value,0), cx=width/2, cy=height/2-4, radius=68, thick=19;
+  ctx.clearRect(0,0,width,height);
+  ctx.lineWidth=thick; ctx.lineCap='butt';
+  if(!total){ctx.strokeStyle='#30363d';ctx.beginPath();ctx.arc(cx,cy,radius,0,Math.PI*2);ctx.stroke();}
+  else {let a=-Math.PI/2;items.forEach(x=>{if(!x.value)return;const next=a+x.value/total*Math.PI*2;ctx.strokeStyle=x.color;ctx.beginPath();ctx.arc(cx,cy,radius,a,next);ctx.stroke();a=next;});}
+  ctx.textAlign='center';ctx.fillStyle='#e6edf3';ctx.font='700 25px Segoe UI';ctx.fillText(String(total),cx,cy+5);
+  ctx.fillStyle='#8b949e';ctx.font='11px Segoe UI';ctx.fillText('TOTAL',cx,cy+23);
+  const legendY=height-16, gap=Math.min(145,(width-30)/items.length), start=cx-gap*(items.length-1)/2;
+  items.forEach((x,i)=>{const px=start+i*gap;ctx.fillStyle=x.color;ctx.fillRect(px-26,legendY-8,7,7);ctx.fillStyle='#9da7b3';ctx.font='10px Segoe UI';ctx.textAlign='left';ctx.fillText(`${x.label} ${x.value}`,px-15,legendY);});
+}
+function drawBars(id, items) {
+  const c=canvasContext(id);if(!c)return;const {ctx,width,height}=c;
+  ctx.clearRect(0,0,width,height);const max=Math.max(1,...items.map(x=>x.value)), left=28, bottom=height-36, top=18, plotW=width-left-12, plotH=bottom-top;
+  ctx.strokeStyle='#30363d';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(left,top);ctx.lineTo(left,bottom);ctx.lineTo(width-10,bottom);ctx.stroke();
+  const slot=plotW/items.length, barW=Math.min(38,slot*.48);
+  items.forEach((x,i)=>{const h=(x.value/max)*(plotH-8), bx=left+i*slot+(slot-barW)/2, by=bottom-h;ctx.fillStyle='#58a6ff';ctx.fillRect(bx,by,barW,h);ctx.fillStyle='#e6edf3';ctx.font='10px Segoe UI';ctx.textAlign='center';ctx.fillText(String(x.value),bx+barW/2,Math.max(12,by-5));ctx.fillStyle='#8b949e';ctx.font='10px Segoe UI';ctx.fillText(x.label,bx+barW/2,bottom+16);});
+}
+window.addEventListener('resize',()=>{if(currentSection==='dashboard')loadStats();});
 
 // ── History ───────────────────────────────────────────────
 async function loadHistory() {
@@ -442,15 +569,15 @@ async function loadHistory() {
     container.innerHTML = items.map(item => {
       const risk = item.risk_level || 'low';
       const badgeClass = risk === 'high' ? 'badge-high' : risk === 'medium' ? 'badge-medium' : 'badge-low';
-      const typeClass = `type-${item.scan_type}`;
+      const typeClass = `type-${escapeHtml(item.scan_type)}`;
       const typeLabel = item.scan_type.toUpperCase();
       const date = item.created_at ? new Date(item.created_at).toLocaleString() : '—';
       const preview = (item.input_data || '').substring(0, 80);
 
       return `
         <div class="history-item">
-          <span class="history-type-badge ${typeClass}">${typeLabel}</span>
-          <span class="history-input" title="${item.input_data}">${preview}</span>
+          <span class="history-type-badge ${typeClass}">${escapeHtml(typeLabel)}</span>
+          <span class="history-input" title="${escapeHtml(item.input_data)}">${escapeHtml(preview)}</span>
           <span class="badge ${badgeClass}">${risk.toUpperCase()}</span>
           <div style="display:flex;align-items:center;gap:10px">
             <span class="history-time">${date}</span>
@@ -469,6 +596,54 @@ async function deleteScan(id) {
     loadHistory();
     loadStats();
   } catch (e) { showToast(t('err_server'), 'error'); }
+}
+
+// ── Static ransomware file triage ─────────────────────────
+async function checkRansomwareFile() {
+  const input = document.getElementById('ransomware-file-input');
+  const file = input.files && input.files[0];
+  if (!file) { showToast('Select a file to analyze', 'error'); return; }
+  if (file.size > 25 * 1024 * 1024) { showToast('File exceeds the 25 MB limit', 'error'); return; }
+  setLoading('ransomware-file', true);
+  clearResult('ransomware-file');
+  const form = new FormData();
+  form.append('file', file);
+  try {
+    const response = await fetch(`${API}/ransomware/file-check`, { method: 'POST', body: form });
+    if (!response.ok) throw new Error(await response.text());
+    const data = await response.json();
+    showRansomwareResult(data, 'ransomware-file-result');
+  } catch (error) {
+    showToast(t('err_server') + ' ' + error.message, 'error');
+  } finally {
+    setLoading('ransomware-file', false);
+    loadStats();
+  }
+}
+
+// ── Optional external IOC enrichment ─────────────────────
+async function lookupIOC() {
+  const value = document.getElementById('ioc-input').value.trim();
+  if (!value) { showToast('Enter an IOC first', 'error'); return; }
+  setLoading('ioc', true);
+  clearResult('ioc');
+  try {
+    const response = await fetch(`${API}/threat-intel/lookup`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ indicator: value })
+    });
+    if (!response.ok) throw new Error(await response.text());
+    const data = await response.json();
+    const box = document.getElementById('ioc-result');
+    const stats = data.last_analysis_stats || {};
+    const body = data.lookup_status === 'completed'
+      ? `<p class="result-explanation">VirusTotal reported ${escapeHtml(data.malicious || 0)} malicious and ${escapeHtml(data.suspicious || 0)} suspicious detections across reporting engines.</p><p>Type: ${escapeHtml(data.indicator_type)} · Status: ${escapeHtml(data.lookup_status)}</p><pre>${escapeHtml(JSON.stringify(stats, null, 2))}</pre>`
+      : `<p class="result-explanation">${escapeHtml(data.message || `Lookup status: ${data.lookup_status}`)}</p><p>Type: ${escapeHtml(data.indicator_type)} · Provider: ${escapeHtml(data.provider)}</p>`;
+    box.innerHTML = `<div class="result-header medium">Threat intelligence lookup</div><div class="result-body"><p><strong>Indicator:</strong> ${escapeHtml(data.indicator)}</p>${body}<p style="font-size:12px;color:var(--text-muted);margin-top:12px">External reputation is contextual and may be incomplete or outdated.</p></div>`;
+    box.classList.add('visible');
+  } catch (error) {
+    showToast('IOC lookup failed: ' + error.message, 'error');
+  } finally { setLoading('ioc', false); }
 }
 
 // ── Helpers ───────────────────────────────────────────────
