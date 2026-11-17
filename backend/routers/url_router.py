@@ -1,10 +1,9 @@
-import json
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from backend.database import get_db
-from backend.models import ScanHistory
+from backend.services.history_service import record_scan
 from backend.services.url_service import analyze_url
 
 router = APIRouter()
@@ -12,18 +11,14 @@ router = APIRouter()
 
 class URLRequest(BaseModel):
     url: str = Field(min_length=1, max_length=2048)
+    use_ai: bool = True
 
 
 @router.post("/check")
 async def check_url(request: URLRequest, db: Session = Depends(get_db)):
     try:
-        result = await analyze_url(request.url)
+        result = await analyze_url(request.url, use_ai=request.use_ai)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
-    scan = ScanHistory(scan_type="url", input_data=request.url.strip()[:500],
-                       result=json.dumps(result), risk_level=result.get("risk_level", "unknown"))
-    db.add(scan)
-    db.commit()
-    db.refresh(scan)
-    result["scan_id"] = scan.id
+    result["scan_id"] = record_scan(db, "url", result["url"]["normalized"], result)
     return result

@@ -1,0 +1,86 @@
+import asyncio
+import io
+import json
+import os
+import tempfile
+
+import cv2
+import numpy as np
+import pytest
+from PIL import Image, PngImagePlugin
+
+from backend.services import deepfake_service, media_forensics
+from backend.services.deepfake_service import analyze_image_bytes, analyze_video_bytes
+from tests.conftest import fake_ollama
+
+
+def _image(fmt="JPEG", pnginfo=None, size=(160, 120), extra=b""):
+    rng = np.random.default_rng(3)
+    img = Image.fromarray((rng.random((size[1], size[0], 3)) * 255).astype("uint8"))
+    buf = io.BytesIO()
+    img.save(buf, fmt, **({"pnginfo": pnginfo} if pnginfo else {}))
+    return buf.getvalue() + extra
+
+
+def test_without_model_or_provenance_result_is_unclassified_not_genuine():
+    result = asyncio.run(analyze_image_bytes(_image(), "photo.jpg"))
+    assert result["risk_level"] == "unknown" and result["classification"] == "unclassified"
+    assert result["is_deepfake"] is False and result["analysis_status"] == "degraded"
+    assert result["ai"]["status"] == "unavailable"
+    assert result["ela"]["ela_image_png_base64"]
+    json.dumps(result)
+
+
+def test_stable_diffusion_parameters_are_provenance_evidence():
+    info = PngImagePlugin.PngInfo()
+    info.add_text("parameters", "portrait\nSteps: 30, Sampler: Euler a, CFG scale: 7, Seed: 1")
+    result = asyncio.run(analyze_image_bytes(_image("PNG", info), "gen.png"))
+    assert result["risk_level"] == "high" and result["is_deepfake"]
+    assert result["classification"] == "synthetic_declared_in_metadata"
+    assert any(f["id"] == "media.sd_parameters" and f["source"] == "provenance" for f in result["findings"])
+
+
+def test_iptc_ai_source_marker_detected():
+    data = _image(extra=b"<Iptc4xmpExt:DigitalSourceType>http://cv.iptc.org/newscodes/digitalsourcetype/trainedAlgorithmicMedia")
+    findings, _ = media_forensics.provenance_findings(data, None)
+    assert any(f["id"] == "media.iptc_ai_source" for f in findings)
+
+
+def test_model_risk_is_capped_at_medium(monkeypatch):
+    monkeypatch.setattr(deepfake_service, "analyze_image_with_ollama", fake_ollama({
+        "is_deepfake": True, "risk_level": "high", "explanation": "Warped jawline.",
+        "indicators": [{"name": "Boundary artifact", "severity": "high", "evidence": "left jaw"}]}))
+    result = asyncio.run(analyze_image_bytes(_image(), "face.jpg"))
+    assert result["risk_level"] == "medium" and result["is_deepfake"]
+    assert result["model_assessment"] == {"risk_level": "high", "is_deepfake": True, "capped_risk": "medium"}
+    model = [f for f in result["findings"] if f["source"] == "ai"]
+    assert model and all(f["verified"] is False for f in model)
+
+
+@pytest.mark.parametrize("data", [b"not an image at all", b"MZ\x90\x00" + b"\x00" * 64])
+def test_non_images_rejected(data):
+    with pytest.raises(ValueError):
+        asyncio.run(analyze_image_bytes(data, "x.png"))
+
+
+def test_decompression_bomb_guard(monkeypatch):
+    monkeypatch.setattr(Image, "MAX_IMAGE_PIXELS", 1000)
+    with pytest.raises(ValueError, match="pixel limit"):
+        media_forensics.load_image(_image(size=(400, 300)))
+
+
+def test_video_container_validation_and_unclassified_without_model():
+    with pytest.raises(ValueError):
+        asyncio.run(analyze_video_bytes(b"MZ" + b"\x00" * 64, "v.mp4", ".mp4"))
+    path = tempfile.mktemp(suffix=".mp4")
+    writer = cv2.VideoWriter(path, cv2.VideoWriter_fourcc(*"mp4v"), 10, (64, 48))
+    for i in range(20):
+        writer.write(np.full((48, 64, 3), i * 10, np.uint8))
+    writer.release()
+    try:
+        data = open(path, "rb").read()
+    finally:
+        os.unlink(path)
+    result = asyncio.run(analyze_video_bytes(data, "v.mp4", ".mp4"))
+    assert result["media"]["container"] == "mp4/mov" and result["media"]["frame_count"] == 20
+    assert result["risk_level"] == "unknown"

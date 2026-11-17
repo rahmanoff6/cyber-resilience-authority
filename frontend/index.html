@@ -3,301 +3,313 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CyberShield 3.2 — Global Threat Workspace</title>
+  <meta name="color-scheme" content="dark" />
+  <title>CyberShield — Security Intelligence Workspace</title>
+  <link rel="stylesheet" href="/static/vendor/leaflet/leaflet.css" />
   <link rel="stylesheet" href="/static/css/style.css" />
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 </head>
 <body>
+<a class="skip-link" href="#workspace">Skip to workspace</a>
 
-<!-- ── Main Content ──────────────────────────────────────── -->
-<main>
-<header class="workspace-header">
-  <div class="workspace-brand"><span class="brand-mark">⌁</span><span>CyberShield</span><small>SECURITY INTELLIGENCE PLATFORM</small></div>
-  <div class="workspace-controls"><span class="system-chip"><i></i> LOCAL ENGINE</span><div class="lang-switcher"><button class="lang-btn active" data-lang="en" onclick="setLang('en')">EN</button><button class="lang-btn" data-lang="ru" onclick="setLang('ru')">RU</button></div></div>
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-mark" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2.8 4.5 5.6v5.9c0 4.6 3.1 8.6 7.5 9.7 4.4-1.1 7.5-5.1 7.5-9.7V5.6L12 2.8Z"/><path d="m8.8 12.1 2.2 2.2 4.3-4.6"/></svg>
+    </span>
+    <span class="brand-name">CyberShield</span>
+    <span class="brand-tag" data-i18n="brand_tag">Security Intelligence Workspace</span>
+  </div>
+  <div class="topbar-status">
+    <span class="status-chip" id="chip-ai" title="Local AI engine status"><i></i><span>AI engine…</span></span>
+    <span class="status-chip" id="chip-ti" title="Threat intelligence providers"><i></i><span>Intel…</span></span>
+    <div class="lang-switch" role="group" aria-label="Language">
+      <button type="button" class="lang-btn active" data-lang="en">EN</button>
+      <button type="button" class="lang-btn" data-lang="ru">RU</button>
+    </div>
+  </div>
 </header>
-<div class="module-rail" aria-label="Analysis modules">
-  <button class="module-pill active" data-target="dashboard" onclick="navigate('dashboard')">◫ <span>Overview</span></button>
-  <button class="module-pill" data-target="url" onclick="navigate('url')">↗ <span>URL Analysis</span></button>
-  <button class="module-pill" data-target="text" onclick="navigate('text')">✉ <span>Email & Text</span></button>
-  <button class="module-pill" data-target="deepfake" onclick="navigate('deepfake')">◎ <span>Deepfake</span></button>
-  <button class="module-pill" data-target="ransomware" onclick="navigate('ransomware')">⌁ <span>Ransomware</span></button>
-  <button class="module-pill" data-target="threat-intel" onclick="navigate('threat-intel')">⌕ <span>Threat Intel</span></button>
-  <button class="module-pill" data-target="history" onclick="navigate('history')">◷ <span>History</span></button>
-</div>
 
+<nav class="module-rail" aria-label="Analysis modules">
+  <button type="button" class="module-pill active" data-target="dashboard"><span data-i18n="nav_dashboard">Dashboard</span></button>
+  <button type="button" class="module-pill" data-target="url"><span data-i18n="nav_url">URL Check</span></button>
+  <button type="button" class="module-pill" data-target="text"><span data-i18n="nav_text">Email Analysis</span></button>
+  <button type="button" class="module-pill" data-target="deepfake"><span data-i18n="nav_deepfake">Deepfake Detection</span></button>
+  <button type="button" class="module-pill" data-target="ransomware"><span data-i18n="nav_ransomware">Ransomware Detection</span></button>
+  <button type="button" class="module-pill" data-target="threat-intel"><span data-i18n="nav_ti">Threat Intelligence</span></button>
+  <button type="button" class="module-pill" data-target="history"><span data-i18n="nav_history">History</span></button>
+</nav>
 
-  <!-- Dashboard -->
-  <section id="dashboard" class="section">
-    <div class="page-header">
-      <h1 data-lang-key="dash_title">Overview</h1>
-      <p data-lang-key="dash_subtitle">AI-powered threat detection dashboard</p>
+<main id="workspace" tabindex="-1">
+
+<!-- ═════════════ DASHBOARD ═════════════ -->
+<section id="dashboard" class="section active" aria-labelledby="dash-h">
+  <div class="section-head">
+    <div>
+      <h1 id="dash-h" data-i18n="dash_title">Security overview</h1>
+      <p data-i18n="dash_sub">Every number on this page is computed from analyses recorded in this installation.</p>
     </div>
-    <div class="map-panel card dashboard-map-panel">
-      <div class="map-heading"><div><h2>Global Security Map</h2><p>Explore country geography. Threat activity is shown only when a verified geographic intelligence source is connected.</p></div><span class="live-indicator">GEOGRAPHIC VIEW</span></div>
-      <div id="threat-map" role="application" aria-label="Interactive world map"></div>
-      <div class="map-country-info" id="map-country-info"><strong>Select a country</strong><span>Click a country to zoom and view its geographic profile. No attack telemetry is fabricated.</span></div>
-    </div>
+    <button type="button" class="btn btn-ghost btn-sm" data-action="refresh-dashboard">Refresh</button>
+  </div>
 
-    <div class="stats-grid">
-      <div class="stat-card">
-        <span class="stat-label" data-lang-key="dash_total">Total Scans</span>
-        <span class="stat-value primary" id="stat-total">—</span>
+  <div class="kpi-row" id="kpi-row">
+    <div class="kpi"><span class="kpi-label" data-i18n="kpi_total">Total scans</span><strong id="kpi-total">—</strong><small id="kpi-range">&nbsp;</small></div>
+    <div class="kpi kpi-high"><span class="kpi-label"><i class="sev-dot high"></i><span data-i18n="kpi_high">High risk</span></span><strong id="kpi-high">—</strong><small id="kpi-high-pct">&nbsp;</small></div>
+    <div class="kpi kpi-medium"><span class="kpi-label"><i class="sev-dot medium"></i><span data-i18n="kpi_medium">Medium risk</span></span><strong id="kpi-medium">—</strong><small id="kpi-medium-pct">&nbsp;</small></div>
+    <div class="kpi kpi-low"><span class="kpi-label"><i class="sev-dot low"></i><span data-i18n="kpi_low">Low risk</span></span><strong id="kpi-low">—</strong><small id="kpi-low-pct">&nbsp;</small></div>
+    <div class="kpi kpi-unknown"><span class="kpi-label"><i class="sev-dot unknown"></i><span data-i18n="kpi_unknown">Unclassified</span></span><strong id="kpi-unknown">—</strong><small id="kpi-unknown-pct">&nbsp;</small></div>
+  </div>
+
+  <div class="panel map-panel">
+    <div class="panel-head">
+      <div>
+        <h2 data-i18n="map_title">Global Security Map</h2>
+        <p class="muted" data-i18n="map_sub">Interactive country geography with provider-attributed intelligence from your own lookups. This is not live global attack telemetry.</p>
       </div>
-      <div class="stat-card">
-        <span class="stat-label" data-lang-key="dash_high">High Risk</span>
-        <span class="stat-value danger" id="stat-high">—</span>
-      </div>
-      <div class="stat-card">
-        <span class="stat-label" data-lang-key="dash_medium">Medium Risk</span>
-        <span class="stat-value warning" id="stat-medium">—</span>
-      </div>
-      <div class="stat-card">
-        <span class="stat-label" data-lang-key="dash_low">Low Risk</span>
-        <span class="stat-value success" id="stat-low">—</span>
+      <div class="map-tools">
+        <span class="pill-label" id="map-basis">GEOGRAPHY</span>
+        <button type="button" class="btn btn-ghost btn-sm" data-action="map-reset">Reset view</button>
       </div>
     </div>
-
-    <div class="card">
-      <div class="card-title">Scans by type</div>
-      <div class="stats-grid" style="margin-bottom:0">
-        <div class="stat-card">
-          <span class="stat-label">URL</span>
-          <span class="stat-value primary" id="stat-url">—</span>
+    <div class="map-layout">
+      <div class="map-wrap">
+        <div id="threat-map" role="application" aria-label="Interactive world map. Click a country to inspect it."></div>
+        <div class="map-overlay" id="map-empty" hidden>
+          <strong>No geolocated intelligence yet</strong>
+          <span>Country markers appear only when a configured provider (VirusTotal, AbuseIPDB) reports a country for an indicator you looked up. Nothing is simulated.</span>
+          <button type="button" class="btn btn-sm btn-primary" data-nav="threat-intel">Open Threat Intelligence</button>
         </div>
-        <div class="stat-card">
-          <span class="stat-label">Email / Text</span>
-          <span class="stat-value primary" id="stat-text">—</span>
-        </div>
-        <div class="stat-card">
-          <span class="stat-label">Deepfake</span>
-          <span class="stat-value primary" id="stat-deepfake">—</span>
-        </div>
-        <div class="stat-card">
-          <span class="stat-label">Ransomware Text</span>
-          <span class="stat-value primary" id="stat-ransomware">—</span>
-        </div>
-        <div class="stat-card">
-          <span class="stat-label">Static File Triage</span>
-          <span class="stat-value primary" id="stat-ransomware-file">—</span>
+        <div class="map-legend" id="map-legend" hidden>
+          <span class="legend-title">Max provider verdict</span>
+          <span><i class="sev-dot high"></i>Malicious</span><span><i class="sev-dot medium"></i>Suspicious</span><span><i class="sev-dot low"></i>Harmless / no detections</span>
+          <span class="muted">Circle area ∝ observations</span>
         </div>
       </div>
+      <aside class="map-side" id="map-side" aria-live="polite">
+        <div class="map-side-empty">
+          <strong>Select a country</strong>
+          <span>Hover to highlight, click to zoom and open its profile. Scroll-zoom activates after you click the map.</span>
+        </div>
+      </aside>
     </div>
+  </div>
 
-    <div class="dashboard-charts">
-      <div class="card chart-card"><div class="card-title">Risk distribution · recorded scans</div><canvas id="risk-chart" height="230" aria-label="Risk distribution chart"></canvas><p class="chart-note">Calculated from saved scan records.</p></div>
-      <div class="card chart-card"><div class="card-title">Analysis activity · recorded scans</div><canvas id="type-chart" height="230" aria-label="Scans by analysis type chart"></canvas><p class="chart-note">Counts reflect the local database only.</p></div>
+  <div class="grid-2">
+    <div class="panel">
+      <div class="panel-head"><h2 data-i18n="chart_risk">Risk distribution</h2><span class="muted small">recorded scans</span></div>
+      <div id="chart-risk" class="hbar-chart" role="img" aria-label="Risk distribution of recorded scans"></div>
     </div>
-    <div class="card" style="border-color:rgba(88,166,255,0.2);background:rgba(88,166,255,0.04)">
-      <div style="display:flex;align-items:center;gap:10px;color:var(--primary)">
-        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M11.25 11.25l.041-.02a.75.75 0 011.063.852l-.708 2.836a.75.75 0 001.063.853l.041-.021M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9-3.75h.008v.008H12V8.25z"/>
-        </svg>
-        <strong id="ai-provider-title">Local AI engine — Ollama</strong>
-      </div>
-      <p style="margin-top:8px;font-size:13px;color:var(--text-muted)">
-        <span id="ai-status">Checking local AI engine status...</span><br>
-        Local analysis remains on-device. IOC enrichment sends an indicator to VirusTotal only when explicitly requested.
-      </p>
+    <div class="panel">
+      <div class="panel-head"><h2 data-i18n="chart_modules">Scans by module</h2><span class="muted small">recorded scans</span></div>
+      <div id="chart-modules" class="hbar-chart" role="img" aria-label="Scans by analysis module"></div>
     </div>
-  </section>
+  </div>
 
-  <!-- URL Check -->
-  <section id="url" class="section">
-    <div class="page-header">
-      <h1 data-lang-key="url_title">URL Phishing Check</h1>
-      <p data-lang-key="url_subtitle">Analyze a URL for phishing indicators using Gemma3:4b</p>
+  <div class="panel">
+    <div class="panel-head">
+      <div><h2 data-i18n="chart_trend">Detection activity</h2><span class="muted small">daily scans by risk level · last 30 days (UTC)</span></div>
+      <button type="button" class="btn btn-ghost btn-sm" data-action="toggle-trend-table" aria-pressed="false">Table view</button>
     </div>
-<div class="capability-panel"><div class="capability-heading"><span>URL DETECTION CAPABILITIES</span><small>Detection scope · current implementation</small></div><div class="capability-grid"><article class="capability-item"><b>URL normalization</b><p>Canonicalizes the submitted URL before checks.</p></article><article class="capability-item"><b>IP-based URLs</b><p>Flags hosts expressed as IPv4 or IPv6 literals.</p></article><article class="capability-item"><b>Punycode</b><p>Identifies internationalized hostnames encoded with xn-- labels.</p></article><article class="capability-item"><b>Suspicious TLDs</b><p>Checks the hostname suffix against a heuristic watchlist.</p></article><article class="capability-item"><b>Subdomain structure</b><p>Flags unusually deep hostname nesting.</p></article><article class="capability-item"><b>Typosquatting</b><p>Looks for brand-like spelling and edit-distance patterns.</p></article><article class="capability-item"><b>Credential paths</b><p>Checks paths and query keys associated with login and credential capture.</p></article><article class="capability-item"><b>URL structure</b><p>Inspects user-info, encoding, delimiters and unusual URL composition.</p></article></div></div>
+    <div class="chart-legend" id="trend-legend"></div>
+    <div id="chart-trend" class="trend-chart"></div>
+    <div id="trend-table" class="table-wrap" hidden></div>
+  </div>
 
+  <div class="grid-2">
+    <div class="panel">
+      <div class="panel-head"><h2 data-i18n="recent_title">Recent security events</h2><button type="button" class="btn btn-ghost btn-sm" data-nav="history">All history</button></div>
+      <ul class="event-list" id="recent-events"><li class="muted">Loading…</li></ul>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><h2 data-i18n="eval_title">Detector evaluation status</h2></div>
+      <div id="eval-overview" class="eval-overview"></div>
+      <p class="muted small">Metrics are shown only from labelled benchmark runs (<code>python -m backend.evaluation</code>). Scan history is never used as ground truth.</p>
+    </div>
+  </div>
+</section>
 
-    <div class="card">
-      <div class="form-group">
-        <label data-lang-key="url_label">URL to analyze</label>
-        <input type="text" id="url-input" data-lang-placeholder="url_placeholder" placeholder="https://example.com/login"
-          onkeydown="if(event.key==='Enter') checkUrl()" />
-      </div>
-      <button id="url-btn" class="btn btn-primary" onclick="checkUrl()">
-        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 15.803 7.5 7.5 0 0015.803 15.803z"/>
-        </svg>
-        <span data-lang-key="url_btn">Analyze URL</span>
-      </button>
-      <div id="url-loading" class="loading-row">
-        <span class="spinner"></span>
-        <span data-lang-key="analyzing">Analyzing with Gemma3:4b...</span>
-      </div>
-      <div id="url-result" class="result-box"></div>
-      <div class="evaluation-panel" id="url-evaluation">
-        <div class="evaluation-title"><strong>Model evaluation · Confusion matrix</strong><span class="evaluation-badge">Not yet measured</span></div>
-        <p>No validated, labelled hold-out dataset is currently configured for this detector. True/false positives and negatives, precision, recall and F1 will appear here only after a reproducible benchmark run. No synthetic metrics are displayed.</p>
-        <div class="matrix-placeholder"><span>TP</span><span>FP</span><span>FN</span><span>TN</span></div>
+<!-- ═════════════ URL ═════════════ -->
+<section id="url" class="section" aria-labelledby="url-h">
+  <div class="section-head"><div>
+    <h1 id="url-h" data-i18n="url_title">URL Analysis</h1>
+    <p data-i18n="url_sub">Structural phishing and malicious-URL analysis with optional local AI review. The URL is never fetched.</p>
+  </div></div>
+  <div class="capabilities" data-module="url"></div>
+  <div class="panel input-panel">
+    <label class="input-label" for="url-input">URL to analyze</label>
+    <div class="input-row">
+      <input type="text" id="url-input" class="field mono" autocomplete="off" spellcheck="false" maxlength="2048"
+             placeholder="https://example.com/login — defanged forms like hxxps://evil[.]com are accepted" />
+      <button type="button" class="btn btn-primary" id="url-btn" data-action="run-url">Analyze URL</button>
+    </div>
+    <div class="input-foot">
+      <label class="toggle"><input type="checkbox" id="url-ai" checked /> <span>Include local AI review (Gemma)</span></label>
+      <span class="muted small">Nothing is sent outside this computer.</span>
+    </div>
+    <div class="loading" id="url-loading" hidden><span class="spinner"></span><span>Analyzing…</span></div>
+  </div>
+  <div id="url-result" class="report" hidden></div>
+  <div class="evaluation" data-detector="url"></div>
+</section>
+
+<!-- ═════════════ TEXT ═════════════ -->
+<section id="text" class="section" aria-labelledby="text-h">
+  <div class="section-head"><div>
+    <h1 id="text-h" data-i18n="text_title">Email &amp; Message Analysis</h1>
+    <p data-i18n="text_sub">Social-engineering, BEC and credential-harvesting detection with evidence highlighting. Paste full headers to enable sender checks.</p>
+  </div></div>
+  <div class="capabilities" data-module="text"></div>
+  <div class="panel input-panel">
+    <label class="input-label" for="text-input">Message content <span class="muted">(optionally include raw headers: From, Reply-To, Authentication-Results)</span></label>
+    <textarea id="text-input" class="field" rows="9" maxlength="20000" spellcheck="false"
+      placeholder="From: Support &lt;support@example.com&gt;&#10;Subject: Action required&#10;&#10;Paste the email or message text here…"></textarea>
+    <div class="input-foot">
+      <label class="toggle"><input type="checkbox" id="text-ai" checked /> <span>Include local AI review (Gemma)</span></label>
+      <span class="muted small"><span id="text-count">0</span> / 20,000 characters</span>
+      <button type="button" class="btn btn-primary" id="text-btn" data-action="run-text">Analyze message</button>
+    </div>
+    <div class="loading" id="text-loading" hidden><span class="spinner"></span><span>Analyzing…</span></div>
+  </div>
+  <div id="text-result" class="report" hidden></div>
+  <div class="evaluation" data-detector="text"></div>
+</section>
+
+<!-- ═════════════ DEEPFAKE ═════════════ -->
+<section id="deepfake" class="section" aria-labelledby="df-h">
+  <div class="section-head"><div>
+    <h1 id="df-h" data-i18n="df_title">Deepfake &amp; Synthetic Media</h1>
+    <p data-i18n="df_sub">Provenance metadata, Error Level Analysis and preliminary vision-model review. Not a validated forensic detector.</p>
+  </div></div>
+  <div class="capabilities" data-module="deepfake"></div>
+  <div class="panel input-panel">
+    <div class="dropzone" id="df-drop" tabindex="0" role="button" aria-label="Choose an image or video to analyze">
+      <input type="file" id="df-file" accept=".jpg,.jpeg,.png,.webp,.bmp,.mp4,.avi,.mov,.mkv,.webm" hidden />
+      <div class="dropzone-body" id="df-drop-body">
+        <strong>Drop an image or video, or click to choose</strong>
+        <span class="muted small">JPG · PNG · WEBP · BMP up to 25 MB · MP4 · MOV · AVI · MKV · WEBM up to 100 MB. Content is validated, not just the extension.</span>
       </div>
     </div>
-  </section>
-
-  <!-- Text Analysis -->
-  <section id="text" class="section">
-    <div class="page-header">
-      <h1 data-lang-key="text_title">Email / Message Analysis</h1>
-      <p data-lang-key="text_subtitle">Detect phishing tactics in email or message content</p>
+    <div class="input-foot">
+      <span class="muted small" id="df-selected">No file selected</span>
+      <button type="button" class="btn btn-primary" id="deepfake-btn" data-action="run-deepfake">Analyze media</button>
     </div>
-<div class="capability-panel"><div class="capability-heading"><span>EMAIL & TEXT DETECTION CAPABILITIES</span><small>Detection scope · current implementation</small></div><div class="capability-grid"><article class="capability-item"><b>Urgency & fear</b><p>Looks for pressure, threats and urgent calls to action.</p></article><article class="capability-item"><b>Credential requests</b><p>Detects requests for passwords, verification codes or account access.</p></article><article class="capability-item"><b>Brand impersonation</b><p>Identifies language claiming to represent a trusted organization.</p></article><article class="capability-item"><b>Financial manipulation</b><p>Checks payment, banking and prize-related lures.</p></article><article class="capability-item"><b>Suspicious links</b><p>Extracts links actually present in the submitted message.</p></article><article class="capability-item"><b>Evidence-grounded explanation</b><p>Displays the text evidence supporting each triggered indicator.</p></article></div></div>
+    <div class="loading" id="deepfake-loading" hidden><span class="spinner"></span><span>Analyzing — vision models can take a minute per frame…</span></div>
+  </div>
+  <div id="deepfake-result" class="report" hidden></div>
+  <div class="evaluation" data-detector="deepfake"></div>
+</section>
 
-
-    <div class="card">
-      <div class="form-group">
-        <label data-lang-key="text_label">Paste email or message text</label>
-        <textarea id="text-input" data-lang-placeholder="text_placeholder"
-          placeholder="Dear user, your account has been suspended. Click here to verify..."></textarea>
+<!-- ═════════════ RANSOMWARE ═════════════ -->
+<section id="ransomware" class="section" aria-labelledby="rw-h">
+  <div class="section-head"><div>
+    <h1 id="rw-h" data-i18n="rw_title">Ransomware &amp; Static File Triage</h1>
+    <p data-i18n="rw_sub">Ransom-note / incident-text triage and non-executing static analysis of suspicious files.</p>
+  </div></div>
+  <div class="capabilities" data-module="ransomware"></div>
+  <div class="tabs" role="tablist" aria-label="Ransomware analysis mode">
+    <button type="button" role="tab" class="tab active" aria-selected="true" data-tab="rw-text">Text / ransom note</button>
+    <button type="button" role="tab" class="tab" aria-selected="false" data-tab="rw-file">Static file triage</button>
+  </div>
+  <div class="tab-panel" id="rw-text" role="tabpanel">
+    <div class="panel input-panel">
+      <label class="input-label" for="ransomware-input">Ransom note, incident notes, command lines or logs</label>
+      <textarea id="ransomware-input" class="field mono" rows="8" maxlength="20000" spellcheck="false"
+        placeholder="e.g. vssadmin delete shadows /all /quiet&#10;YOUR FILES HAVE BEEN ENCRYPTED…"></textarea>
+      <div class="input-foot">
+        <span class="muted small">Family names alone never establish infection.</span>
+        <button type="button" class="btn btn-primary" id="ransomware-btn" data-action="run-ransomware">Analyze text</button>
       </div>
-      <button id="text-btn" class="btn btn-primary" onclick="checkText()">
-        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 15.803 7.5 7.5 0 0015.803 15.803z"/>
-        </svg>
-        <span data-lang-key="text_btn">Analyze Text</span>
-      </button>
-      <div id="text-loading" class="loading-row">
-        <span class="spinner"></span>
-        <span data-lang-key="analyzing">Analyzing with Gemma3:4b...</span>
-      </div>
-      <div id="text-result" class="result-box"></div>
-      <div class="evaluation-panel" id="text-evaluation">
-        <div class="evaluation-title"><strong>Model evaluation · Confusion matrix</strong><span class="evaluation-badge">Not yet measured</span></div>
-        <p>No validated, labelled hold-out dataset is currently configured for this detector. True/false positives and negatives, precision, recall and F1 will appear here only after a reproducible benchmark run. No synthetic metrics are displayed.</p>
-        <div class="matrix-placeholder"><span>TP</span><span>FP</span><span>FN</span><span>TN</span></div>
-      </div>
+      <div class="loading" id="ransomware-loading" hidden><span class="spinner"></span><span>Analyzing…</span></div>
     </div>
-  </section>
-
-  <!-- Deepfake Detection -->
-  <section id="deepfake" class="section">
-    <div class="page-header">
-      <h1 data-lang-key="deepfake_title">Deepfake Detection</h1>
-      <p data-lang-key="deepfake_subtitle">Upload an image or video to detect AI-generated manipulation</p>
-    </div>
-<div class="capability-panel"><div class="capability-heading"><span>MEDIA FORENSICS CAPABILITIES</span><small>Detection scope · current implementation</small></div><div class="capability-grid"><article class="capability-item"><b>Image integrity checks</b><p>Validates uploaded media and inspects visible artifacts.</p></article><article class="capability-item"><b>Frame sampling</b><p>Samples selected frames from supported video files.</p></article><article class="capability-item"><b>Visual model assessment</b><p>Uses the configured vision model for preliminary triage.</p></article><article class="capability-item"><b>Forensic limitations</b><p>A general-purpose vision model is not a validated deepfake detector.</p></article></div></div>
-
-
-    <div class="card">
-      <div class="upload-zone" id="upload-zone">
-        <input type="file" id="file-input" accept=".jpg,.jpeg,.png,.webp,.bmp,.mp4,.avi,.mov,.mkv,.webm" />
-        <svg width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5"/>
-        </svg>
-        <p data-lang-key="deepfake_upload">Click or drag & drop a file here</p>
-        <p class="upload-hint" data-lang-key="deepfake_hint">Supported: JPG, PNG, WEBP, MP4, AVI, MOV (max 100MB)</p>
-      </div>
-
-      <div style="margin-top:16px">
-        <button id="deepfake-btn" class="btn btn-primary" onclick="checkDeepfake()">
-          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z"/>
-            <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
-          </svg>
-          <span data-lang-key="deepfake_btn">Analyze File</span>
-        </button>
-        <div id="deepfake-loading" class="loading-row">
-          <span class="spinner"></span>
-          <span data-lang-key="analyzing">Analyzing with Gemma3:4b...</span>
+    <div id="ransomware-result" class="report" hidden></div>
+  </div>
+  <div class="tab-panel" id="rw-file" role="tabpanel" hidden>
+    <div class="panel input-panel">
+      <div class="dropzone" id="rw-drop" tabindex="0" role="button" aria-label="Choose a file for static triage">
+        <input type="file" id="rw-file-input" hidden />
+        <div class="dropzone-body" id="rw-drop-body">
+          <strong>Drop a suspicious file, or click to choose</strong>
+          <span class="muted small">Any type up to 25 MB. The sample is parsed in memory and never executed or extracted.</span>
         </div>
       </div>
-
-      <div id="deepfake-result" class="result-box"></div>
-      <div class="evaluation-panel" id="deepfake-evaluation">
-        <div class="evaluation-title"><strong>Model evaluation · Confusion matrix</strong><span class="evaluation-badge">Not yet measured</span></div>
-        <p>No validated, labelled hold-out dataset is currently configured for this detector. True/false positives and negatives, precision, recall and F1 will appear here only after a reproducible benchmark run. No synthetic metrics are displayed.</p>
-        <div class="matrix-placeholder"><span>TP</span><span>FP</span><span>FN</span><span>TN</span></div>
+      <div class="input-foot">
+        <span class="muted small" id="rw-selected">No file selected</span>
+        <button type="button" class="btn btn-primary" id="ransomware-file-btn" data-action="run-ransomware-file">Run static triage</button>
       </div>
+      <div class="loading" id="ransomware-file-loading" hidden><span class="spinner"></span><span>Performing static triage…</span></div>
     </div>
-  </section>
+    <div id="ransomware-file-result" class="report" hidden></div>
+  </div>
+  <div class="evaluation" data-detector="ransomware"></div>
+</section>
 
-  <!-- Ransomware Detection -->
-  <section id="ransomware" class="section">
-    <div class="page-header">
-      <h1 data-lang-key="ransomware_title">Ransomware Detection</h1>
-      <p data-lang-key="ransomware_subtitle">Analyze file behavior and patterns to detect ransomware indicators</p>
+<!-- ═════════════ THREAT INTEL ═════════════ -->
+<section id="threat-intel" class="section" aria-labelledby="ti-h">
+  <div class="section-head"><div>
+    <h1 id="ti-h" data-i18n="ti_title">Threat Intelligence</h1>
+    <p data-i18n="ti_sub">Explicit, multi-provider IOC enrichment for URLs, domains, IP addresses and file hashes.</p>
+  </div></div>
+  <div class="provider-grid" id="provider-grid"></div>
+  <div class="panel input-panel">
+    <label class="input-label" for="ioc-input">Indicator of compromise</label>
+    <div class="input-row">
+      <input type="text" id="ioc-input" class="field mono" autocomplete="off" spellcheck="false" maxlength="2048"
+             placeholder="example.com · 203.0.113.7 · SHA-256 · https://… (defanged input accepted)" />
+      <button type="button" class="btn btn-primary" id="ioc-btn" data-action="run-ioc">Look up</button>
     </div>
-<div class="capability-panel"><div class="capability-heading"><span>RANSOMWARE TRIAGE CAPABILITIES</span><small>Detection scope · current implementation</small></div><div class="capability-grid"><article class="capability-item"><b>Ransom-note patterns</b><p>Looks for file-encryption demands and recovery instructions.</p></article><article class="capability-item"><b>File indicators</b><p>Checks supported file signatures, hashes and printable strings.</p></article><article class="capability-item"><b>Entropy</b><p>Measures file entropy as a triage signal, not proof of encryption.</p></article><article class="capability-item"><b>Behavior indicators</b><p>Examines submitted behavioral text for suspicious activity.</p></article><article class="capability-item"><b>Execution safety</b><p>Static file triage does not execute the uploaded sample.</p></article></div></div>
-
-
-    <div class="card">
-      <div class="form-group">
-        <label data-lang-key="ransomware_label">Analyze ransomware indicators</label>
-        <textarea id="ransomware-input" data-lang-placeholder="ransomware_placeholder"
-          placeholder="Enter file behavior logs, registry changes, or file characteristics..."></textarea>
-      </div>
-      <button id="ransomware-btn" class="btn btn-primary" onclick="checkRansomware()">
-        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 15.803 7.5 7.5 0 0015.803 15.803z"/>
-        </svg>
-        <span data-lang-key="ransomware_btn">Analyze</span>
-      </button>
-      <div id="ransomware-loading" class="loading-row">
-        <span class="spinner"></span>
-        <span data-lang-key="analyzing">Analyzing with Gemma3:4b...</span>
-      </div>
-      <div id="ransomware-result" class="result-box"></div>
-      <div class="evaluation-panel" id="ransomware-evaluation">
-        <div class="evaluation-title"><strong>Model evaluation · Confusion matrix</strong><span class="evaluation-badge">Not yet measured</span></div>
-        <p>No validated, labelled hold-out dataset is currently configured for this detector. True/false positives and negatives, precision, recall and F1 will appear here only after a reproducible benchmark run. No synthetic metrics are displayed.</p>
-        <div class="matrix-placeholder"><span>TP</span><span>FP</span><span>FN</span><span>TN</span></div>
-      </div>
-
-      <hr style="border:0;border-top:1px solid var(--border);margin:24px 0">
-      <div class="form-group">
-        <label for="ransomware-file-input">Static file triage (non-executing)</label>
-        <input type="file" id="ransomware-file-input">
-        <p class="upload-hint" style="margin-top:8px">Analyzes file signature, SHA-256, entropy and selected printable strings. The sample is never executed. Maximum 25 MB.</p>
-      </div>
-      <button id="ransomware-file-btn" class="btn btn-primary" onclick="checkRansomwareFile()">Analyze File</button>
-      <div id="ransomware-file-loading" class="loading-row"><span class="spinner"></span><span>Performing static triage...</span></div>
-      <div id="ransomware-file-result" class="result-box"></div>
+    <div class="privacy-note">
+      <strong>Privacy:</strong> pressing <em>Look up</em> sends this indicator to each selected, configured provider. Private and local addresses are never sent. Nothing is sent automatically from other modules.
     </div>
-  </section>
+    <div class="provider-picks" id="provider-picks"></div>
+    <div class="loading" id="ioc-loading" hidden><span class="spinner"></span><span>Querying providers…</span></div>
+  </div>
+  <div id="ioc-result" class="report" hidden></div>
+</section>
 
-  <!-- Threat Intelligence -->
-  <section id="threat-intel" class="section">
-    <div class="page-header">
-      <h1>Threat Intelligence</h1>
-      <p>Enrich a URL, domain, IP address or file hash using VirusTotal.</p>
+<!-- ═════════════ HISTORY ═════════════ -->
+<section id="history" class="section" aria-labelledby="hist-h">
+  <div class="section-head"><div>
+    <h1 id="hist-h" data-i18n="hist_title">Scan History</h1>
+    <p data-i18n="hist_sub">Every recorded analysis with its full stored report.</p>
+  </div></div>
+  <div class="filter-bar">
+    <div class="segmented" role="group" aria-label="Filter by module" id="hist-type">
+      <button type="button" class="seg active" data-value="all">All</button>
+      <button type="button" class="seg" data-value="url">URL</button>
+      <button type="button" class="seg" data-value="text">Email</button>
+      <button type="button" class="seg" data-value="deepfake">Deepfake</button>
+      <button type="button" class="seg" data-value="ransomware">Ransomware text</button>
+      <button type="button" class="seg" data-value="ransomware_file">Static file</button>
+      <button type="button" class="seg" data-value="ioc">IOC lookup</button>
     </div>
-    <div class="card">
-      <div class="form-group">
-        <label for="ioc-input">Indicator of Compromise (IOC)</label>
-        <input type="text" id="ioc-input" placeholder="example.com, 8.8.8.8, SHA-256 hash, or https://...">
-      </div>
-      <p style="font-size:13px;color:var(--text-muted);margin-bottom:14px">Privacy: submitting an IOC sends that indicator to VirusTotal when an API key is configured. No lookup occurs until you press the button.</p>
-      <button id="ioc-btn" class="btn btn-primary" onclick="lookupIOC()">Lookup Indicator</button>
-      <div id="ioc-loading" class="loading-row"><span class="spinner"></span><span>Querying threat intelligence provider...</span></div>
-      <div id="ioc-result" class="result-box"></div>
+    <div class="segmented" role="group" aria-label="Filter by risk" id="hist-risk">
+      <button type="button" class="seg active" data-value="all">Any risk</button>
+      <button type="button" class="seg" data-value="high">High</button>
+      <button type="button" class="seg" data-value="medium">Medium</button>
+      <button type="button" class="seg" data-value="low">Low</button>
+      <button type="button" class="seg" data-value="unknown">Unclassified</button>
     </div>
-  </section>
-
-  <!-- History -->
-  <section id="history" class="section">
-    <div class="page-header">
-      <h1 data-lang-key="hist_title">Scan History</h1>
-      <p data-lang-key="hist_subtitle">All previous analysis results</p>
-    </div>
-
-    <div class="history-filters">
-      <button class="filter-btn active" data-filter="all" data-lang-key="hist_filter_all">All</button>
-      <button class="filter-btn" data-filter="url" data-lang-key="hist_filter_url">URL</button>
-      <button class="filter-btn" data-filter="text" data-lang-key="hist_filter_text">Email</button>
-      <button class="filter-btn" data-filter="deepfake" data-lang-key="hist_filter_df">Deepfake</button>
-      <button class="filter-btn" data-filter="ransomware" data-lang-key="hist_filter_ransomware">Ransomware</button>
-      <button class="filter-btn" data-filter="ransomware_file">Static File</button>
-    </div>
-
-    <div id="history-list" class="history-list"></div>
-  </section>
-
+  </div>
+  <div class="panel history-panel">
+    <div class="history-table" id="history-list" role="list"></div>
+    <div class="history-foot"><button type="button" class="btn btn-ghost btn-sm" id="history-more" data-action="history-more" hidden>Load more</button></div>
+  </div>
+</section>
 </main>
 
-<!-- Toast notification -->
-<div id="toast" class="toast"></div>
+<dialog id="detail-dialog" class="drawer" aria-labelledby="detail-title">
+  <div class="drawer-head">
+    <div><span class="muted small" id="detail-meta"></span><h2 id="detail-title">Scan detail</h2></div>
+    <div class="drawer-actions">
+      <button type="button" class="btn btn-ghost btn-sm btn-danger-ghost" data-action="detail-delete">Delete</button>
+      <button type="button" class="btn btn-ghost btn-sm" data-action="detail-close" aria-label="Close">Close</button>
+    </div>
+  </div>
+  <div class="drawer-body" id="detail-body"></div>
+</dialog>
 
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script src="/static/vendor/leaflet/leaflet.js"></script>
 <script src="/static/js/app.js"></script>
 </body>
 </html>

@@ -1,15 +1,23 @@
-import os
+import logging
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.staticfiles import StaticFiles
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 
 from backend.config import settings
 from backend.database import create_tables
+from backend.routers import (deepfake_router, evaluation_router, history_router, ransomware_router, text_router,
+                             threat_intel_router, url_router)
+from backend.security import SecurityMiddleware
 from backend.services.ollama_service import check_ollama_status
-from backend.routers import url_router, text_router, deepfake_router, history_router, ransomware_router, threat_intel_router
+from backend.version import APP_VERSION
+
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
 
 
 @asynccontextmanager
@@ -21,10 +29,12 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title="CyberShield",
     description="Local-first AI-assisted cybersecurity triage and threat analysis platform.",
-    version="3.2.0",
+    version=APP_VERSION,
     lifespan=lifespan,
 )
 
+# Order: the last added middleware runs first. SecurityMiddleware must see every request.
+app.add_middleware(GZipMiddleware, minimum_size=2048)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=list(settings.cors_origins),
@@ -32,18 +42,9 @@ app.add_middleware(
     allow_methods=["GET", "POST", "DELETE", "OPTIONS"],
     allow_headers=["Content-Type", "Accept"],
 )
-
-
-@app.middleware("http")
-async def security_headers(request, call_next):
-    response = await call_next(request)
-    response.headers.setdefault("X-Content-Type-Options", "nosniff")
-    response.headers.setdefault("X-Frame-Options", "DENY")
-    response.headers.setdefault("Referrer-Policy", "no-referrer")
-    response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
-    response.headers.setdefault("Content-Security-Policy", "default-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; style-src 'self' 'unsafe-inline' https://unpkg.com; script-src 'self' 'unsafe-inline' https://unpkg.com; connect-src 'self' https://raw.githubusercontent.com https://tile.openstreetmap.org")
-    return response
-
+app.add_middleware(SecurityMiddleware,
+                   max_body_bytes=max(settings.max_video_bytes, settings.max_image_bytes,
+                                      settings.max_ransomware_file_bytes) + 1024 * 1024)
 
 app.include_router(url_router.router, prefix="/api/url", tags=["URL Check"])
 app.include_router(text_router.router, prefix="/api/text", tags=["Text Analysis"])
@@ -51,24 +52,35 @@ app.include_router(deepfake_router.router, prefix="/api/deepfake", tags=["Deepfa
 app.include_router(ransomware_router.router, prefix="/api/ransomware", tags=["Ransomware"])
 app.include_router(history_router.router, prefix="/api/history", tags=["History"])
 app.include_router(threat_intel_router.router, prefix="/api/threat-intel", tags=["Threat Intelligence"])
+app.include_router(evaluation_router.router, prefix="/api/evaluation", tags=["Evaluation"])
 
 
 @app.get("/api/health", tags=["System"])
 async def health():
-    ollama = await check_ollama_status()
+    from backend.services.threat_intel.providers import REGISTRY  # local import: optional subsystem
+    try:
+        providers = [{"name": p.name, "configured": bool(p.configured)} for p in REGISTRY.values()]
+    except Exception:  # noqa: BLE001 - health must not fail because of an optional subsystem
+        providers = []
+    try:
+        import yara  # noqa: F401
+        yara_available = True
+    except ImportError:
+        yara_available = False
     return {
         "status": "ok",
         "application": "CyberShield",
         "version": app.version,
-        "ai": ollama,
-        "threat_intelligence": {"provider": "VirusTotal", "configured": bool(settings.virustotal_api_key)},
+        "ai": await check_ollama_status(),
+        "threat_intelligence": {"providers": providers,
+                                "configured": any(p["configured"] for p in providers)},
+        "capabilities": {"yara": yara_available},
     }
 
 
-FRONTEND_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "frontend")
 app.mount("/static", StaticFiles(directory=FRONTEND_DIR), name="static")
 
 
-@app.get("/")
+@app.get("/", include_in_schema=False)
 async def serve_index():
-    return FileResponse(os.path.join(FRONTEND_DIR, "index.html"))
+    return FileResponse(FRONTEND_DIR / "index.html", headers={"Cache-Control": "no-cache"})
