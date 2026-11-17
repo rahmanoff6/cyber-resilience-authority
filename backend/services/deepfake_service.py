@@ -1,106 +1,219 @@
+"""Synthetic / manipulated media triage.
+
+Evidence tiers (kept separate in the result so the UI can show them distinctly):
+  1. provenance  – facts read from the file (AI-generation declarations, C2PA presence)
+  2. heuristic   – Error Level Analysis statistics (visual aid, not scored)
+  3. model       – observations from a general-purpose vision model (Gemma 3). These are
+                   unverifiable, and the model is not a validated deepfake detector, so its
+                   contribution to the risk level is capped at MEDIUM.
+If the model is unavailable and no provenance evidence exists, the result is
+UNCLASSIFIED (risk ``unknown``) — never a "genuine" verdict.
+"""
+from __future__ import annotations
+
 import base64
 import os
 import tempfile
 
 import cv2
-from PIL import Image
 
 from backend.config import settings
-from backend.services.ollama_service import analyze_image_with_ollama, OllamaInvalidResponse, OllamaUnavailable, OllamaError
-from backend.services.analysis_utils import validate_ai_result, finalize_result
+from backend.services import media_forensics as mf
+from backend.services.analysis_utils import (
+    ai_meta, check, finalize_result, finding, validate_ai_indicator_objects,
+)
+from backend.services.ollama_service import (
+    OllamaError, ai_status_from_exception, analyze_image_with_ollama, verdict_schema,
+)
 
-DEEPFAKE_PROMPT = """You are assisting with preliminary visual-media triage. Do not claim certainty or identify a person.
-Inspect only visible artifacts in this frame. Ordinary compression, sharpening, lighting and camera effects are not proof of synthetic media.
-Return JSON only:
-{{"is_deepfake": false, "risk_level": "low|medium|high", "indicators": ["specific visible artifact"], "explanation": "Describe visible evidence and limitations"}}
-"""
+VISION_SYSTEM_PROMPT = """You assist with preliminary visual-media triage. You are not a forensic detector.
+Inspect only visible artifacts (e.g. warped facial boundaries, inconsistent lighting or reflections, malformed hands or text, unnatural skin texture, mismatched earrings or teeth).
+Ordinary compression, sharpening, lighting and camera effects are not evidence of synthetic media. Do not identify any person.
+For each indicator describe the visible location in "evidence". Respond with JSON matching the requested schema."""
+VISION_PROMPT = "Assess this image for signs of AI generation or face manipulation."
+MODEL_RISK_CAP = "medium"
+MAX_FRAMES = 6
+
+LIMITATIONS = [
+    "Gemma 3 is a general-purpose vision model, not a validated deepfake detector; its observations are unverified "
+    "and capped at MEDIUM risk.",
+    "Provenance metadata is frequently stripped by social networks and messengers; its absence proves nothing.",
+    "C2PA manifests are detected but their cryptographic signatures are not validated.",
+    "Error Level Analysis is a visual aid; resaving, resizing and overlays produce similar patterns.",
+    "No dedicated face-forensics, temporal-consistency or audio-visual sync model is installed.",
+]
 
 
-def image_to_base64(path: str) -> str:
-    with open(path, "rb") as file:
-        return base64.b64encode(file.read()).decode("ascii")
+def _cap(risk: str) -> str:
+    return "medium" if risk == "high" else risk
 
 
-def validate_image(path: str) -> None:
+def _model_findings(ai: dict, frame: int | None = None) -> list[dict]:
+    where = f" (frame {frame})" if frame is not None else ""
+    return [finding("media.model_observation", item["name"] + where, item["severity"], category="model_observation",
+                    source="ai", evidence=item.get("evidence") or None, verified=False,
+                    detail="Vision-model observation; cannot be independently verified.")
+            for item in ai["indicators"]]
+
+
+def _classify(provenance: list[dict], model_risk: str | None, model_flag: bool | None) -> tuple[str, bool, str]:
+    """Return (risk_level, is_deepfake, classification)."""
+    if any(f["severity"] == "high" and f["category"] == "provenance" for f in provenance):
+        return "high", True, "synthetic_declared_in_metadata"
+    if model_risk is None:
+        return "unknown", False, "unclassified"
+    risk = _cap(model_risk)
+    if model_flag:
+        return risk if risk != "low" else "medium", True, "possible_manipulation_model_observation"
+    return risk, False, "no_visible_indicators_model_observation"
+
+
+def _explanation(classification: str, model_text: str | None) -> str:
+    base = {
+        "synthetic_declared_in_metadata": "The file's own metadata declares AI generation (see provenance findings).",
+        "unclassified": "The vision model was unavailable and no provenance evidence was found, so the media is "
+                        "UNCLASSIFIED. This is not a statement that the media is genuine.",
+        "possible_manipulation_model_observation": "The vision model reported visible artifacts consistent with "
+                                                   "manipulation. Treat as preliminary; confirm with forensic tools.",
+        "no_visible_indicators_model_observation": "The vision model did not report visible manipulation artifacts. "
+                                                   "High-quality deepfakes frequently show none.",
+    }[classification]
+    return base + (f" Model notes: {model_text}" if model_text else "")
+
+
+async def analyze_image_bytes(data: bytes, filename: str) -> dict:
+    image = mf.load_image(data)
+    provenance, meta = mf.provenance_findings(data, image)
+    ela_stats, ela_check = mf.error_level_analysis(image)
+    checks = [check("validation", "Content validation", "pass", f"{image.format} {image.width}×{image.height}"),
+              mf.provenance_check(provenance), ela_check]
+    findings = list(provenance)
+    ai_info, model_risk, model_flag, model_text, status = None, None, None, None, "completed"
     try:
-        with Image.open(path) as image:
-            image.verify()
-    except Exception as exc:
-        raise ValueError("Uploaded file is not a valid supported image") from exc
+        raw = await analyze_image_with_ollama(VISION_PROMPT, mf.prepare_for_model(image),
+                                              system=VISION_SYSTEM_PROMPT, schema=verdict_schema("is_deepfake"))
+        ai = validate_ai_indicator_objects(raw, "is_deepfake")
+        findings += _model_findings(ai)
+        model_risk, model_flag, model_text = ai["risk_level"], ai["is_deepfake"], ai["explanation"]
+        ai_info = ai_meta(used=True, status="completed", model=settings.ollama_model, attempts=raw.get("_attempts", 1))
+        checks.append(check("vision_model", "Vision-model review", "flag" if model_flag else "pass",
+                            f"Model risk {model_risk} (capped at {MODEL_RISK_CAP})"))
+    except (OllamaError, ValueError) as exc:
+        status = "degraded"
+        ai_info = ai_meta(used=False, status=ai_status_from_exception(exc), model=settings.ollama_model,
+                          error=type(exc).__name__)
+        checks.append(check("vision_model", "Vision-model review", "error", f"Unavailable: {type(exc).__name__}"))
+    checks.append(check("face_forensics", "Dedicated face-forensics model", "not_performed", "Not installed"))
+    risk, is_deepfake, classification = _classify(provenance, model_risk, model_flag)
+    result = {
+        "is_deepfake": is_deepfake, "risk_level": risk, "classification": classification,
+        "findings": findings, "checks": checks, "media_type": "image",
+        "media": {"format": image.format, "width": image.width, "height": image.height, "size_bytes": len(data),
+                  "metadata": mf.json_safe(meta)},
+        "ela": ela_stats, "explanation": _explanation(classification, model_text),
+        "forensic_method": "provenance metadata + ELA aid + general-purpose vision model review",
+        "model_assessment": None if model_risk is None else {"risk_level": model_risk, "is_deepfake": model_flag,
+                                                              "capped_risk": _cap(model_risk)},
+    }
+    method = "media-provenance+ela+ollama-vision" if ai_info["used"] else "media-provenance+ela"
+    return finalize_result(result, method=method, model=settings.ollama_model if ai_info["used"] else None,
+                           status=status, confidence="low",
+                           confidence_basis="provenance facts are reliable when present; model review is unvalidated",
+                           ai=ai_info, limitations=LIMITATIONS)
 
 
-def extract_video_frames(video_path: str, num_frames: int = 6) -> list[str]:
+def extract_video_frames(video_path: str, num_frames: int = MAX_FRAMES) -> tuple[list[str], dict]:
     cap = cv2.VideoCapture(video_path)
     try:
         if not cap.isOpened():
             raise ValueError("Uploaded file could not be opened as a video")
         total = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
+        fps = float(cap.get(cv2.CAP_PROP_FPS) or 0)
+        info = {"frame_count": total, "fps": round(fps, 3),
+                "duration_seconds": round(total / fps, 2) if fps > 0 and total > 0 else None,
+                "width": int(cap.get(cv2.CAP_PROP_FRAME_WIDTH)), "height": int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))}
         if total <= 0:
             raise ValueError("Video contains no readable frames")
         count = min(num_frames, total)
-        indices = sorted(set(round(i * (total - 1) / max(count - 1, 1)) for i in range(count)))
+        indices = sorted({round(i * (total - 1) / max(count - 1, 1)) for i in range(count)})
         frames = []
         for index in indices:
             cap.set(cv2.CAP_PROP_POS_FRAMES, index)
             ok, frame = cap.read()
             if not ok or frame is None:
                 continue
-            ok, encoded = cv2.imencode(".jpg", frame, [int(cv2.IMWRITE_JPEG_QUALITY), 85])
+            height, width = frame.shape[:2]
+            scale = min(1.0, 1024 / max(height, width))
+            if scale < 1.0:
+                frame = cv2.resize(frame, (int(width * scale), int(height * scale)), interpolation=cv2.INTER_AREA)
+            ok, encoded = cv2.imencode(".jpg", frame, [int(cv2.IMWRITE_JPEG_QUALITY), 88])
             if ok:
                 frames.append(base64.b64encode(encoded.tobytes()).decode("ascii"))
         if not frames:
             raise ValueError("No video frames could be decoded")
-        return frames
+        info["sampled_frame_indices"] = indices
+        return frames, info
     finally:
         cap.release()
 
 
-async def analyze_image(file_path: str) -> dict:
-    validate_image(file_path)
-    raw = await analyze_image_with_ollama(DEEPFAKE_PROMPT, image_to_base64(file_path))
+async def analyze_video_bytes(data: bytes, filename: str, suffix: str) -> dict:
+    container = mf.detect_video_container(data)
+    if container is None:
+        raise ValueError("File content is not a recognised MP4/MOV, AVI or MKV/WebM container")
+    tmp_path = None
     try:
-        result = validate_ai_result(raw, "is_deepfake")
-    except ValueError as exc:
-        raise OllamaInvalidResponse("Vision model response failed schema validation") from exc
-    result["media_type"] = "image"
-    result["forensic_method"] = "general-purpose vision model review"
-    return finalize_result(result, method="ollama-vision-triage", model=settings.ollama_model,
-                           confidence="low", confidence_basis="general-purpose vision model; not a validated forensic detector")
-
-
-async def analyze_video(file_path: str) -> dict:
-    frames = extract_video_frames(file_path)
-    results = []
-    errors = 0
-    last_error = None
-    for frame in frames:
+        with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as tmp:
+            tmp.write(data)
+            tmp_path = tmp.name
+        frames, info = extract_video_frames(tmp_path)
+    finally:
+        if tmp_path and os.path.exists(tmp_path):
+            os.unlink(tmp_path)
+    provenance, _ = mf.provenance_findings(data, None)
+    findings = list(provenance)
+    checks = [check("validation", "Content validation", "pass", f"{container} container, {len(frames)} frames sampled"),
+              mf.provenance_check(provenance)]
+    results, errors, last_error = [], 0, None
+    for number, frame in enumerate(frames, 1):
         try:
-            raw = await analyze_image_with_ollama(DEEPFAKE_PROMPT, frame)
-            results.append(validate_ai_result(raw, "is_deepfake"))
-        except Exception as exc:
-            errors += 1
-            last_error = exc
-    if not results:
-        if isinstance(last_error, OllamaError):
-            raise OllamaUnavailable("Video frames were extracted, but Ollama could not analyze them") from last_error
-        raise RuntimeError("Video frames were extracted but none returned a valid analysis")
-
-    positive = sum(1 for item in results if item["is_deepfake"])
-    indicators = list(dict.fromkeys(indicator for item in results for indicator in item["indicators"]))[:12]
-    # A majority vote is descriptive only; it is not a calibrated deepfake probability.
-    is_deepfake = positive > len(results) / 2
-    risk = "high" if positive == len(results) else "medium" if positive else "low"
+            raw = await analyze_image_with_ollama(VISION_PROMPT, frame, system=VISION_SYSTEM_PROMPT,
+                                                  schema=verdict_schema("is_deepfake"))
+            ai = validate_ai_indicator_objects(raw, "is_deepfake")
+            results.append(ai)
+            findings += _model_findings(ai, frame=number)
+        except (OllamaError, ValueError) as exc:
+            errors, last_error = errors + 1, exc
+            if isinstance(exc, OllamaError) and not results:
+                break  # model unreachable: do not hammer it for every frame
+    flagged = sum(1 for item in results if item["is_deepfake"])
+    if results:
+        ranks = {"low": 0, "medium": 1, "high": 2}
+        model_risk = "high" if flagged == len(results) else max((r["risk_level"] for r in results), key=ranks.get) \
+            if flagged else "low"
+        model_flag = flagged > len(results) / 2
+        ai_info = ai_meta(used=True, status="completed" if not errors else "partial", model=settings.ollama_model)
+        checks.append(check("vision_model", "Vision-model frame review", "flag" if flagged else "pass",
+                            f"{flagged} of {len(results)} reviewed frames flagged"))
+    else:
+        model_risk = model_flag = None
+        ai_info = ai_meta(used=False, status=ai_status_from_exception(last_error) if last_error else "error",
+                          model=settings.ollama_model, error=type(last_error).__name__ if last_error else None)
+        checks.append(check("vision_model", "Vision-model frame review", "error", "Model unavailable"))
+    checks += [check("temporal", "Temporal consistency analysis", "not_performed", "No temporal forensic model installed"),
+               check("av_sync", "Audio-visual synchronisation", "not_performed", "Not implemented")]
+    risk, is_deepfake, classification = _classify(provenance, model_risk, model_flag)
+    note = f"Reviewed {len(results)} of {len(frames)} sampled frames; {flagged} flagged." if results else None
     result = {
-        "is_deepfake": is_deepfake,
-        "risk_level": risk,
-        "indicators": indicators,
-        "explanation": f"Reviewed {len(results)} of {len(frames)} sampled frames; {positive} frames were flagged by the vision model. This is preliminary triage, not forensic confirmation.",
-        "media_type": "video",
-        "frames_analyzed": len(results),
-        "deepfake_frames": positive,
-        "frame_analysis_errors": errors,
-        "forensic_method": "sampled-frame general-purpose vision model review",
+        "is_deepfake": is_deepfake, "risk_level": risk, "classification": classification,
+        "findings": findings, "checks": checks, "media_type": "video",
+        "media": {"container": container, "size_bytes": len(data), **info},
+        "frames_analyzed": len(results), "deepfake_frames": flagged, "frame_analysis_errors": errors,
+        "explanation": _explanation(classification, note),
+        "forensic_method": "provenance metadata + sampled-frame general-purpose vision model review",
     }
-    return finalize_result(result, method="ollama-video-frame-triage", model=settings.ollama_model,
-                           status="degraded" if errors else "completed", confidence="low",
-                           confidence_basis="sampled frames; no temporal forensic model")
+    status = "completed" if results and not errors else "degraded"
+    return finalize_result(result, method="media-provenance+ollama-video-frames" if results else "media-provenance",
+                           model=settings.ollama_model if results else None, status=status, confidence="low",
+                           confidence_basis="sampled frames; no temporal forensic model", ai=ai_info,
+                           limitations=LIMITATIONS)

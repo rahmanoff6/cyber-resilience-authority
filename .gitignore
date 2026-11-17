@@ -10,3 +10,6 @@ cybershield.db-wal
 uploads/*
 !uploads/.gitkeep
 .claude/
+evaluation/results/archive/
+evaluation/datasets/*
+!evaluation/datasets/.gitkeep

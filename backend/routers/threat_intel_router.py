@@ -1,92 +1,210 @@
-"""Optional VirusTotal IOC enrichment. No data is sent unless the endpoint is called and a key is configured."""
-import base64
-import ipaddress
-import re
-from urllib.parse import urlsplit
+"""Threat-intelligence API (mounted at ``/api/threat-intel``).
+
+Indicators are sent to external providers only by ``POST /lookup``, only to providers
+with a configured key, and never for private/local indicators. ``/status``, ``/geo``
+and ``/observations`` are local-only.
+"""
+from __future__ import annotations
+
+import json
+import logging
+from typing import Any, AsyncIterator
 
 import httpx
-from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel, Field
+from fastapi import APIRouter, Depends, HTTPException, Query
+from pydantic import BaseModel, Field, field_validator
+from sqlalchemy import case, distinct, func, select
+from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.orm import Session
 
-from backend.config import settings
+from backend.database import get_db
+from backend.models import IntelObservation, ScanHistory, iso_utc, utcnow
+from backend.services.threat_intel import PRIVACY_STATEMENT
+from backend.services.threat_intel.indicators import INDICATOR_TYPES, InvalidIndicator
+from backend.services.threat_intel.providers import REGISTRY, resolve_provider_names
+from backend.services.threat_intel.service import (
+    CACHE_TTL_SECONDS, UnknownProvider, build_http_client, lookup_indicator,
+)
 
+logger = logging.getLogger("cybershield.threat_intel")
 router = APIRouter()
 
+PERSISTED_LOOKUP_STATUSES = frozenset({"completed", "error"})
+OBSERVED_PROVIDER_STATUSES = frozenset({"completed", "not_found"})
+VERDICT_ORDER = ("unknown", "harmless", "suspicious", "malicious")
+GEO_DATA_BASIS = ("Provider-reported country attribution for indicators you looked up in CyberShield. "
+                  "Not global attack telemetry.")
 
-class IOCRequest(BaseModel):
-    indicator: str = Field(min_length=3, max_length=2048)
+
+class LookupRequest(BaseModel):
+    indicator: str = Field(min_length=3, max_length=2048,
+                           description="URL, domain, IPv4/IPv6 address or MD5/SHA-1/SHA-256 hash; "
+                                       "defanged input (hxxp, [.]) is accepted")
+    providers: list[str] | None = Field(default=None, max_length=10,
+                                        description="Optional subset of providers (default: all configured)")
+
+    @field_validator("providers")
+    @classmethod
+    def _known_providers(cls, value: list[str] | None) -> list[str] | None:
+        if value is not None:
+            resolve_provider_names(value)  # raises ValueError -> 422
+        return value
 
 
-def classify_ioc(value: str) -> tuple[str, str]:
-    value = value.strip()
-    if re.fullmatch(r"[a-fA-F0-9]{32}|[a-fA-F0-9]{40}|[a-fA-F0-9]{64}", value):
-        return "file_hash", value.lower()
+async def get_http_client() -> AsyncIterator[httpx.AsyncClient]:
+    """Shared outbound client for one request (overridden in tests with a MockTransport)."""
+    client = build_http_client()
     try:
-        return "ip_address", str(ipaddress.ip_address(value))
-    except ValueError:
-        pass
-    if "://" in value:
-        parsed = urlsplit(value)
-        if parsed.scheme not in {"http", "https"} or not parsed.hostname:
-            raise ValueError("Only valid HTTP/HTTPS URLs can be looked up")
-        return "url", value
-    if re.fullmatch(r"(?=.{1,253}$)(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+[A-Za-z]{2,63}", value):
-        return "domain", value.lower()
-    raise ValueError("Indicator must be a URL, domain, IP address, or MD5/SHA1/SHA256 hash")
+        yield client
+    finally:
+        await client.aclose()
 
 
+# ── Status ──────────────────────────────────────────────────────────────────────
 @router.get("/status")
 async def threat_intel_status():
-    return {"provider": "VirusTotal", "configured": bool(settings.virustotal_api_key),
-            "privacy": "IOC values are sent to VirusTotal only when /lookup is explicitly called and an API key is configured."}
+    providers = [provider.describe() for provider in REGISTRY.values()]
+    configured = [p["name"] for p in providers if p["configured"]]
+    return {
+        "providers": providers,
+        "configured": bool(configured),
+        "configured_providers": configured,
+        "supported_indicator_types": list(INDICATOR_TYPES),
+        "cache_ttl_seconds": int(CACHE_TTL_SECONDS),
+        "privacy": PRIVACY_STATEMENT,
+    }
+
+
+# ── Lookup ──────────────────────────────────────────────────────────────────────
+def _observation_summary(result: dict[str, Any]) -> str:
+    keys = ("display_name", "verdict", "harmless_count", "undetected_count", "score", "score_label",
+            "tags", "first_seen", "last_seen", "reference_url", "details", "cached", "retrieved_at")
+    return json.dumps({key: result.get(key) for key in keys}, default=str)[:20000]
+
+
+def _persist(db: Session, result: dict[str, Any]) -> int:
+    risk = result["correlation"]["risk_level"] if result["lookup_status"] == "completed" else "unknown"
+    scan = ScanHistory(scan_type="ioc", input_data=result["indicator"][:500],
+                       result=json.dumps(result, default=str), risk_level=risk or "unknown")
+    db.add(scan)
+    db.flush()
+    for item in result["providers"]:
+        if item.get("status") not in OBSERVED_PROVIDER_STATUSES:
+            continue
+        db.add(IntelObservation(
+            scan_id=scan.id,
+            indicator=result["indicator"][:2048],
+            indicator_type=result["indicator_type"],
+            provider=str(item["provider"])[:40],
+            lookup_status=item["status"],
+            verdict=item.get("verdict") or "unknown",
+            malicious_count=item.get("malicious_count"),
+            suspicious_count=item.get("suspicious_count"),
+            country_code=item.get("country_code"),
+            summary=_observation_summary(item),
+        ))
+    db.commit()
+    return scan.id
 
 
 @router.post("/lookup")
-async def lookup_ioc(request: IOCRequest):
+async def lookup_ioc(request: LookupRequest, db: Session = Depends(get_db),
+                     client: httpx.AsyncClient = Depends(get_http_client)):
     try:
-        ioc_type, normalized = classify_ioc(request.indicator)
-    except ValueError as exc:
+        result = await lookup_indicator(request.indicator, request.providers, client)
+    except (InvalidIndicator, UnknownProvider) as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
-    if not settings.virustotal_api_key:
-        return {"indicator": normalized, "indicator_type": ioc_type, "lookup_status": "not_configured",
-                "provider": "VirusTotal", "message": "Set VIRUSTOTAL_API_KEY in your environment to enable external IOC enrichment. No lookup was performed."}
 
-    if ioc_type == "url":
-        resource = "urls/" + base64.urlsafe_b64encode(normalized.encode()).decode().rstrip("=")
-    elif ioc_type == "domain":
-        resource = f"domains/{normalized}"
-    elif ioc_type == "ip_address":
-        resource = f"ip_addresses/{normalized}"
-    else:
-        resource = f"files/{normalized}"
-    try:
-        async with httpx.AsyncClient(timeout=15.0) as client:
-            response = await client.get(f"https://www.virustotal.com/api/v3/{resource}",
-                                        headers={"x-apikey": settings.virustotal_api_key})
-        if response.status_code == 404:
-            return {"indicator": normalized, "indicator_type": ioc_type, "lookup_status": "not_found", "provider": "VirusTotal"}
-        if response.status_code == 429:
-            raise HTTPException(status_code=429, detail="VirusTotal rate limit reached")
-        response.raise_for_status()
-        attributes = response.json().get("data", {}).get("attributes", {})
-        stats = attributes.get("last_analysis_stats", {})
-        return {
-            "indicator": normalized,
-            "indicator_type": ioc_type,
-            "lookup_status": "completed",
-            "provider": "VirusTotal",
-            "reputation": attributes.get("reputation"),
-            "last_analysis_stats": stats,
-            "malicious": stats.get("malicious", 0),
-            "suspicious": stats.get("suspicious", 0),
-            "harmless": stats.get("harmless", 0),
-            "undetected": stats.get("undetected", 0),
-            "last_analysis_date": attributes.get("last_analysis_date"),
-            "note": "Multi-engine reputation data; not a definitive verdict. Respect provider rate limits and terms."
-        }
-    except HTTPException:
-        raise
-    except httpx.HTTPStatusError as exc:
-        raise HTTPException(status_code=502, detail=f"VirusTotal returned HTTP {exc.response.status_code}") from exc
-    except httpx.HTTPError as exc:
-        raise HTTPException(status_code=502, detail="VirusTotal lookup failed") from exc
+    scan_id = None
+    if result["lookup_status"] in PERSISTED_LOOKUP_STATUSES:
+        try:
+            scan_id = _persist(db, result)
+        except SQLAlchemyError as exc:
+            db.rollback()
+            logger.error("Could not store threat-intel lookup: %s", type(exc).__name__)
+            result["persistence_error"] = "The lookup succeeded but could not be saved to history."
+    return {**result, "scan_id": scan_id}
+
+
+# ── Geo aggregation and observations (local data only) ─────────────────────────
+def _is_flag(verdict: str):
+    return func.sum(case((IntelObservation.verdict == verdict, 1), else_=0))
+
+
+@router.get("/geo")
+async def threat_intel_geo(db: Session = Depends(get_db)):
+    country = IntelObservation.country_code
+    severity = case(
+        (IntelObservation.verdict == "malicious", 3),
+        (IntelObservation.verdict == "suspicious", 2),
+        (IntelObservation.verdict == "harmless", 1),
+        else_=0,
+    )
+    rows = db.execute(
+        select(
+            country,
+            func.count(IntelObservation.id),
+            func.count(distinct(IntelObservation.indicator)),
+            _is_flag("malicious"),
+            _is_flag("suspicious"),
+            _is_flag("harmless"),
+            func.max(severity),
+            func.max(IntelObservation.created_at),
+        ).where(country.is_not(None)).group_by(country)
+    ).all()
+    provider_rows = db.execute(
+        select(country, IntelObservation.provider).where(country.is_not(None))
+        .group_by(country, IntelObservation.provider)
+    ).all()
+    providers_by_country: dict[str, list[str]] = {}
+    for code, provider in provider_rows:
+        providers_by_country.setdefault(code, []).append(provider)
+
+    countries = []
+    for code, observations, indicators, malicious, suspicious, harmless, max_severity, last_seen in rows:
+        countries.append({
+            "country_code": code,
+            "observations": int(observations or 0),
+            "indicators": int(indicators or 0),
+            "malicious": int(malicious or 0),
+            "suspicious": int(suspicious or 0),
+            "harmless": int(harmless or 0),
+            "max_verdict": VERDICT_ORDER[int(max_severity or 0)],
+            "last_seen": iso_utc(last_seen) if hasattr(last_seen, "isoformat") else last_seen,
+            "providers": sorted(providers_by_country.get(code, [])),
+        })
+    countries.sort(key=lambda item: (-item["observations"], item["country_code"]))
+
+    total = db.execute(select(func.count(IntelObservation.id))).scalar_one()
+    return {
+        "countries": countries,
+        "total_observations": int(total or 0),
+        "geolocated_observations": sum(item["observations"] for item in countries),
+        "generated_at": iso_utc(utcnow()),
+        "data_basis": GEO_DATA_BASIS,
+    }
+
+
+@router.get("/observations")
+async def threat_intel_observations(
+    country: str | None = Query(None, min_length=2, max_length=2, pattern=r"^[A-Za-z]{2}$",
+                                description="ISO 3166-1 alpha-2 country code"),
+    limit: int = Query(50, ge=1, le=200),
+    db: Session = Depends(get_db),
+):
+    stmt = select(IntelObservation).order_by(IntelObservation.created_at.desc(), IntelObservation.id.desc())
+    if country:
+        stmt = stmt.where(IntelObservation.country_code == country.upper())
+    rows = db.execute(stmt.limit(limit)).scalars().all()
+    return [{
+        "id": row.id,
+        "scan_id": row.scan_id,
+        "indicator": row.indicator,
+        "indicator_type": row.indicator_type,
+        "provider": row.provider,
+        "verdict": row.verdict,
+        "malicious_count": row.malicious_count,
+        "suspicious_count": row.suspicious_count,
+        "country_code": row.country_code,
+        "created_at": iso_utc(row.created_at),
+    } for row in rows]
