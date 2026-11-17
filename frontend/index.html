@@ -22,6 +22,7 @@
   <div class="topbar-status">
     <span class="status-chip" id="chip-ai" title="Local AI engine status"><i></i><span>AI engine…</span></span>
     <span class="status-chip" id="chip-ti" title="Threat intelligence providers"><i></i><span>Intel…</span></span>
+    <span class="status-chip warn" id="chip-native" hidden><i></i><span>Components</span></span>
     <div class="lang-switch" role="group" aria-label="Language">
       <button type="button" class="lang-btn active" data-lang="en">EN</button>
       <button type="button" class="lang-btn" data-lang="ru">RU</button>
@@ -180,6 +181,7 @@
     <p data-i18n="df_sub">Provenance metadata, Error Level Analysis and preliminary vision-model review. Not a validated forensic detector.</p>
   </div></div>
   <div class="capabilities" data-module="deepfake"></div>
+  <div class="native-notice" id="df-native" role="status" hidden></div>
   <div class="panel input-panel">
     <div class="dropzone" id="df-drop" tabindex="0" role="button" aria-label="Choose an image or video to analyze">
       <input type="file" id="df-file" accept=".jpg,.jpeg,.png,.webp,.bmp,.mp4,.avi,.mov,.mkv,.webm" hidden />

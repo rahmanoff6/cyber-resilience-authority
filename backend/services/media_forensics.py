@@ -5,6 +5,9 @@ These checks do not need the AI model. They distinguish
     C2PA manifests, editing software). Presence is meaningful; absence proves nothing
     because most platforms strip metadata.
   * heuristic aids – Error Level Analysis statistics and an ELA visualisation.
+
+NumPy and Pillow are imported lazily (see backend.native) so that an operating-system
+policy blocking their compiled modules disables media analysis only, not the application.
 """
 from __future__ import annotations
 
@@ -13,14 +16,15 @@ import io
 import json
 import re
 import warnings
+from typing import TYPE_CHECKING
 
-import numpy as np
-from PIL import ExifTags, Image, ImageChops
-
+from backend import native
 from backend.config import settings
 from backend.services.analysis_utils import check, finding
 
-Image.MAX_IMAGE_PIXELS = settings.max_image_pixels
+if TYPE_CHECKING:  # annotations only; never imported at runtime here
+    from PIL import Image
+
 SUPPORTED_IMAGE_FORMATS = {"JPEG", "PNG", "WEBP", "BMP"}
 
 GENERATOR_NAMES = re.compile(
@@ -31,16 +35,28 @@ EDITOR_NAMES = re.compile(r"(photoshop|lightroom|gimp|affinity|pixelmator|snapse
 IPTC_AI_SOURCE = re.compile(rb"(compositeWithTrainedAlgorithmicMedia|trainedAlgorithmicMedia|algorithmicMedia)")
 
 
-def load_image(data: bytes) -> Image.Image:
-    """Validate image bytes by content (not extension) and guard against decompression bombs."""
+class _PixelLimitExceeded(Exception):
+    pass
+
+
+def load_image(data: bytes) -> "Image.Image":
+    """Validate image bytes by content (not extension) and guard against decompression bombs.
+
+    Raises native.NativeComponentUnavailable when Pillow/NumPy cannot be loaded.
+    """
+    native.require("media_image")
+    from PIL import Image
+    Image.MAX_IMAGE_PIXELS = settings.max_image_pixels
     try:
         with warnings.catch_warnings():
             warnings.simplefilter("error", Image.DecompressionBombWarning)
-            with Image.open(io.BytesIO(data)) as probe:
+            with Image.open(io.BytesIO(data)) as probe:  # reads the header only
+                if probe.width * probe.height > settings.max_image_pixels:
+                    raise _PixelLimitExceeded()
                 probe.verify()
             image = Image.open(io.BytesIO(data))
             image.load()
-    except (Image.DecompressionBombError, Image.DecompressionBombWarning) as exc:
+    except (_PixelLimitExceeded, Image.DecompressionBombError, Image.DecompressionBombWarning) as exc:
         raise ValueError("Image dimensions exceed the configured pixel limit") from exc
     except Exception as exc:  # noqa: BLE001 - any decoder failure means "not a valid image"
         raise ValueError("Uploaded file is not a valid supported image") from exc
@@ -61,7 +77,8 @@ def detect_video_container(data: bytes) -> str | None:
     return next((name for name, test in VIDEO_SIGNATURES.items() if test(head)), None)
 
 
-def _exif_summary(image: Image.Image) -> dict:
+def _exif_summary(image: "Image.Image") -> dict:
+    from PIL import ExifTags
     try:
         exif = image.getexif()
     except Exception:  # noqa: BLE001
@@ -76,7 +93,7 @@ def _exif_summary(image: Image.Image) -> dict:
     return summary
 
 
-def _text_chunks(image: Image.Image) -> dict[str, str]:
+def _text_chunks(image: "Image.Image") -> dict[str, str]:
     chunks = {}
     for key, value in (image.info or {}).items():
         if isinstance(value, (str, bytes)) and key.lower() not in {"icc_profile", "exif", "xmp"}:
@@ -85,7 +102,7 @@ def _text_chunks(image: Image.Image) -> dict[str, str]:
     return chunks
 
 
-def provenance_findings(data: bytes, image: Image.Image | None) -> tuple[list[dict], dict]:
+def provenance_findings(data: bytes, image: "Image.Image | None") -> tuple[list[dict], dict]:
     findings: list[dict] = []
     meta: dict = {}
     if image is not None:
@@ -133,7 +150,7 @@ def provenance_check(findings: list[dict]) -> dict:
                  "No AI-generation declarations found (metadata is often stripped, so this proves nothing)")
 
 
-def error_level_analysis(image: Image.Image, quality: int = 90) -> tuple[dict | None, dict]:
+def error_level_analysis(image: "Image.Image", quality: int = 90) -> tuple[dict | None, dict]:
     """Error Level Analysis for JPEG images. Returns (stats, check_row).
 
     The ELA image highlights regions whose recompression error differs from their
@@ -142,6 +159,8 @@ def error_level_analysis(image: Image.Image, quality: int = 90) -> tuple[dict | 
     """
     if image.format != "JPEG":
         return None, check("ela", "Error Level Analysis", "not_performed", "Only meaningful for JPEG images")
+    import numpy as np
+    from PIL import Image, ImageChops
     rgb = image.convert("RGB")
     buffer = io.BytesIO()
     rgb.save(buffer, "JPEG", quality=quality)
@@ -163,7 +182,7 @@ def error_level_analysis(image: Image.Image, quality: int = 90) -> tuple[dict | 
                         f"Mean error {stats['mean_error']}, 99th percentile {stats['p99_error']} (visual aid, not scored)")
 
 
-def prepare_for_model(image: Image.Image, max_side: int = 1536) -> str:
+def prepare_for_model(image: "Image.Image", max_side: int = 1536) -> str:
     """Downscale and re-encode for the vision model (bounded latency and memory)."""
     rgb = image.convert("RGB")
     rgb.thumbnail((max_side, max_side))

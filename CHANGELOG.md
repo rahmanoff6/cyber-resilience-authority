@@ -1,5 +1,40 @@
 # Changelog
 
+## 4.0.1 — Windows start-up fix (Application Control)
+
+**Fixed:** on Windows with Smart App Control, start-up crashed with
+`ImportError: DLL load failed while importing _result_cy: An Application Control policy has
+blocked this file.` A fresh virtual environment installed SQLAlchemy 2.1, whose compiled
+Cython modules have no pure-Python fallback.
+
+- SQLAlchemy pinned to `>=2.0.30,<2.1` and run with `DISABLE_SQLALCHEMY_CEXT_RUNTIME=1`
+  (set in `backend/__init__.py`): the compiled extension is never loaded. Existing
+  environments are corrected automatically: `pip install -r requirements.txt` downgrades 2.1.
+- `uvicorn[standard]` → `uvicorn`; launchers pass `--http h11 --ws none --loop asyncio` and
+  uninstall httptools, uvloop, watchfiles and websockets left over from 4.0.0 (uvicorn imports
+  watchfiles at start-up if it is present).
+- New `backend/native.py`: Pillow and OpenCV are imported only when media analysis runs;
+  NumPy (file-triage fast path) and YARA are imported at start-up inside guards. A blocked or
+  missing library disables only its feature (`HTTP 503` with an explanation for deepfake
+  uploads; "not performed" with the reason for YARA). Errors report the root cause.
+  `/api/health` reports `capabilities.native`; the UI shows an "N features unavailable" chip
+  and a notice in the Deepfake module.
+- New `scripts/preflight.py`, run by `run.bat` / `run.sh` before start-up: imports every
+  required and optional library in an isolated subprocess, classifies each as OK / BLOCKED /
+  MISSING / ERROR, imports the application, checks Ollama and the model, prints targeted
+  guidance, and refuses to start only when a required library fails.
+- Image pixel limit: checked explicitly from the header, and Pillow's own bomb guard follows
+  `CYBERSHIELD_MAX_IMAGE_PIXELS` (limits above Pillow's 89 M default work again).
+- Launchers check exact exit codes (`if %errorlevel% neq 0`), so native crashes with negative
+  codes are reported instead of closing the window.
+- Adversarial review fixes: preflight now reports the root cause of NumPy/OpenCV failures
+  (previously a blocked NumPy core showed only "exit code 3" with no guidance); guidance for a
+  blocked pydantic-core downgrades pydantic rather than pydantic-core; sqlite3 is checked;
+  WSL instructions corrected.
+- New tests (`tests/test_native_degradation.py`): the real app runs with simulated
+  Application Control blocks on OpenCV, NumPy, Pillow, YARA, all four together, and on
+  SQLAlchemy's extension; plus preflight exit codes and message classification.
+
 ## 4.0.0 — Explainable detection, intelligence layer, hardened local service
 
 ### Platform

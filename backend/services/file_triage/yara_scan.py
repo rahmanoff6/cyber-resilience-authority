@@ -16,8 +16,19 @@ from .common import Section, printable
 
 try:
     import yara  # type: ignore[import-not-found]
-except Exception:  # noqa: BLE001 - optional dependency (ImportError or a broken native library)
+    _YARA_IMPORT_ERROR: str | None = None
+except Exception as _exc:  # noqa: BLE001 - optional dependency (ImportError or a broken native library)
     yara = None
+    _YARA_IMPORT_ERROR = str(_exc)
+
+
+def _unavailable_reason() -> str:
+    from backend.native import is_policy_block
+    if _YARA_IMPORT_ERROR and is_policy_block(_YARA_IMPORT_ERROR):
+        return "yara-python is installed but its native library was blocked by Windows Application Control"
+    if _YARA_IMPORT_ERROR and "No module named" not in _YARA_IMPORT_ERROR:
+        return f"yara-python could not be loaded: {_YARA_IMPORT_ERROR[:160]}"
+    return "yara-python is not installed"
 
 MATCH_TIMEOUT_SECONDS = 20
 MAX_MATCHES = 25
@@ -35,7 +46,7 @@ def load_rules(rules_dir: Path) -> tuple[Any, str | None, int]:
     """Return (compiled rules or None, reason/error, rule file count). Cached per file set + mtimes."""
     files = rule_files(rules_dir)
     if yara is None:
-        return None, "yara-python is not installed", len(files)
+        return None, _unavailable_reason(), len(files)
     if not files:
         return None, f"no .yar rule files found in {rules_dir}", 0
     key = tuple((str(path), path.stat().st_mtime_ns) for path in files)

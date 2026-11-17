@@ -1,11 +1,16 @@
 # CyberShield runtime dependencies (Python 3.10+)
 fastapi>=0.110,<1.0
-uvicorn[standard]>=0.27
-sqlalchemy>=2.0,<3.0
+# Plain uvicorn (no [standard] extras): avoids optional native accelerators
+# (httptools, uvloop, watchfiles, websockets) that Windows Application Control may block.
+uvicorn>=0.27
+# SQLAlchemy 2.0 falls back to pure Python if its compiled extension cannot load;
+# 2.1 does not, and its blocked DLL crashed start-up on Smart App Control systems.
+sqlalchemy>=2.0.30,<2.1
 httpx>=0.27,<1.0
 python-multipart>=0.0.9
+pefile>=2023.2.7          # PE parsing for static file triage (MIT, pure Python)
+publicsuffixlist>=1.0     # offline Public Suffix List for registered-domain extraction (MPL-2.0)
+# Media analysis (deepfake module). Loaded lazily: if the OS blocks them, only that module is disabled.
 Pillow>=10.3
 numpy>=1.26
 opencv-python-headless>=4.9
-pefile>=2023.2.7          # PE parsing for static file triage (MIT, pure Python)
-publicsuffixlist>=1.0     # offline Public Suffix List for registered-domain extraction (MPL-2.0)

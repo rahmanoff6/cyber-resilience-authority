@@ -1,4 +1,4 @@
-# CyberShield 4.0
+# CyberShield 4.0.1
 
 **An AI-assisted, local-first platform for cyber-threat triage with explainable results.**
 Under the ICTI (International Cybersecurity and Technology Institute) initiative.
@@ -38,6 +38,57 @@ checkpoint), then copy `cybershield.db` **and**, if present, `cybershield.db-wal
 scans can live in the `-wal` file; copying only `cybershield.db` from a running or crashed
 instance can lose them. The `scan_history` table is unchanged; a new `intel_observations`
 table is created automatically. Old records still open in History (legacy fields).
+
+## Windows: blocked native libraries
+
+Some Python packages contain compiled DLLs (`.pyd`). Windows **Smart App Control** can
+refuse to load such a file when it has no trusted signature and Microsoft's cloud service
+has no confident reputation for it, which is more likely for new or rarely downloaded
+builds. An organisation's **App Control for Business** policy blocks any file its rules do
+not allow, whatever its reputation. Python then reports
+`ImportError: DLL load failed while importing … An Application Control policy has blocked this file`.
+
+How CyberShield 4.0.1 handles this:
+
+| Library | Needed for | If blocked |
+|---|---|---|
+| SQLAlchemy | database | Pinned to 2.0 and run in pure-Python mode, so its compiled extension is never loaded (2.1 has no fallback and crashed start-up). |
+| httptools, uvloop, websockets, watchfiles | nothing | Not installed in new environments; the launchers remove copies left over from 4.0.0, and the server runs with `--http h11 --ws none --loop asyncio`. |
+| NumPy, Pillow | deepfake image analysis | Only that feature reports "unavailable"; everything else runs. |
+| OpenCV (`cv2`) | deepfake video analysis | Only video analysis is unavailable. |
+| yara-python | YARA scanning in file triage | The YARA check reports "not performed" with the reason. |
+| pydantic-core, Python's `sqlite3` | the whole app | Cannot be worked around inside the app; see below. |
+
+`run.bat` / `run.sh` run `scripts/preflight.py` before starting. It imports every library
+in an isolated process and prints `OK`, `BLOCKED`, `MISSING` or `ERROR` with the root cause,
+then starts the server only if every *required* library loads. You can run it any time:
+
+```bat
+venv\Scripts\python.exe scripts\preflight.py
+```
+
+If a **required** library is blocked, preflight prints the exact command for your case:
+
+1. **pydantic-core:** do not downgrade it on its own (pydantic accepts only its exact
+   matching build). Downgrade pydantic, which brings its matching pydantic-core, e.g.
+   `venv\Scripts\python.exe -m pip install "pydantic<2.14"`, then run `run.bat` again.
+   To keep that choice in new environments, add `pydantic<2.14` to `requirements.txt`.
+   An older, widely used build is more likely to be accepted, but this is not certain.
+2. **Another package:** the same idea: `venv\Scripts\python.exe -m pip install "PACKAGE<X.Y"`.
+3. **sqlite3** belongs to Python itself; pip cannot replace it. Use option 4 or 5.
+4. **WSL2 (Ubuntu):** Windows App Control does not evaluate Linux libraries inside WSL.
+   In Ubuntu: `sudo apt install python3-venv`, copy the project into the Linux file system
+   *without* its Windows `venv` folder (for example to `~/cybershield`), then run `./run.sh`
+   there. Do not run `run.sh` in the Windows folder: it would replace the Windows `venv`.
+   For Ollama running on Windows: with WSL *mirrored* networking (Windows 11 22H2+,
+   `networkingMode=mirrored` under `[wsl2]` in `%UserProfile%\.wslconfig`, then
+   `wsl --shutdown`), `http://127.0.0.1:11434` works unchanged. With the default NAT
+   networking, start Ollama on Windows with `OLLAMA_HOST=0.0.0.0`, allow TCP 11434 in the
+   firewall, and set `CYBERSHIELD_OLLAMA_URL=http://<Windows host IP>:11434` in WSL.
+5. **Organisation-managed PC:** ask the administrator to allow the file.
+
+CyberShield does not require turning Smart App Control off, and this guide does not
+recommend it: it is a system-wide security decision.
 
 ## Architecture
 

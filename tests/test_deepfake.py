@@ -64,9 +64,18 @@ def test_non_images_rejected(data):
 
 
 def test_decompression_bomb_guard(monkeypatch):
-    monkeypatch.setattr(Image, "MAX_IMAGE_PIXELS", 1000)
+    import dataclasses
+    monkeypatch.setattr(media_forensics, "settings", dataclasses.replace(media_forensics.settings, max_image_pixels=1000))
     with pytest.raises(ValueError, match="pixel limit"):
         media_forensics.load_image(_image(size=(400, 300)))
+
+
+def test_configured_pixel_limit_is_applied_to_pillow(monkeypatch):
+    import dataclasses
+    monkeypatch.setattr(Image, "MAX_IMAGE_PIXELS", Image.MAX_IMAGE_PIXELS)  # restored after the test
+    monkeypatch.setattr(media_forensics, "settings", dataclasses.replace(media_forensics.settings, max_image_pixels=150_000_000))
+    media_forensics.load_image(_image())
+    assert Image.MAX_IMAGE_PIXELS == 150_000_000  # a limit above Pillow's 89M default is honoured
 
 
 def test_video_container_validation_and_unclassified_without_model():
