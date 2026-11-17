@@ -8,6 +8,8 @@ Evidence tiers (kept separate in the result so the UI can show them distinctly):
                    contribution to the risk level is capped at MEDIUM.
 If the model is unavailable and no provenance evidence exists, the result is
 UNCLASSIFIED (risk ``unknown``) — never a "genuine" verdict.
+
+OpenCV is imported lazily; if the OS blocks it, only video analysis is unavailable.
 """
 from __future__ import annotations
 
@@ -15,8 +17,7 @@ import base64
 import os
 import tempfile
 
-import cv2
-
+from backend import native
 from backend.config import settings
 from backend.services import media_forensics as mf
 from backend.services.analysis_utils import (
@@ -123,6 +124,8 @@ async def analyze_image_bytes(data: bytes, filename: str) -> dict:
 
 
 def extract_video_frames(video_path: str, num_frames: int = MAX_FRAMES) -> tuple[list[str], dict]:
+    native.require("media_video")
+    import cv2
     cap = cv2.VideoCapture(video_path)
     try:
         if not cap.isOpened():
@@ -161,6 +164,7 @@ async def analyze_video_bytes(data: bytes, filename: str, suffix: str) -> dict:
     container = mf.detect_video_container(data)
     if container is None:
         raise ValueError("File content is not a recognised MP4/MOV, AVI or MKV/WebM container")
+    native.require("media_video")  # fail before writing a temporary file
     tmp_path = None
     try:
         with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as tmp:

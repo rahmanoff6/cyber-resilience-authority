@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 
 from backend.config import settings
 from backend.database import get_db
+from backend.native import NativeComponentUnavailable
 from backend.services.deepfake_service import analyze_image_bytes, analyze_video_bytes
 from backend.services.history_service import record_scan
 
@@ -35,6 +36,8 @@ async def check_deepfake(file: UploadFile = File(...), db: Session = Depends(get
             result = await analyze_image_bytes(content, filename)
         else:
             result = await analyze_video_bytes(content, filename, ext)
+    except NativeComponentUnavailable as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     except Exception as exc:  # noqa: BLE001 - never leak internals to the client

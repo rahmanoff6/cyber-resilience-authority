@@ -8,6 +8,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
+from backend import native
 from backend.config import settings
 from backend.database import create_tables
 from backend.routers import (deepfake_router, evaluation_router, history_router, ransomware_router, text_router,
@@ -62,11 +63,7 @@ async def health():
         providers = [{"name": p.name, "configured": bool(p.configured)} for p in REGISTRY.values()]
     except Exception:  # noqa: BLE001 - health must not fail because of an optional subsystem
         providers = []
-    try:
-        import yara  # noqa: F401
-        yara_available = True
-    except ImportError:
-        yara_available = False
+    native_status = native.all_status()
     return {
         "status": "ok",
         "application": "CyberShield",
@@ -74,7 +71,7 @@ async def health():
         "ai": await check_ollama_status(),
         "threat_intelligence": {"providers": providers,
                                 "configured": any(p["configured"] for p in providers)},
-        "capabilities": {"yara": yara_available},
+        "capabilities": {"yara": native_status["yara"]["available"], "native": native_status},
     }
 
 

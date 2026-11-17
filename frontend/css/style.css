@@ -139,6 +139,9 @@ textarea.field { resize: vertical; min-height: 150px; line-height: 1.5; }
 .dropzone:hover, .dropzone.dragover, .dropzone:focus-visible { border-color: var(--primary); background: rgba(75, 157, 255, .05); }
 .dropzone-body { display: flex; flex-direction: column; gap: 6px; align-items: center; }
 .dropzone-body img { max-height: 180px; max-width: 100%; border-radius: 6px; border: 1px solid var(--line); }
+.native-notice { margin-bottom: 14px; padding: 12px 14px; border-radius: 8px; font-size: 12.5px; color: var(--ink-2);
+  background: var(--medium-bg); border: 1px solid rgba(245, 165, 36, .4); display: grid; gap: 4px; }
+.native-notice strong { color: var(--medium-ink); }
 .privacy-note { margin-top: 12px; font-size: 12.5px; color: var(--ink-2); background: rgba(245, 165, 36, .06);
   border: 1px solid rgba(245, 165, 36, .25); border-radius: 8px; padding: 10px 12px; }
 .provider-picks { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 12px; }

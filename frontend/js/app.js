@@ -848,6 +848,7 @@ async function loadHealth() {
     $('span', chipAi).textContent = ai.available && ai.model_available ? `AI · ${ai.configured_model}`
       : ai.available ? `AI · ${ai.configured_model} not installed` : 'AI offline · heuristics only';
     chipAi.title = ai.available ? `Ollama at ${ai.base_url}` : 'Ollama is not reachable; analyses run in degraded heuristic mode.';
+    renderNativeStatus(h.capabilities?.native || {});
     const providers = h.threat_intelligence?.providers || [], configured = providers.filter(p => p.configured).length;
     const chipTi = $('#chip-ti');
     chipTi.className = `status-chip ${configured ? 'ok' : ''}`;
@@ -855,6 +856,26 @@ async function loadHealth() {
   } catch (_) {
     $('#chip-ai').className = 'status-chip off'; $('span', $('#chip-ai')).textContent = 'Backend unreachable';
   }
+}
+
+/* Optional native components (blocked or missing libraries disable one feature, never the app). */
+function renderNativeStatus(native) {
+  state.native = native;
+  const down = Object.values(native).filter(c => c && c.available === false);
+  const chip = $('#chip-native');
+  chip.hidden = !down.length;
+  if (down.length) {
+    const blocked = down.some(c => c.blocked_by_policy);
+    $('span', chip).textContent = `${down.length} feature${down.length > 1 ? 's' : ''} unavailable`;
+    chip.title = down.map(c => `${c.feature}: ${c.failed_modules.join(', ')}${c.blocked_by_policy ? ' (blocked by Windows Application Control)' : ''}`).join('\n')
+      + (blocked ? '\nSee README: "Windows: blocked native libraries".' : '');
+  }
+  const media = down.filter(c => c.name === 'media_image' || c.name === 'media_video');
+  const notice = $('#df-native');
+  notice.hidden = !media.length;
+  notice.innerHTML = media.map(c => `<div><strong>${esc(c.feature)} is unavailable.</strong> ${esc(c.blocked_by_policy
+    ? `Windows Application Control blocked ${c.failed_modules.join(', ')}. Other modules are unaffected; see README "Windows: blocked native libraries".`
+    : `Could not load ${c.failed_modules.join(', ')}: ${c.error || 'unknown error'}`)}</div>`).join('');
 }
 
 /* ─────────────── Wiring ─────────────── */
