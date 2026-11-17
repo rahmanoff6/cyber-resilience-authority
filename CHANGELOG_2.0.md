@@ -43,3 +43,13 @@
 - Added interactive world map with country click-to-zoom and geographic profile; no fabricated threat telemetry.
 - Added honest confusion-matrix placeholders pending labelled benchmark datasets.
 - Updated application version to 3.0.0.
+
+
+## CyberShield 3.2 — Map and evaluation-panel correction
+
+- Replaced the CARTO tile endpoint that displayed an API-key-required watermark with OpenStreetMap tiles; no map API key is required.
+- Retained real country boundaries and click-to-zoom country selection. The map reports geography only; it does not invent attack telemetry.
+- Added an evaluation/confusion-matrix panel below URL, text, deepfake, and ransomware results.
+- TP, FP, FN, and TN remain explicitly unmeasured until a labelled hold-out benchmark is configured. A single interactive scan cannot establish those values.
+- Added neon-accented chart/card hover states and map styling.
+- Updated backend version metadata to 3.2.0.

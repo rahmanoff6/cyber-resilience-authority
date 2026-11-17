@@ -191,32 +191,37 @@ async function initThreatMap() {
   const host = document.getElementById('threat-map');
   if (!host || threatMap || !window.L) return;
   threatMap = L.map(host, {worldCopyJump:true, scrollWheelZoom:false, minZoom:1.4}).setView([22, 12], 1.55);
-  L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-    attribution: '&copy; OpenStreetMap &copy; CARTO', subdomains:'abcd', maxZoom:8
+  // OpenStreetMap's public tile service requires no API key. The previous
+  // CARTO endpoint rendered an API-key watermark and made the map unusable.
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>',
+    maxZoom: 7,
+    crossOrigin: true
   }).addTo(threatMap);
   try {
     const response = await fetch('https://raw.githubusercontent.com/datasets/geo-countries/master/data/countries.geojson');
     if (!response.ok) throw new Error('Country boundary source unavailable');
     const geo = await response.json();
     countryLayer = L.geoJSON(geo, {
-      style: {color:'#426078', weight:0.65, fillColor:'#172a38', fillOpacity:0.24},
+      style: {color:'#4c7898', weight:0.8, fillColor:'#102b3d', fillOpacity:0.24},
       onEachFeature: (feature, layer) => {
         const props = feature.properties || {};
         const name = props.ADMIN || props.name || props.NAME || 'Unknown country';
         const iso = props.ISO_A3 || props.ISO3 || props.iso_a3 || 'N/A';
-        layer.on('mouseover', () => layer.setStyle({color:'#65a9ff', weight:1.5, fillOpacity:0.55}));
+        layer.on('mouseover', () => layer.setStyle({color:'#42f5d7', weight:2, fillColor:'#087f79', fillOpacity:0.48}));
         layer.on('mouseout', () => countryLayer.resetStyle(layer));
         layer.on('click', () => {
-          threatMap.fitBounds(layer.getBounds(), {padding:[24,24], maxZoom:5, animate:true, duration:0.8});
+          threatMap.fitBounds(layer.getBounds(), {padding:[32,32], maxZoom:5, animate:true, duration:1.1});
           const panel = document.getElementById('map-country-info');
-          panel.innerHTML = `<strong>${escapeHtml(name)} <small>${escapeHtml(iso)}</small></strong><span>Geographic profile selected. No verified country-level threat feed is connected, so CyberShield is not reporting attack counts for this location.</span>`;
+          panel.innerHTML = `<strong>${escapeHtml(name)} <small>${escapeHtml(iso)}</small></strong><span>Country selected. The map is interactive geography; CyberShield has no verified country-level attack telemetry connected, so no attack counts are displayed.</span>`;
         });
       }
     }).addTo(threatMap);
   } catch (err) {
     document.getElementById('map-country-info').innerHTML = '<strong>Country boundaries unavailable</strong><span>Check the network connection. The map does not substitute sample data for live intelligence.</span>';
   }
-  setTimeout(() => threatMap.invalidateSize(), 150);
+  setTimeout(() => threatMap.invalidateSize(), 250);
+  window.addEventListener('resize', () => threatMap && threatMap.invalidateSize());
 }
 
 // ── URL Check ─────────────────────────────────────────────
@@ -360,6 +365,26 @@ function resultMeta(data) {
     <p style="font-size:12px;color:var(--text-muted);margin-top:8px">${escapeHtml(data.confidence_note || 'Confidence is qualitative, not a calibrated probability.')} ${escapeHtml(data.disclaimer || 'A low-risk result does not prove the input is safe.')}</p>`;
 }
 
+function confusionMatrixHtml(data, detectorLabel) {
+  // Only render measured counts if a reproducible labelled hold-out evaluation
+  // is supplied by the backend. A single live scan cannot produce TP/FP/FN/TN.
+  const m = data && data.evaluation_metrics && data.evaluation_metrics.confusion_matrix;
+  const valid = m && ['tp','fp','fn','tn'].every(k => Number.isInteger(Number(m[k])) && Number(m[k]) >= 0);
+  const cells = valid
+    ? [['TP',m.tp],['FP',m.fp],['FN',m.fn],['TN',m.tn]]
+    : [['TP','—'],['FP','—'],['FN','—'],['TN','—']];
+  const status = valid ? 'BENCHMARK MEASURED' : 'NOT YET MEASURED';
+  const note = valid
+    ? `Labelled evaluation dataset: ${escapeHtml(data.evaluation_metrics.dataset_name || 'dataset not named')}.`
+    : 'A live scan is not a labelled benchmark. Configure a labelled hold-out dataset and run evaluation before TP, FP, FN, TN, precision, recall or F1 can be reported.';
+  return `<section class="result-evaluation" aria-label="${escapeHtml(detectorLabel)} confusion matrix">
+    <div class="evaluation-head"><strong>Model evaluation · Confusion matrix</strong><span class="evaluation-status ${valid?'measured':''}">${status}</span></div>
+    <p>${note}</p>
+    <div class="confusion-grid">${cells.map(([label,value])=>`<div class="confusion-cell"><b>${label}</b><strong>${value}</strong></div>`).join('')}</div>
+    ${valid ? `<div class="evaluation-metrics"><span>Precision <b>${escapeHtml(m.precision ?? '—')}</b></span><span>Recall <b>${escapeHtml(m.recall ?? '—')}</b></span><span>F1 <b>${escapeHtml(m.f1 ?? '—')}</b></span></div>` : ''}
+  </section>`;
+}
+
 function evidenceHtml(data) {
   const evidence = Array.isArray(data.evidence) ? data.evidence : [];
   if (!evidence.length) return '';
@@ -395,6 +420,7 @@ function showPhishingResult(section, data, isPhishing) {
       ${indicatorsHtml}
       ${evidenceHtml(data)}
       ${resultMeta(data)}
+      ${confusionMatrixHtml(data, section === 'url' ? 'URL detector' : 'Text detector')}
     </div>
   `;
   box.classList.add('visible');
@@ -432,6 +458,7 @@ function showDeepfakeResult(data) {
       ${indicatorsHtml}
       ${evidenceHtml(data)}
       ${resultMeta(data)}
+      ${confusionMatrixHtml(data, 'Deepfake detector')}
       ${extraInfo}
     </div>
   `;
@@ -467,7 +494,7 @@ function showRansomwareResult(data, targetId = 'ransomware-result') {
       <p class="result-explanation">${escapeHtml(data.explanation || '')}</p>
       ${indicatorsHtml}
       ${evidenceHtml(data)}
-      ${resultMeta(data)}
+      ${resultMeta(data)}\n      ${confusionMatrixHtml(data, 'Ransomware detector')}
     </div>
   `;
   box.classList.add('visible');
