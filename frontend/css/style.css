@@ -555,3 +555,109 @@ textarea { line-height:1.65; }
   .module-pill { padding:10px 12px; }
   #threat-map { height:340px; }
 }
+
+
+/* CyberShield 3.2 visual refinement */
+#threat-map {
+  height: min(68vh, 620px);
+  min-height: 420px;
+  border: 1px solid rgba(66,245,215,.28);
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: inset 0 0 35px rgba(0,210,190,.08), 0 0 24px rgba(0,190,255,.08);
+}
+#threat-map .leaflet-tile-pane {
+  filter: brightness(.66) saturate(.78) hue-rotate(155deg);
+}
+#threat-map .leaflet-control-zoom a {
+  background: #101923;
+  color: #7cf7e2;
+  border-color: #28536a;
+}
+#threat-map .leaflet-control-attribution {
+  background: rgba(8,14,22,.82);
+  color: #aab9c8;
+}
+#threat-map .leaflet-control-attribution a { color: #73baff; }
+.map-panel {
+  border-color: rgba(59,220,210,.22);
+  background: linear-gradient(145deg, rgba(19,31,43,.98), rgba(13,20,30,.98));
+}
+.map-country-info {
+  display:flex; flex-wrap:wrap; gap:8px 18px; align-items:baseline;
+  margin-top:14px; padding:14px 16px;
+  border:1px solid rgba(66,245,215,.22); border-radius:10px;
+  background:rgba(5,18,27,.72);
+}
+.map-country-info strong { color:#74dfff; font-size:15px; }
+.map-country-info span { color:var(--text-muted); font-size:13px; }
+.leaflet-interactive { transition: fill-opacity .18s ease, stroke-width .18s ease; }
+
+.dashboard-charts .chart-card {
+  position:relative;
+  border-color:rgba(74,180,255,.22);
+  background:linear-gradient(145deg,#1b232d,#111923);
+  transition:transform .22s ease,border-color .22s ease,box-shadow .22s ease;
+}
+.dashboard-charts .chart-card:hover {
+  transform:translateY(-4px);
+  border-color:rgba(60,240,220,.72);
+  box-shadow:0 0 0 1px rgba(60,240,220,.12),0 0 28px rgba(0,205,255,.14);
+}
+.chart-card canvas {
+  filter:drop-shadow(0 0 8px rgba(63,183,255,.22));
+  transition:filter .2s ease,transform .2s ease;
+}
+.chart-card:hover canvas {
+  filter:drop-shadow(0 0 12px rgba(53,244,220,.38));
+  transform:scale(1.012);
+}
+.stat-card, .capability-item, .result-box {
+  transition:border-color .2s ease,box-shadow .2s ease,transform .2s ease;
+}
+.stat-card:hover, .capability-item:hover {
+  border-color:rgba(65,230,218,.48);
+  box-shadow:0 0 18px rgba(0,200,255,.10);
+  transform:translateY(-2px);
+}
+
+.result-evaluation {
+  margin-top:22px; padding:18px;
+  border:1px solid rgba(72,190,255,.26);
+  border-radius:12px;
+  background:linear-gradient(135deg,rgba(8,22,34,.98),rgba(16,25,39,.96));
+  box-shadow:inset 0 0 24px rgba(0,170,255,.045);
+}
+.evaluation-head {
+  display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px;
+  color:var(--text); margin-bottom:10px;
+}
+.evaluation-head strong { font-size:14px; letter-spacing:.2px; }
+.evaluation-status {
+  padding:6px 10px; border-radius:20px; font-size:10px; font-weight:800;
+  letter-spacing:.6px; color:#f2c35b; border:1px solid rgba(242,195,91,.35);
+  background:rgba(242,195,91,.08);
+}
+.evaluation-status.measured {
+  color:#62edb0; border-color:rgba(98,237,176,.4); background:rgba(98,237,176,.08);
+}
+.result-evaluation > p { color:var(--text-muted); font-size:12px; line-height:1.6; margin-bottom:14px; }
+.confusion-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:9px; }
+.confusion-cell {
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px;
+  min-height:68px; border:1px solid rgba(90,145,180,.28); border-radius:8px;
+  background:rgba(15,27,40,.9); transition:all .2s ease;
+}
+.confusion-cell:hover { border-color:#47e8d4; box-shadow:0 0 16px rgba(44,220,215,.16); }
+.confusion-cell b { font-size:11px; color:#8297ad; letter-spacing:1px; }
+.confusion-cell strong { font-size:21px; color:#e7f5ff; }
+.evaluation-metrics { display:flex; flex-wrap:wrap; gap:10px 22px; margin-top:14px; color:var(--text-muted); font-size:12px; }
+.evaluation-metrics b { color:#67e8ce; margin-left:5px; }
+
+@media (max-width:760px) {
+  #threat-map { min-height:330px; height:48vh; }
+  .confusion-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media (prefers-reduced-motion:reduce) {
+  *,*::before,*::after { scroll-behavior:auto !important; transition:none !important; animation:none !important; }
+}
