@@ -9,17 +9,40 @@
   <link rel="stylesheet" href="/static/css/style.css" />
 </head>
 <body>
+<!-- Icon sprite (inline SVG: works offline and under the strict CSP) -->
+<svg class="sprite" aria-hidden="true" focusable="false">
+  <symbol id="i-dashboard" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.07 0l3.54-3.54a5 5 0 0 0-7.07-7.07L12.4 3.5"/><path d="M14 11a5 5 0 0 0-7.07 0l-3.54 3.54a5 5 0 0 0 7.07 7.07l1.13-1.13"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m3.5 7.5 8.5 6 8.5-6"/></symbol>
+  <symbol id="i-face" viewBox="0 0 24 24"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="10" r="3"/><path d="M7.5 17.5c1-2.2 2.7-3.2 4.5-3.2s3.5 1 4.5 3.2"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/><path d="M12 15v2.5"/></symbol>
+  <symbol id="i-chip" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/><path d="M9 2.5V6M15 2.5V6M9 18v3.5M15 18v3.5M2.5 9H6M2.5 15H6M18 9h3.5M18 15h3.5"/></symbol>
+  <symbol id="i-radar" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 12 18.4 5.6"/><circle cx="12" cy="12" r="1.3"/></symbol>
+  <symbol id="i-ai" viewBox="0 0 24 24"><circle cx="5" cy="6" r="2"/><circle cx="5" cy="18" r="2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="7" r="2"/><circle cx="19" cy="17" r="2"/><path d="m6.7 7.2 3.5 3.3M6.7 16.8l3.5-3.3M14 11l3.3-2.6M14 13l3.3 2.6"/></symbol>
+  <symbol id="i-history" viewBox="0 0 24 24"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.5"/><path d="M3.5 3.5v5h5"/><path d="M12 7.5V12l3 2"/></symbol>
+  <symbol id="i-pulse" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2.5"/><path d="M8 21h8M12 17v4"/><path d="M6.5 11h2l1.5-3 2.5 6 1.5-3h3.5"/></symbol>
+  <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2.5 4.5 14H11l-1 7.5L18.5 10H12z"/></symbol>
+  <symbol id="i-bug" viewBox="0 0 24 24"><rect x="8" y="6" width="8" height="13" rx="4"/><path d="M12 6V3.5M8 10.5H4M8 15H4M16 10.5h4M16 15h4M9.5 3l1 3M14.5 3l-1 3M12 11v8"/></symbol>
+  <symbol id="i-network" viewBox="0 0 24 24"><circle cx="12" cy="5" r="2.2"/><circle cx="5" cy="19" r="2.2"/><circle cx="19" cy="19" r="2.2"/><path d="M12 7.2V12M12 12l-5.4 5.4M12 12l5.4 5.4"/></symbol>
+  <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 2v3.5M12 18.5V22M2 12h3.5M18.5 12H22"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.3-4.9L4 8"/><path d="M4 3.5V8h4.5"/><path d="M4 13a8 8 0 0 0 14.3 4.9L20 16"/><path d="M20 20.5V16h-4.5"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 2.8 4.5 5.6v5.9c0 4.6 3.1 8.6 7.5 9.7 4.4-1.1 7.5-5.1 7.5-9.7V5.6L12 2.8Z"/><path d="m8.8 12.1 2.2 2.2 4.3-4.6"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.3 3.9 2.4 17.6A2 2 0 0 0 4.1 20.6h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4.5M12 17h.01"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 4.5v15M16 4.5v15"/></symbol>
+</svg>
+
 <a class="skip-link" href="#workspace">Skip to workspace</a>
+<div class="backdrop-grid" aria-hidden="true"></div>
 
 <header class="topbar">
   <div class="brand">
-    <span class="brand-mark" aria-hidden="true">
-      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2.8 4.5 5.6v5.9c0 4.6 3.1 8.6 7.5 9.7 4.4-1.1 7.5-5.1 7.5-9.7V5.6L12 2.8Z"/><path d="m8.8 12.1 2.2 2.2 4.3-4.6"/></svg>
-    </span>
+    <span class="brand-mark" aria-hidden="true"><svg class="ico"><use href="#i-shield"/></svg></span>
     <span class="brand-name">CyberShield</span>
     <span class="brand-tag" data-i18n="brand_tag">Security Intelligence Workspace</span>
   </div>
   <div class="topbar-status">
+    <span class="status-chip" id="chip-host" title="This computer (live)"><i></i><span>Host…</span></span>
     <span class="status-chip" id="chip-ai" title="Local AI engine status"><i></i><span>AI engine…</span></span>
     <span class="status-chip" id="chip-ti" title="Threat intelligence providers"><i></i><span>Intel…</span></span>
     <span class="status-chip warn" id="chip-native" hidden><i></i><span>Components</span></span>
@@ -31,66 +54,123 @@
 </header>
 
 <nav class="module-rail" aria-label="Analysis modules">
-  <button type="button" class="module-pill active" data-target="dashboard"><span data-i18n="nav_dashboard">Dashboard</span></button>
-  <button type="button" class="module-pill" data-target="url"><span data-i18n="nav_url">URL Check</span></button>
-  <button type="button" class="module-pill" data-target="text"><span data-i18n="nav_text">Email Analysis</span></button>
-  <button type="button" class="module-pill" data-target="deepfake"><span data-i18n="nav_deepfake">Deepfake Detection</span></button>
-  <button type="button" class="module-pill" data-target="ransomware"><span data-i18n="nav_ransomware">Ransomware Detection</span></button>
-  <button type="button" class="module-pill" data-target="threat-intel"><span data-i18n="nav_ti">Threat Intelligence</span></button>
-  <button type="button" class="module-pill" data-target="history"><span data-i18n="nav_history">History</span></button>
+  <button type="button" class="module-pill active" data-target="dashboard"><svg class="ico"><use href="#i-dashboard"/></svg><span data-i18n="nav_dashboard">Command Center</span></button>
+  <button type="button" class="module-pill" data-target="url"><svg class="ico"><use href="#i-link"/></svg><span data-i18n="nav_url">URL Check</span></button>
+  <button type="button" class="module-pill" data-target="text"><svg class="ico"><use href="#i-mail"/></svg><span data-i18n="nav_text">Email Analysis</span></button>
+  <button type="button" class="module-pill" data-target="deepfake"><svg class="ico"><use href="#i-face"/></svg><span data-i18n="nav_deepfake">Deepfake Detection</span></button>
+  <button type="button" class="module-pill" data-target="ransomware"><svg class="ico"><use href="#i-lock"/></svg><span data-i18n="nav_ransomware">Ransomware Detection</span></button>
+  <button type="button" class="module-pill" data-target="memory"><svg class="ico"><use href="#i-chip"/></svg><span data-i18n="nav_memory">Memory Forensics</span></button>
+  <button type="button" class="module-pill" data-target="threat-intel"><svg class="ico"><use href="#i-radar"/></svg><span data-i18n="nav_ti">Threat Intelligence</span></button>
+  <button type="button" class="module-pill" data-target="models"><svg class="ico"><use href="#i-ai"/></svg><span data-i18n="nav_models">AI Models</span></button>
+  <button type="button" class="module-pill" data-target="history"><svg class="ico"><use href="#i-history"/></svg><span data-i18n="nav_history">History</span></button>
 </nav>
 
 <main id="workspace" tabindex="-1">
 
-<!-- ═════════════ DASHBOARD ═════════════ -->
+<!-- ═════════════ COMMAND CENTER ═════════════ -->
 <section id="dashboard" class="section active" aria-labelledby="dash-h">
-  <div class="section-head">
+  <div class="section-head hero-head">
     <div>
+      <span class="eyebrow"><svg class="ico"><use href="#i-pulse"/></svg> Live command center</span>
       <h1 id="dash-h" data-i18n="dash_title">Security overview</h1>
-      <p data-i18n="dash_sub">Every number on this page is computed from analyses recorded in this installation.</p>
+      <p data-i18n="dash_sub">Your analyses, public threat feeds and this computer's live state — every source is labelled. The attack animation is a simulation and is marked as such.</p>
     </div>
-    <button type="button" class="btn btn-ghost btn-sm" data-action="refresh-dashboard">Refresh</button>
+    <div class="head-actions">
+      <button type="button" class="btn btn-ghost btn-sm" data-action="refresh-feeds" id="feeds-btn"><svg class="ico"><use href="#i-refresh"/></svg> Update live feeds</button>
+      <button type="button" class="btn btn-ghost btn-sm" data-action="refresh-dashboard">Refresh</button>
+    </div>
   </div>
 
   <div class="kpi-row" id="kpi-row">
-    <div class="kpi"><span class="kpi-label" data-i18n="kpi_total">Total scans</span><strong id="kpi-total">—</strong><small id="kpi-range">&nbsp;</small></div>
+    <div class="kpi kpi-total"><span class="kpi-label"><svg class="ico"><use href="#i-shield"/></svg><span data-i18n="kpi_total">Total scans</span></span><strong id="kpi-total">—</strong><small id="kpi-range">&nbsp;</small></div>
     <div class="kpi kpi-high"><span class="kpi-label"><i class="sev-dot high"></i><span data-i18n="kpi_high">High risk</span></span><strong id="kpi-high">—</strong><small id="kpi-high-pct">&nbsp;</small></div>
     <div class="kpi kpi-medium"><span class="kpi-label"><i class="sev-dot medium"></i><span data-i18n="kpi_medium">Medium risk</span></span><strong id="kpi-medium">—</strong><small id="kpi-medium-pct">&nbsp;</small></div>
     <div class="kpi kpi-low"><span class="kpi-label"><i class="sev-dot low"></i><span data-i18n="kpi_low">Low risk</span></span><strong id="kpi-low">—</strong><small id="kpi-low-pct">&nbsp;</small></div>
     <div class="kpi kpi-unknown"><span class="kpi-label"><i class="sev-dot unknown"></i><span data-i18n="kpi_unknown">Unclassified</span></span><strong id="kpi-unknown">—</strong><small id="kpi-unknown-pct">&nbsp;</small></div>
   </div>
 
-  <div class="panel map-panel">
+  <!-- Global threat map -->
+  <div class="panel map-panel glow-panel">
     <div class="panel-head">
       <div>
-        <h2 data-i18n="map_title">Global Security Map</h2>
-        <p class="muted" data-i18n="map_sub">Interactive country geography with provider-attributed intelligence from your own lookups. This is not live global attack telemetry.</p>
+        <h2><svg class="ico"><use href="#i-radar"/></svg> <span data-i18n="map_title">Global Threat Map</span></h2>
+        <p class="muted" data-i18n="map_sub">Real layers: attack sources reported by SANS DShield sensors, criminal networks listed by Spamhaus, and your own lookups. The animated arcs are a simulation weighted by the real feed.</p>
       </div>
       <div class="map-tools">
         <span class="pill-label" id="map-basis">GEOGRAPHY</span>
         <button type="button" class="btn btn-ghost btn-sm" data-action="map-reset">Reset view</button>
       </div>
     </div>
+    <div class="layer-bar" role="group" aria-label="Map layers">
+      <label class="layer-toggle sim"><input type="checkbox" data-layer="simulation" checked /> <svg class="ico"><use href="#i-bolt"/></svg> Simulated attacks <span class="sim-badge">SIMULATED</span></label>
+      <label class="layer-toggle"><input type="checkbox" data-layer="dshield" checked /> <svg class="ico"><use href="#i-target"/></svg> Attack sources (DShield)</label>
+      <label class="layer-toggle"><input type="checkbox" data-layer="spamhaus" checked /> <svg class="ico"><use href="#i-network"/></svg> Criminal networks (Spamhaus)</label>
+      <label class="layer-toggle"><input type="checkbox" data-layer="lookups" checked /> <svg class="ico"><use href="#i-radar"/></svg> Your lookups</label>
+      <label class="layer-target">Protected region
+        <select id="sim-target" aria-label="Protected region for the simulation"></select>
+      </label>
+      <button type="button" class="btn btn-ghost btn-sm" data-action="sim-toggle" id="sim-toggle" aria-pressed="false"><svg class="ico"><use href="#i-pause"/></svg> Pause</button>
+    </div>
     <div class="map-layout">
       <div class="map-wrap">
         <div id="threat-map" role="application" aria-label="Interactive world map. Click a country to inspect it."></div>
+        <div class="sim-watermark" id="sim-watermark">SIMULATION — synthetic events, not real attack telemetry</div>
         <div class="map-overlay" id="map-empty" hidden>
-          <strong>No geolocated intelligence yet</strong>
-          <span>Country markers appear only when a configured provider (VirusTotal, AbuseIPDB) reports a country for an indicator you looked up. Nothing is simulated.</span>
-          <button type="button" class="btn btn-sm btn-primary" data-nav="threat-intel">Open Threat Intelligence</button>
+          <strong>No feed data yet</strong>
+          <span>Press "Update live feeds" to download the public DShield and Spamhaus lists. Nothing about you is sent.</span>
         </div>
-        <div class="map-legend" id="map-legend" hidden>
-          <span class="legend-title">Max provider verdict</span>
-          <span><i class="sev-dot high"></i>Malicious</span><span><i class="sev-dot medium"></i>Suspicious</span><span><i class="sev-dot low"></i>Harmless / no detections</span>
-          <span class="muted">Circle area ∝ observations</span>
+        <div class="map-legend" id="map-legend">
+          <span class="legend-title">Legend</span>
+          <span><i class="lg lg-arc"></i>Simulated attack (by type colour)</span>
+          <span><i class="lg lg-src"></i>DShield attack sources (size ∝ attacks)</span>
+          <span><i class="lg lg-asn"></i>Spamhaus criminal networks (shade)</span>
+          <span><i class="lg lg-own"></i>Your provider-attributed lookups</span>
         </div>
       </div>
       <aside class="map-side" id="map-side" aria-live="polite">
         <div class="map-side-empty">
           <strong>Select a country</strong>
-          <span>Hover to highlight, click to zoom and open its profile. Scroll-zoom activates after you click the map.</span>
+          <span>Hover to highlight, click to zoom and open its profile: World Bank 2025 population, internet use, feed data and your own observations.</span>
         </div>
       </aside>
+    </div>
+  </div>
+
+  <!-- Command center: simulation + real feeds -->
+  <div class="cc-grid">
+    <div class="panel cc-panel">
+      <div class="panel-head"><h2><svg class="ico"><use href="#i-bolt"/></svg> Attack simulation</h2><span class="sim-badge">SIMULATED</span></div>
+      <div class="sim-stats">
+        <div class="sim-stat"><span>Simulated events</span><strong id="sim-total">0</strong></div>
+        <div class="sim-stat"><span>Per minute</span><strong id="sim-rate">0</strong></div>
+        <div class="sim-stat"><span>Critical</span><strong id="sim-critical" class="t-high">0</strong></div>
+      </div>
+      <div id="sim-types" class="hbar-chart compact"></div>
+      <p class="muted small">Synthetic events for demonstration. Origins are weighted by the real DShield attack-source distribution; types and targets are random.</p>
+    </div>
+    <div class="panel cc-panel cc-feed">
+      <div class="panel-head"><h2><svg class="ico"><use href="#i-pulse"/></svg> Simulated attack feed</h2><span class="sim-badge">SIMULATED</span></div>
+      <div class="table-wrap feed-wrap"><table class="data-table feed-table"><thead><tr><th>Time</th><th>Origin</th><th>Target</th><th>Type</th><th>Severity</th></tr></thead><tbody id="sim-feed"></tbody></table></div>
+    </div>
+    <div class="panel cc-panel">
+      <div class="panel-head"><h2><svg class="ico"><use href="#i-target"/></svg> Top real attack sources</h2><span class="real-badge" id="dshield-date">DShield</span></div>
+      <div id="dshield-countries" class="hbar-chart compact"></div>
+      <div class="table-wrap"><table class="data-table"><thead><tr><th>Source IP</th><th>Country</th><th>Attacks</th><th>Last seen</th></tr></thead><tbody id="dshield-ips"></tbody></table></div>
+      <p class="muted small" id="dshield-basis"></p>
+    </div>
+    <div class="panel cc-panel">
+      <div class="panel-head"><h2><svg class="ico"><use href="#i-bug"/></svg> Exploited vulnerabilities</h2><span class="real-badge" id="kev-date">CISA KEV</span></div>
+      <div class="kev-stats" id="kev-stats"></div>
+      <ul class="kev-list" id="kev-list"><li class="muted">Loading…</li></ul>
+    </div>
+    <div class="panel cc-panel">
+      <div class="panel-head"><h2><svg class="ico"><use href="#i-network"/></svg> Criminal networks by country</h2><span class="real-badge" id="spamhaus-date">Spamhaus</span></div>
+      <div id="spamhaus-countries" class="hbar-chart compact"></div>
+      <p class="muted small" id="spamhaus-basis"></p>
+    </div>
+    <div class="panel cc-panel">
+      <div class="panel-head"><h2><svg class="ico"><use href="#i-pulse"/></svg> This computer (live)</h2><span class="real-badge">psutil</span></div>
+      <div id="host-panel"><p class="muted small">Loading…</p></div>
     </div>
   </div>
 
@@ -121,9 +201,10 @@
       <ul class="event-list" id="recent-events"><li class="muted">Loading…</li></ul>
     </div>
     <div class="panel">
-      <div class="panel-head"><h2 data-i18n="eval_title">Detector evaluation status</h2></div>
+      <div class="panel-head"><h2><svg class="ico"><use href="#i-ai"/></svg> <span data-i18n="eval_title">AI model accuracy</span></h2><button type="button" class="btn btn-ghost btn-sm" data-nav="models">All models</button></div>
+      <div id="ml-overview" class="ml-overview"></div>
       <div id="eval-overview" class="eval-overview"></div>
-      <p class="muted small">Metrics are shown only from labelled benchmark runs (<code>python -m backend.evaluation</code>). Scan history is never used as ground truth.</p>
+      <p class="muted small">Model accuracy figures are reported by each model's training notebook (test split of its own dataset). CyberShield's own benchmark runs (<code>python -m backend.evaluation</code>) are listed separately.</p>
     </div>
   </div>
 </section>
@@ -131,8 +212,9 @@
 <!-- ═════════════ URL ═════════════ -->
 <section id="url" class="section" aria-labelledby="url-h">
   <div class="section-head"><div>
+    <span class="eyebrow"><svg class="ico"><use href="#i-link"/></svg> Phishing & malicious URLs</span>
     <h1 id="url-h" data-i18n="url_title">URL Analysis</h1>
-    <p data-i18n="url_sub">Structural phishing and malicious-URL analysis with optional local AI review. The URL is never fetched.</p>
+    <p data-i18n="url_sub">Structural checks, the PhishGuard ML model and optional local AI review. The URL is never fetched unless you enable the deep scan.</p>
   </div></div>
   <div class="capabilities" data-module="url"></div>
   <div class="panel input-panel">
@@ -144,8 +226,9 @@
     </div>
     <div class="input-foot">
       <label class="toggle"><input type="checkbox" id="url-ai" checked /> <span>Include local AI review (Gemma)</span></label>
-      <span class="muted small">Nothing is sent outside this computer.</span>
+      <label class="toggle"><input type="checkbox" id="url-deep" /> <span>Deep scan: fetch the page once and look up its registration (RDAP)</span></label>
     </div>
+    <p class="privacy-note small" id="url-deep-note" hidden><strong>Deep scan contacts the website and its domain registry.</strong> The page is downloaded once as text (no scripts), private and local addresses are refused, and nothing about you is sent. Use it on links you are prepared to visit from this computer.</p>
     <div class="loading" id="url-loading" hidden><span class="spinner"></span><span>Analyzing…</span></div>
   </div>
   <div id="url-result" class="report" hidden></div>
@@ -155,6 +238,7 @@
 <!-- ═════════════ TEXT ═════════════ -->
 <section id="text" class="section" aria-labelledby="text-h">
   <div class="section-head"><div>
+    <span class="eyebrow"><svg class="ico"><use href="#i-mail"/></svg> Social engineering</span>
     <h1 id="text-h" data-i18n="text_title">Email &amp; Message Analysis</h1>
     <p data-i18n="text_sub">Social-engineering, BEC and credential-harvesting detection with evidence highlighting. Paste full headers to enable sender checks.</p>
   </div></div>
@@ -177,8 +261,9 @@
 <!-- ═════════════ DEEPFAKE ═════════════ -->
 <section id="deepfake" class="section" aria-labelledby="df-h">
   <div class="section-head"><div>
+    <span class="eyebrow"><svg class="ico"><use href="#i-face"/></svg> Synthetic media</span>
     <h1 id="df-h" data-i18n="df_title">Deepfake &amp; Synthetic Media</h1>
-    <p data-i18n="df_sub">Provenance metadata, Error Level Analysis and preliminary vision-model review. Not a validated forensic detector.</p>
+    <p data-i18n="df_sub">Provenance metadata, the DeepEye face classifier, Error Level Analysis and preliminary vision-model review. Not a validated forensic detector.</p>
   </div></div>
   <div class="capabilities" data-module="deepfake"></div>
   <div class="native-notice" id="df-native" role="status" hidden></div>
@@ -203,6 +288,7 @@
 <!-- ═════════════ RANSOMWARE ═════════════ -->
 <section id="ransomware" class="section" aria-labelledby="rw-h">
   <div class="section-head"><div>
+    <span class="eyebrow"><svg class="ico"><use href="#i-lock"/></svg> Ransomware & files</span>
     <h1 id="rw-h" data-i18n="rw_title">Ransomware &amp; Static File Triage</h1>
     <p data-i18n="rw_sub">Ransom-note / incident-text triage and non-executing static analysis of suspicious files.</p>
   </div></div>
@@ -244,9 +330,36 @@
   <div class="evaluation" data-detector="ransomware"></div>
 </section>
 
+<!-- ═════════════ MEMORY ═════════════ -->
+<section id="memory" class="section" aria-labelledby="mem-h">
+  <div class="section-head"><div>
+    <span class="eyebrow"><svg class="ico"><use href="#i-chip"/></svg> MemGuard</span>
+    <h1 id="mem-h" data-i18n="mem_title">Memory Forensics</h1>
+    <p data-i18n="mem_sub">Malware and family classification from VolMemLyzer memory-dump features with two XGBoost models (Benign / Ransomware / Spyware / Trojan).</p>
+  </div></div>
+  <div class="capabilities" data-module="memory"></div>
+  <div class="panel input-panel">
+    <div class="dropzone" id="mem-drop" tabindex="0" role="button" aria-label="Choose a VolMemLyzer CSV file">
+      <input type="file" id="mem-file-input" accept=".csv" hidden />
+      <div class="dropzone-body" id="mem-drop-body">
+        <strong>Drop a VolMemLyzer CSV, or click to choose</strong>
+        <span class="muted small">55 feature columns (pslist, dlllist, handles, ldrmodules, malfind, psxview, modules, svcscan, callbacks), one row per memory dump, up to <span data-limit="max_sample_bytes">25 MB</span>.</span>
+      </div>
+    </div>
+    <div class="input-foot">
+      <span class="muted small" id="mem-selected">No file selected</span>
+      <button type="button" class="btn btn-primary" id="memory-btn" data-action="run-memory">Analyze memory features</button>
+    </div>
+    <div class="sample-bar" id="mem-samples"></div>
+    <div class="loading" id="memory-loading" hidden><span class="spinner"></span><span>Scoring dumps…</span></div>
+  </div>
+  <div id="memory-result" class="report" hidden></div>
+</section>
+
 <!-- ═════════════ THREAT INTEL ═════════════ -->
 <section id="threat-intel" class="section" aria-labelledby="ti-h">
   <div class="section-head"><div>
+    <span class="eyebrow"><svg class="ico"><use href="#i-radar"/></svg> Enrichment</span>
     <h1 id="ti-h" data-i18n="ti_title">Threat Intelligence</h1>
     <p data-i18n="ti_sub">Explicit, multi-provider IOC enrichment for URLs, domains, IP addresses and file hashes.</p>
   </div></div>
@@ -267,9 +380,20 @@
   <div id="ioc-result" class="report" hidden></div>
 </section>
 
+<!-- ═════════════ AI MODELS ═════════════ -->
+<section id="models" class="section" aria-labelledby="models-h">
+  <div class="section-head"><div>
+    <span class="eyebrow"><svg class="ico"><use href="#i-ai"/></svg> Machine learning</span>
+    <h1 id="models-h" data-i18n="models_title">AI Models &amp; Accuracy</h1>
+    <p data-i18n="models_sub">The four trained models, their reported test-set accuracy, confusion matrices, the features they rely on and their limits.</p>
+  </div></div>
+  <div id="models-list" class="models-list"><p class="muted">Loading…</p></div>
+</section>
+
 <!-- ═════════════ HISTORY ═════════════ -->
 <section id="history" class="section" aria-labelledby="hist-h">
   <div class="section-head"><div>
+    <span class="eyebrow"><svg class="ico"><use href="#i-history"/></svg> Records</span>
     <h1 id="hist-h" data-i18n="hist_title">Scan History</h1>
     <p data-i18n="hist_sub">Every recorded analysis with its full stored report.</p>
   </div></div>
@@ -281,6 +405,7 @@
       <button type="button" class="seg" data-value="deepfake">Deepfake</button>
       <button type="button" class="seg" data-value="ransomware">Ransomware text</button>
       <button type="button" class="seg" data-value="ransomware_file">Static file</button>
+      <button type="button" class="seg" data-value="memory">Memory</button>
       <button type="button" class="seg" data-value="ioc">IOC lookup</button>
     </div>
     <div class="segmented" role="group" aria-label="Filter by risk" id="hist-risk">

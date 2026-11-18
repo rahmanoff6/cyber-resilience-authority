@@ -56,10 +56,10 @@
 1. **Run the first real benchmarks** (URL, text) on a published dataset — the pipeline is ready; this is the single biggest credibility gain. Keep `--split dev` for tuning and report `--split test`.
 2. Verify the four threat-intel providers with real keys and add recorded-response fixtures.
 3. `.eml` / MIME parsing (headers, HTML parts, attachments → static triage, HTML link-text mismatch).
-4. RDAP domain-age lookup as an *explicit*, opt-in enrichment (privacy-equivalent to TI lookups).
+4. ~~RDAP domain-age lookup as an *explicit*, opt-in enrichment (privacy-equivalent to TI lookups).~~ Done in 4.1.0 (URL deep scan).
 
 **Phase II–III**
-5. Dedicated deepfake classifier evaluated on a public benchmark (only ship it with a measured report); C2PA signature validation via the `c2pa` library.
+5. Dedicated deepfake classifier evaluated on a public benchmark (only ship it with a measured report); C2PA signature validation via the `c2pa` library. *4.1.0 added DeepEye (GAN faces only) as a raise-only signal with its notebook metrics and a spot check; a measured benchmark, face-swap and diffusion coverage are still open.*
 6. Indicator extraction across modules (URLs/hashes/IPs from emails and files) into a unified IOC store; correlation between scans.
 7. Additional providers only where they add distinct signal (e.g. OTX pulses for actor context).
 

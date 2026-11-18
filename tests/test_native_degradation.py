@@ -46,6 +46,10 @@ with TestClient(app) as c:
     out["image"] = [r.status_code, r.json().get("detail", "")[:200] if r.status_code != 200 else r.json()["risk_level"]]
     r = c.post("/api/deepfake/check", files={"file": ("a.mp4", mp4_bytes(), "video/mp4")})
     out["video"] = [r.status_code, r.json().get("detail", "")[:200]]
+    r = c.get("/api/system/live")
+    out["system"] = [r.status_code, r.json().get("detail", "")[:200] if r.status_code != 200 else r.json()["resource_pressure"]]
+    out["ml_models"] = c.get("/api/ml/models").status_code
+    out["feeds"] = c.get("/api/threat-intel/feeds").status_code
 print("RESULT " + json.dumps(out))
 """
 
@@ -65,7 +69,7 @@ def test_baseline_nothing_blocked():
     out = run_app("")
     assert all(available for available, _ in out["native"].values())
     assert out["url"] == out["text"] == out["triage"] == 200
-    assert out["image"][0] == 200
+    assert out["image"][0] == 200 and out["system"][0] == 200 and out["ml_models"] == out["feeds"] == 200
 
 
 def test_opencv_blocked_disables_only_video():
@@ -103,10 +107,23 @@ def test_sqlalchemy_extension_blocked_falls_back_to_pure_python():
 
 
 def test_everything_optional_blocked_at_once():
-    out = run_app("numpy,PIL,cv2,yara")
+    out = run_app("numpy,PIL,cv2,yara,psutil")
     assert not any(available for available, _ in out["native"].values())
     assert out["url"] == out["text"] == out["triage"] == 200
     assert out["image"][0] == 503 and out["video"][0] == 503
+    assert out["system"][0] == 503 and out["ml_models"] == out["feeds"] == 200
+
+
+def test_psutil_blocked_disables_only_the_host_monitor():
+    out = run_app("psutil")
+    assert out["native"]["system_monitor"] == [False, True]
+    assert out["system"][0] == 503 and "Application Control" in out["system"][1]
+    assert out["url"] == out["text"] == out["triage"] == out["ml_models"] == 200 and out["image"][0] == 200
+
+
+def test_ml_extras_blocked_never_break_text_analysis():
+    out = run_app("torch,sentence_transformers")
+    assert out["text"] == out["ml_models"] == 200
 
 
 # ── Preflight script ───────────────────────────────────────────────────────────

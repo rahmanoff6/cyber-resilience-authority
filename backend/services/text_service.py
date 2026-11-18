@@ -17,6 +17,7 @@ from dataclasses import dataclass
 from email.utils import parseaddr
 
 from backend.config import settings
+from backend.ml import textshield
 from backend.services import url_intel
 from backend.services.analysis_utils import (
     ai_meta, check, evidence_from_findings, finalize_result, finding, indicators_from_findings, max_risk,
@@ -268,8 +269,37 @@ def _explain(findings: list[dict], risk: str, score: int) -> str:
             f"medium ≥ {MEDIUM_RISK_SCORE}): {parts}.")
 
 
+def _apply_textshield(result: dict, text: str) -> None:
+    """Optional ML spam score (TextShield). Spam is not phishing, so its influence is capped at LOW."""
+    state = textshield.status()
+    if not state["available"]:
+        result["checks"].append(check("ml_textshield", "ML spam model (TextShield)", "not_performed", state["reason"]))
+        return
+    try:
+        scores = textshield.predict(text)
+    except Exception as exc:  # noqa: BLE001 - an optional model must never break the analysis
+        result["checks"].append(check("ml_textshield", "ML spam model (TextShield)", "error", str(exc)[:200]))
+        return
+    spam = scores["spam_score"]
+    severity = "low" if spam >= 0.9 else "info"
+    result["findings"].append(finding(
+        "text.ml_textshield", f"ML model: {round(spam * 100, 1)}% spam score (TextShield)", severity,
+        category="ml_model", source="ml", evidence=f"spam score {spam:.3f}",
+        detail="Multilingual MiniLM embeddings + neural classifier trained on spam corpora. Spam is not the same as "
+               "phishing, so this score adds at most one point."))
+    result["checks"].append(check("ml_textshield", "ML spam model (TextShield)", "flag" if severity != "info" else "pass",
+                                  f"{round(spam * 100, 1)}% spam score (model score, not a confidence)."))
+    result["ml"] = {"model": "TextShield (MiniLM + FC)", **scores}
+    rescored = risk_from_findings(result["findings"], high_score=HIGH_RISK_SCORE, medium_score=MEDIUM_RISK_SCORE)
+    result["risk_level"] = max_risk(result["risk_level"], rescored)
+    result["heuristic_score"] = score_findings(result["findings"])
+    result["indicators"] = indicators_from_findings(result["findings"])
+    result["evidence"] = evidence_from_findings(result["findings"])
+
+
 async def analyze_text(text: str, *, use_ai: bool = True) -> dict:
     result = fallback_phishing_detection(text)
+    _apply_textshield(result, text)
     heuristic_risk = result["risk_level"]
     if not use_ai:
         return finalize_result(result, method="text-heuristics", confidence="medium",

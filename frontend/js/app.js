@@ -16,34 +16,42 @@ const fmtTime = iso => { if (!iso) return '—'; const d = new Date(iso); return
 const RISKS = ['high', 'medium', 'low', 'unknown'];
 const RISK_LABEL = { high: 'High', medium: 'Medium', low: 'Low', unknown: 'Unclassified', info: 'Info' };
 const MODULE_LABEL = { url: 'URL', text: 'Email / text', deepfake: 'Deepfake', ransomware: 'Ransomware text',
-  ransomware_file: 'Static file', ioc: 'IOC lookup' };
+  ransomware_file: 'Static file', memory: 'Memory', ioc: 'IOC lookup' };
+const MODULE_ICON = { url: 'i-link', text: 'i-mail', deepfake: 'i-face', ransomware: 'i-lock', ransomware_file: 'i-lock',
+  memory: 'i-chip', ioc: 'i-radar' };
+const icon = (id, cls = 'ico') => `<svg class="${cls}" aria-hidden="true"><use href="#${id}"/></svg>`;
 
 const MB = 1024 * 1024;
 const fmtMB = bytes => `${Number.isInteger(bytes / MB) ? bytes / MB : (bytes / MB).toFixed(1)} MB`;
 const state = {
   // Upload limits: defaults match the server defaults and are replaced by /api/health (server .env).
   limits: { max_image_bytes: 25 * MB, max_video_bytes: 100 * MB, max_sample_bytes: 25 * MB },
-  section: 'dashboard', lang: 'en', files: { deepfake: null, ransomware: null },
+  section: 'dashboard', lang: 'en', files: { deepfake: null, ransomware: null, memory: null },
   history: { type: 'all', risk: 'all', offset: 0, pageSize: 40 }, detailId: null,
   providers: [], evaluations: null, geo: null, lastInputs: {}, map: null, countryLayer: null,
   markerLayer: null, geoFeatures: null, selectedCountry: null, trendTable: false,
+  feeds: null, countryStats: null, mlModels: null, layers: {}, hostTimer: null,
+  sim: { running: true, timer: null, events: [], total: 0, startedAt: Date.now(), byType: {}, critical: 0, target: 'UZ' },
 };
 
 /* ─────────────── i18n (static labels; analysis output is English) ─────────────── */
 const I18N = {
   ru: {
-    brand_tag: 'Платформа анализа угроз', nav_dashboard: 'Обзор', nav_url: 'Проверка URL', nav_text: 'Анализ писем',
-    nav_deepfake: 'Дипфейки', nav_ransomware: 'Вымогатели', nav_ti: 'Разведка угроз', nav_history: 'История',
-    dash_title: 'Обзор безопасности', dash_sub: 'Все показатели рассчитаны по анализам, сохранённым в этой установке.',
+    brand_tag: 'Платформа анализа угроз', nav_dashboard: 'Командный центр', nav_url: 'Проверка URL', nav_text: 'Анализ писем',
+    nav_deepfake: 'Дипфейки', nav_ransomware: 'Вымогатели', nav_memory: 'Анализ памяти', nav_ti: 'Разведка угроз',
+    nav_models: 'AI-модели', nav_history: 'История',
+    dash_title: 'Обзор безопасности', dash_sub: 'Ваши анализы, публичные фиды угроз и состояние этого компьютера — у каждого источника есть подпись. Анимация атак — симуляция и помечена как таковая.',
     kpi_total: 'Всего проверок', kpi_high: 'Высокий риск', kpi_medium: 'Средний риск', kpi_low: 'Низкий риск', kpi_unknown: 'Не классифицировано',
-    map_title: 'Глобальная карта безопасности', map_sub: 'Интерактивная география и данные разведки из ваших собственных запросов. Это не телеметрия атак в реальном времени.',
+    map_title: 'Глобальная карта угроз', map_sub: 'Реальные слои: источники атак по данным сенсоров SANS DShield, преступные сети по Spamhaus и ваши собственные запросы. Анимированные дуги — симуляция, взвешенная по реальному фиду.',
     chart_risk: 'Распределение рисков', chart_modules: 'Проверки по модулям', chart_trend: 'Активность обнаружения',
-    recent_title: 'Последние события', eval_title: 'Статус оценки детекторов',
-    url_title: 'Анализ URL', url_sub: 'Структурный анализ фишинговых и вредоносных URL с локальной проверкой ИИ. URL не открывается.',
+    recent_title: 'Последние события', eval_title: 'Точность AI-моделей',
+    url_title: 'Анализ URL', url_sub: 'Структурные проверки, ML-модель PhishGuard и локальная проверка ИИ. URL открывается только при глубоком сканировании.',
     text_title: 'Анализ писем и сообщений', text_sub: 'Социальная инженерия, BEC и кража учётных данных с подсветкой доказательств.',
-    df_title: 'Дипфейки и синтетические медиа', df_sub: 'Метаданные происхождения, ELA и предварительный анализ моделью. Не является валидированным криминалистическим детектором.',
+    df_title: 'Дипфейки и синтетические медиа', df_sub: 'Метаданные происхождения, классификатор лиц DeepEye, ELA и предварительный анализ моделью.',
     rw_title: 'Вымогатели и статический анализ файлов', rw_sub: 'Анализ записок о выкупе и статический анализ файлов без запуска.',
+    mem_title: 'Анализ оперативной памяти', mem_sub: 'Классификация вредоносного ПО по признакам дампа памяти VolMemLyzer двумя моделями XGBoost.',
     ti_title: 'Разведка угроз', ti_sub: 'Явное обогащение индикаторов компрометации из нескольких источников.',
+    models_title: 'AI-модели и точность', models_sub: 'Четыре обученные модели: заявленная точность на тестовой выборке, матрицы ошибок, важные признаки и ограничения.',
     hist_title: 'История проверок', hist_sub: 'Все сохранённые анализы с полными отчётами.',
   },
 };
@@ -87,7 +95,7 @@ function toast(message, type = 'info') {
 }
 
 /* ─────────────── Navigation ─────────────── */
-const SECTIONS = ['dashboard', 'url', 'text', 'deepfake', 'ransomware', 'threat-intel', 'history'];
+const SECTIONS = ['dashboard', 'url', 'text', 'deepfake', 'ransomware', 'memory', 'threat-intel', 'models', 'history'];
 function navigate(section, { updateHash = true } = {}) {
   if (!SECTIONS.includes(section)) section = 'dashboard';
   state.section = section;
@@ -103,6 +111,9 @@ function navigate(section, { updateHash = true } = {}) {
   if (section === 'dashboard') { loadDashboard(); setTimeout(() => state.map && state.map.invalidateSize(), 60); }
   if (section === 'history') loadHistory(true);
   if (section === 'threat-intel') loadProviders();
+  if (section === 'models') renderModelsSection();
+  if (section === 'memory') loadMemorySamples();
+  setHostPolling(section === 'dashboard');
 }
 
 /* ─────────────── Capability panels (implemented vs planned) ─────────────── */
@@ -118,12 +129,14 @@ const CAPS = {
       ['Suspicious TLDs & hosting', 'Abuse-weighted TLD watchlist; shared-hosting suffixes.'],
       ['Redirect & shortener cues', 'URLs embedded in query parameters; known shorteners (not expanded).'],
       ['Credential & payload paths', 'Login/verify terms, executables and double extensions.'],
+      ['PhishGuard ML model', 'XGBoost (347 trees, 30 UCI features) with per-feature explanations; influence capped.'],
+      ['Deep scan', 'Opt-in: one SSRF-safe page fetch (no scripts) + RDAP domain age, DNS and redirect chain.', 'opt'],
       ['Grounded AI review', 'Optional local Gemma review; claims must quote the URL to count.', 'opt'],
     ],
     planned: [
-      ['Domain age (WHOIS/RDAP)', 'Not implemented.'], ['DNS resolution', 'Not implemented.'],
-      ['Redirect-chain following', 'Requires a sandboxed fetcher; not implemented.'], ['TLS certificate inspection', 'Not implemented.'],
+      ['TLS certificate inspection', 'Not implemented.'],
       ['Live reputation', 'Available only as an explicit Threat Intelligence lookup.'],
+      ['Rendered-page analysis', 'Needs a sandboxed browser; the deep scan reads HTML text only.'],
     ],
   },
   text: {
@@ -136,6 +149,7 @@ const CAPS = {
       ['Sender identity', 'Display-name spoofing, look-alike sender domains, Reply-To mismatch, recorded SPF/DKIM/DMARC failures (needs pasted headers).'],
       ['Embedded link analysis', 'Every link present is analysed by the URL engine.'],
       ['Evidence highlighting', 'Each indicator is tied to the exact text that triggered it.'],
+      ['TextShield ML model', 'Multilingual MiniLM + neural spam classifier; needs PyTorch and NLP.pth (see AI Models).', 'opt'],
       ['Grounded AI review', 'Optional local Gemma review; unquoted claims are flagged unverified.', 'opt'],
     ],
     planned: [['Full multilingual rules', 'Rules cover English and Russian only.'], ['.eml/MIME parsing', 'Paste text and headers for now.'],
@@ -147,10 +161,21 @@ const CAPS = {
       ['Provenance metadata', 'C2PA manifest presence, IPTC trainedAlgorithmicMedia, Stable Diffusion / ComfyUI parameters, generator software.'],
       ['Error Level Analysis', 'JPEG ELA statistics and visualisation as an investigative aid (not scored).'],
       ['Frame sampling', 'Up to 6 evenly spaced video frames.'],
+      ['DeepEye face classifier', 'MobileNetV2 (NumPy) on the largest face found by YuNet; GAN faces only; capped at MEDIUM.'],
       ['Vision-model review', 'Gemma 3 observations, labelled unverified and capped at MEDIUM risk.', 'opt'],
     ],
-    planned: [['Dedicated deepfake classifier', 'No validated forensic model is installed.'], ['C2PA signature validation', 'Presence only.'],
+    planned: [['Face-swap / edit detection', 'No model for face swaps or local edits is installed.'], ['C2PA signature validation', 'Presence only.'],
       ['Temporal consistency', 'Not implemented.'], ['Audio-visual sync', 'Not implemented.']],
+  },
+  memory: {
+    on: [
+      ['VolMemLyzer features', '55 columns from Volatility plugins (pslist, handles, malfind, psxview, svcscan…).'],
+      ['Malware vs benign', 'Binary XGBoost model (37 trees) per memory dump.'],
+      ['Family category', 'Multi-class XGBoost (952 trees): Ransomware / Spyware / Trojan.'],
+      ['Explanations', 'Per-feature contributions for the most suspicious dump.'],
+    ],
+    planned: [['Memory acquisition', 'CyberShield does not capture memory; use a forensic tool and VolMemLyzer.'],
+      ['Volatility parsing', 'Raw .raw/.vmem dumps are not parsed.']],
   },
   ransomware: {
     on: [
@@ -190,6 +215,7 @@ function sourceTag(f) {
   if (f.source === 'threat_intel') return '<span class="tag">Threat intel</span>';
   if (f.source === 'yara') return '<span class="tag">YARA</span>';
   if (f.source === 'static') return '<span class="tag">Static</span>';
+  if (f.source === 'ml') return '<span class="tag ml">ML model</span>';
   return '<span class="tag">Heuristic</span>';
 }
 function renderFindings(findings, legacyIndicators) {
@@ -267,11 +293,17 @@ function verdictFor(kind, d) {
       possible_manipulation_model_observation: ['Possible manipulation (model observation)', 'Preliminary — confirm with forensic tools.'],
       no_visible_indicators_model_observation: ['No visible manipulation indicators', 'Model observation only; good deepfakes often show none.'],
       some_frames_flagged_model_observation: ['Some frames flagged (model observation)', 'Not a majority of the sampled frames — review the flagged frames; this is neither a manipulation verdict nor proof the video is genuine.'],
+      possible_synthetic_face_ml_classifier: ['Possible GAN-generated face (DeepEye)', 'The face classifier scored the face as synthetic. Preliminary — capped at medium.'],
+      no_synthetic_face_indicators_ml_classifier: ['Unclassified — DeepEye found no GAN indicators', 'DeepEye misses many current generators, so this is not a "genuine" verdict. Face swaps and edits are outside what it detects.'],
+      weak_synthetic_face_signal_ml_classifier: ['Weak synthetic-face signal (DeepEye)', 'Below the alert threshold — inspect the image; not a manipulation verdict.'],
       unclassified: ['Unclassified', 'The vision model was unavailable and no provenance evidence exists. This is not a "genuine" verdict.'],
     })[d.classification] || (d.is_deepfake ? ['Manipulation indicators reported', ''] : ['No manipulation indicators reported', '']);
     case 'ransomware':
       return d.is_ransomware ? [`Ransomware indicators detected${d.ransomware_family && d.ransomware_family !== 'unknown' ? ` · ${d.ransomware_family}` : ''}`,
         'Text triage — not confirmation that a host is compromised.'] : ['No strong ransomware indicators', 'A family-name mention alone is not evidence of infection.'];
+    case 'memory':
+      return d.is_malware ? [`Malware detected in ${d.malware_rows} of ${d.rows_analyzed} memory dump(s)`, 'MemGuard model verdict on VolMemLyzer features — triage, not proof.']
+        : ['No malware detected in the memory features', 'Model scores below the malware threshold; dataset-specific model.'];
     case 'ransomware_file':
       return d.is_ransomware ? ['Ransomware-associated static indicators', 'Static triage only — the sample was not executed.']
         : r === 'high' || r === 'medium' ? ['Suspicious static indicators', 'Review the findings; static analysis cannot observe behaviour.']
@@ -325,6 +357,85 @@ function highlightText(text, highlights) {
   return out + esc(slice(cursor));
 }
 
+/* ─────────────── ML visual components ─────────────── */
+function gauge(score, label, { invert = false } = {}) {
+  // Circular glowing gauge for a 0..1 model score (colour from the score, always with a text label).
+  const value = Math.max(0, Math.min(1, Number(score) || 0));
+  const level = value >= 0.8 ? 'high' : value >= 0.5 ? 'medium' : 'low';
+  const tone = invert ? { high: 'low', medium: 'medium', low: 'high' }[level] : level;
+  const r = 44, c = 2 * Math.PI * r, dash = (value * c).toFixed(1);
+  return `<div class="gauge ${tone}" role="img" aria-label="${esc(label)}: ${esc((value * 100).toFixed(1))}%">
+    <svg viewBox="0 0 110 110"><circle class="g-track" cx="55" cy="55" r="${r}"/><circle class="g-fill" cx="55" cy="55" r="${r}"
+      stroke-dasharray="${dash} ${c.toFixed(1)}" transform="rotate(-90 55 55)"/></svg>
+    <div class="g-text"><b>${esc((value * 100).toFixed(1))}%</b><span>${esc(label)}</span></div></div>`;
+}
+function contribBars(items, positiveLabel, negativeLabel) {
+  if (!Array.isArray(items) || !items.length) return '';
+  const max = Math.max(...items.map(i => Math.abs(i.contribution)), 1e-6);
+  return `<div class="contrib">${items.map(i => {
+    const pos = i.contribution > 0, w = (Math.abs(i.contribution) / max * 50).toFixed(1);
+    return `<div class="contrib-row" title="${esc(i.feature)}: ${esc(i.contribution)}">
+      <span class="contrib-name">${esc(i.feature)}${i.value !== null && i.value !== undefined ? ` <small class="muted">= ${esc(i.value)}</small>` : ' <small class="muted">· not measured</small>'}</span>
+      <span class="contrib-track"><span class="contrib-bar ${pos ? 'pos' : 'neg'}" style="width:${w}%;${pos ? 'left:50%' : `right:50%`}"></span></span>
+      <span class="contrib-dir ${pos ? 't-high' : 't-low'}">${esc(pos ? positiveLabel : negativeLabel)}</span></div>`;
+  }).join('')}</div><p class="muted small">Contribution of each feature to the model's log-odds for this prediction (tree-path attribution, XGBoost approx_contribs).
+    ${items.some(i => i.value === null || i.value === undefined) ? 'A feature marked “not measured” was unknown, so the trees took their learned default branch for missing values; that branch still moves the score.' : ''}</p>`;
+}
+function reportedMetrics(m, source) {
+  if (!m) return '';
+  const box = (label, v) => v == null ? '' : `<div class="metric glow-metric"><span>${esc(label)}</span><b>${esc((v * 100).toFixed(1))}%</b></div>`;
+  return `<div class="report-section"><h3>Reported model accuracy</h3><div class="metric-list">${box('Accuracy', m.accuracy)}${box('F1-score', m.f1)}${box('ROC-AUC', m.roc_auc)}</div>
+    <p class="muted small">${esc(source || 'Reported by the training notebook (test split).')}</p></div>`;
+}
+
+function urlML(d) {
+  const ml = d.ml;
+  if (!ml) return '';
+  const groups = { url: 'URL', page: 'Page (deep scan)', registration: 'Registration (deep scan)', unavailable: 'No longer available' };
+  const rows = (ml.features || []).map(f => `<tr class="${f.value == null ? 'unknown-row' : ''}"><td class="mono">${esc(f.feature)}</td><td>${esc(groups[f.group] || f.group)}</td>
+    <td>${esc(f.meaning)}</td><td><span class="reading ${esc(f.reading)}">${esc(f.value == null ? 'unknown' : `${f.value} · ${f.reading}`)}</span></td></tr>`).join('');
+  return `<div class="report-section ml-section"><h3>${icon('i-ai')} PhishGuard ML model</h3>
+    <div class="ml-head">${gauge(ml.probability, 'phishing score')}
+      <div class="ml-facts">${kvTable([['Model', ml.model], ['Mode', ml.mode === 'deep_scan' ? 'Deep scan (URL + page + RDAP)' : 'URL only — enable deep scan for page and registration features'],
+        ['Features known', `${ml.features_known} of ${ml.features_total}`], ['Influence on risk', ml.mode === 'deep_scan' ? 'capped at medium (≥ 80% score)' : 'capped at low (≥ 80% score)']])}
+      <p class="muted small">A model score is not a confidence. The model was trained on the 2015-era UCI dataset and leans heavily on HTTPS.</p></div></div>
+    <h4>Why the model scored it this way</h4>${contribBars(ml.top_contributions, 'phishing', 'legitimate')}
+    <details><summary>All 30 model features</summary><div class="table-wrap"><table class="data-table"><thead><tr><th>Feature</th><th>Source</th><th>Meaning of −1</th><th>Value</th></tr></thead><tbody>${rows}</tbody></table></div></details>
+    ${reportedMetrics(ml.reported_metrics, ml.card_source)}</div>`;
+}
+function urlDeepScan(d) {
+  const s = d.deep_scan;
+  if (!s) return '';
+  const f = s.fetch || {}, r = s.rdap || {};
+  return `<div class="report-section"><h3>${icon('i-radar')} Deep scan</h3><div class="grid-2 tight">
+    <div>${kvTable([['Fetched', f.status_code ? `HTTP ${f.status_code}` : (f.error || 'not fetched')], ['Final URL', f.final_url],
+      ['Redirects', f.redirect_count], ['Resolved to', (f.resolved_addresses || []).join(', ')], ['Read', f.bytes_read != null ? `${fmtInt(f.bytes_read)} bytes${f.truncated ? ' (truncated)' : ''}` : null],
+      ['Content type', f.content_type]])}</div>
+    <div>${kvTable([['Registration (RDAP)', r.status], ['Registered', r.registered ? fmtTime(r.registered) : null], ['Age', r.age_days != null ? `${fmtInt(r.age_days)} days` : null],
+      ['Expires', r.expires ? fmtTime(r.expires) : null], ['Registrar', r.registrar], ['Note', r.error]])}</div></div></div>`;
+}
+function mlScoreSection(ml, title, scoreKey, label, notes = []) {
+  if (!ml || ml[scoreKey] == null) return '';
+  return `<div class="report-section ml-section"><h3>${icon('i-ai')} ${esc(title)}</h3><div class="ml-head">${gauge(ml[scoreKey], label)}
+    <div class="ml-facts">${kvTable(notes)}</div></div></div>`;
+}
+function memoryReport(d) {
+  const counts = d.family_counts || {};
+  const total = d.rows_analyzed || 0;
+  const bars = Object.entries(counts).map(([k, v]) => ({ label: k, value: v, color: { Ransomware: 'var(--high)', Spyware: 'var(--medium)', Trojan: 'var(--violet)' }[k] || 'var(--primary)' }));
+  const rows = (d.predictions || []).slice(0, 100).map(p => `<tr><td>#${esc(p.row)}</td><td>${p.is_malware ? `<span class="risk-badge high">${esc(p.label)}</span>` : '<span class="risk-badge low">Benign</span>'}</td>
+    <td>${esc((p.malware_score * 100).toFixed(1))}%</td><td class="small">${Object.entries(p.class_scores || {}).map(([k, v]) => `${esc(k)} ${esc((v * 100).toFixed(0))}%`).join(' · ')}</td>
+    <td>${p.models_agree ? 'yes' : '<b class="t-medium">no</b>'}</td></tr>`).join('');
+  return `<div class="report-section ml-section"><h3>${icon('i-chip')} MemGuard results</h3>
+    <div class="ml-head">${gauge(Math.max(...(d.predictions || [{ malware_score: 0 }]).map(p => p.malware_score)), 'highest malware score')}
+      <div class="ml-facts">${kvTable([['File', d.filename], ['Dumps analysed', total], ['Malware dumps', d.malware_rows]])}
+      <div class="hbar-chart compact" id="mem-family-bars">${bars.some(b => b.value) ? bars.map(b => `<div class="hbar"><span class="hbar-label">${esc(b.label)}</span>
+        <span class="hbar-track"><span class="hbar-fill" style="width:${(100 * b.value / Math.max(1, total)).toFixed(1)}%;background:${b.color}"></span></span><span class="hbar-value">${esc(b.value)}</span></div>`).join('') : '<p class="muted small">No malware rows.</p>'}</div></div></div>
+    <h4>Why the most suspicious dump (row ${esc(d.strongest_row)}) scored this way</h4>${contribBars(d.explanation_features, 'malware', 'benign')}
+    <div class="table-wrap"><table class="data-table"><thead><tr><th>Row</th><th>Verdict</th><th>Malware score</th><th>Family scores</th><th>Models agree</th></tr></thead><tbody>${rows}</tbody></table></div>
+    ${reportedMetrics(d.reported_metrics, d.card_source)}</div>`;
+}
+
 const METAEXTRA = {
   url: d => [['Heuristic score', `${d.heuristic_score ?? '—'}${d.combined_score != null ? ` (with AI: ${d.combined_score})` : ''}`]],
   text: d => [['Heuristic score', `${d.heuristic_score ?? '—'}${d.combined_score != null ? ` (with AI: ${d.combined_score})` : ''}`]],
@@ -338,7 +449,7 @@ const EXTRAS = {
       ['Registered domain', u.registered_domain || d.registered_domain_approximation], ['Public suffix', u.public_suffix],
       ['Subdomain', u.subdomain], ['Port', u.port], ['Path', u.path],
       ['Query parameters', (u.query_parameters || []).join(', ')],
-    ])}</div>`;
+    ])}</div>` + urlDeepScan(d) + urlML(d);
   },
   text(d, opts) {
     let html = '';
@@ -355,6 +466,7 @@ const EXTRAS = {
       </tbody></table></div></div>`;
     if (d.ai_assessment) html += `<div class="report-section"><h3>Model review</h3><p class="explanation">${esc(d.ai_assessment.explanation)}</p>
       <p class="muted small">${esc(d.ai_assessment.grounded_indicators)} grounded / ${esc(d.ai_assessment.ungrounded_indicators ?? 0)} unverified model indicator(s).</p></div>`;
+    html += mlScoreSection(d.ml, 'TextShield ML model', 'spam_score', 'spam score', [['Model', d.ml?.model], ['Influence on risk', 'capped at low (spam is not phishing)']]);
     return html;
   },
   deepfake(d) {
@@ -373,8 +485,16 @@ const EXTRAS = {
         <p class="muted small">Bright regions recompress differently from their surroundings. Editing can cause this, but so can resaving, resizing and overlays. Not used for scoring.</p></div>`;
     }
     if (d.model_assessment) html += `<p class="muted small">Model raw risk: ${esc(d.model_assessment.risk_level)} → shown as ${esc(d.model_assessment.capped_risk)} (cap for an unvalidated detector).</p>`;
+    if (d.ml && d.ml.fake_score != null) {
+      html += mlScoreSection(d.ml, 'DeepEye face classifier', 'fake_score', 'synthetic-face score', [['Model', d.ml.model],
+        ['Scored', d.ml.scope || (d.ml.frames ? `${d.ml.frames.length} frame(s) with a face` : null)],
+        ['Face detector', d.ml.face?.detector ? `${d.ml.face.detector} (${d.ml.face.faces} face(s))` : null],
+        ['Influence on risk', 'capped at medium (≥ 80% score)'],
+        ['Scope', 'GAN-generated faces (StyleGAN-like); not face swaps or edits']]);
+    }
     return html;
   },
+  memory: d => memoryReport(d),
   ransomware(d) {
     return d.ransomware_family && d.ransomware_family !== 'unknown'
       ? `<p class="muted small">Family reference: <b>${esc(d.ransomware_family)}</b> — a name alone does not establish infection.</p>` : '';
@@ -432,7 +552,7 @@ const ACTIONS = {
     <button type="button" class="btn btn-ghost btn-sm" data-action="to-ti" data-value="${esc(d.url.registered_domain)}">Prepare domain lookup</button>` : '',
   ransomware_file: d => d.file?.sha256 ? `<button type="button" class="btn btn-ghost btn-sm" data-action="to-ti" data-value="${esc(d.file.sha256)}">Prepare SHA-256 threat-intel lookup</button>` : '',
 };
-const KIND_BY_SCAN = { url: 'url', text: 'text', deepfake: 'deepfake', ransomware: 'ransomware', ransomware_file: 'ransomware_file', ioc: 'ioc' };
+const KIND_BY_SCAN = { url: 'url', text: 'text', deepfake: 'deepfake', ransomware: 'ransomware', ransomware_file: 'ransomware_file', memory: 'memory', ioc: 'ioc' };
 
 /* ─────────────── Module actions ─────────────── */
 async function runAnalysis(key, kind, request, sourceText) {
@@ -453,7 +573,37 @@ const ACTION_HANDLERS = {
   'run-url': () => {
     const url = $('#url-input').value.trim();
     if (!url) return toast('Enter a URL to analyze.', 'error');
-    runAnalysis('url', 'url', () => postJSON('/url/check', { url, use_ai: $('#url-ai').checked }));
+    runAnalysis('url', 'url', () => postJSON('/url/check', { url, use_ai: $('#url-ai').checked, deep_scan: $('#url-deep').checked }));
+  },
+  'run-memory': () => {
+    const file = state.files.memory;
+    if (!file) return toast('Choose a VolMemLyzer CSV first.', 'error');
+    if (file.size > state.limits.max_sample_bytes) return toast(`File exceeds the ${fmtMB(state.limits.max_sample_bytes)} limit.`, 'error');
+    const form = new FormData(); form.append('file', file);
+    runAnalysis('memory', 'memory', () => api('/memory/check', { method: 'POST', body: form }));
+  },
+  'run-memory-sample': async el => {
+    try {
+      const response = await fetch(el.dataset.url);
+      if (!response.ok) throw new Error(`Sample unavailable (HTTP ${response.status})`);
+      state.choosers.memory(new File([await response.blob()], el.dataset.name, { type: 'text/csv' }));
+      ACTION_HANDLERS['run-memory']();
+    } catch (err) { toast(err.message, 'error'); }
+  },
+  'refresh-feeds': async el => {
+    el.disabled = true; const label = el.innerHTML; el.innerHTML = `${icon('i-refresh', 'ico spin')} Updating…`;
+    try {
+      state.feeds = await api('/threat-intel/feeds/refresh', { method: 'POST' });
+      const failed = Object.entries(state.feeds.refresh || {}).filter(([, r]) => r.status !== 'completed').map(([k]) => k);
+      toast(failed.length ? `Updated with errors: ${failed.join(', ')}` : 'Live feeds updated.', failed.length ? 'error' : 'success');
+      renderFeeds(); renderMapLayers();
+    } catch (err) { toast(err.message, 'error'); } finally { el.disabled = false; el.innerHTML = label; }
+  },
+  'sim-toggle': el => {
+    state.sim.running = !state.sim.running;
+    el.setAttribute('aria-pressed', String(!state.sim.running));
+    el.innerHTML = state.sim.running ? `${icon('i-pause')} Pause` : `${icon('i-play')} Resume`;
+    if (state.sim.running) startSimulation(); else stopSimulation();
   },
   'run-text': () => {
     const text = $('#text-input').value;
@@ -537,6 +687,7 @@ function bindFilePicker(dropId, inputId, bodyId, labelId, key, preview) {
       body.innerHTML = `<strong>${esc(file.name)}</strong><span class="muted small">${esc((file.size / 1048576).toFixed(2))} MB — click to change</span>`;
     }
   };
+  (state.choosers ||= {})[key] = choose;
   zone.addEventListener('click', () => input.click());
   zone.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); input.click(); } });
   zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('dragover'); });
@@ -552,7 +703,8 @@ async function loadDashboard() {
     api('/history/timeline?days=30').then(renderTrend),
     api('/history/?limit=8&include_result=false').then(renderRecent),
     loadEvaluations().then(renderEvalOverview),
-    initMap().then(loadGeo),
+    loadMLModels().then(renderMLOverview),
+    loadCountryStats().then(() => initMap()).then(() => Promise.all([loadGeo(), loadFeeds()])).then(() => { renderFeeds(); renderMapLayers(); startSimulation(); }),
   ];
   const results = await Promise.allSettled(jobs);
   const failed = results.find(r => r.status === 'rejected');
@@ -636,7 +788,7 @@ function renderRecent(items) {
   const host = $('#recent-events');
   if (!items.length) { host.innerHTML = '<li class="chart-empty">No analyses recorded yet.</li>'; return; }
   host.innerHTML = items.map(i => `<li class="event" data-action="open-scan" data-id="${esc(i.id)}" tabindex="0" role="button">
-    <span class="type-tag">${esc(MODULE_LABEL[i.scan_type] || i.scan_type)}</span>
+    <span class="type-tag">${icon(MODULE_ICON[i.scan_type] || 'i-shield')} ${esc(MODULE_LABEL[i.scan_type] || i.scan_type)}</span>
     <span class="event-main"><b>${esc(i.input_data || '—')}</b><span>${esc(i.headline || (i.analysis_status === 'degraded' ? 'degraded analysis' : 'no indicators'))} · ${esc(fmtTime(i.created_at))}</span></span>
     ${riskBadge(i.risk_level)}</li>`).join('');
 }
@@ -701,13 +853,47 @@ async function renderEvaluationPanels() {
   });
 }
 
-/* ─────────────── Map ─────────────── */
+/* ─────────────── Map: real layers + labelled simulation ─────────────── */
+const VERDICT_COLOR = { malicious: '#ff4d5e', suspicious: '#ffb020', harmless: '#2fe08a' };
+// Simulation only: attack types, display colours and relative frequency (synthetic, not measured).
+const ATTACK_TYPES = [
+  { key: 'Phishing', color: '#ff4dd2', weight: 26, sev: ['medium', 'high'] },
+  { key: 'Malware delivery', color: '#ff4d5e', weight: 17, sev: ['high', 'critical'] },
+  { key: 'Ransomware', color: '#ff2e3f', weight: 6, sev: ['critical'] },
+  { key: 'Brute force', color: '#ffb020', weight: 16, sev: ['low', 'medium'] },
+  { key: 'DDoS', color: '#a78bfa', weight: 10, sev: ['medium', 'high'] },
+  { key: 'Botnet C2', color: '#22d3ee', weight: 9, sev: ['high'] },
+  { key: 'Exploit attempt', color: '#fb923c', weight: 10, sev: ['high', 'critical'] },
+  { key: 'Port scan', color: '#94a3b8', weight: 6, sev: ['low'] },
+];
+const SEV_CLASS = { low: 'low', medium: 'medium', high: 'high', critical: 'high' };
+const reducedMotion = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+async function loadCountryStats() {
+  if (!state.countryStats) {
+    try { state.countryStats = await (await fetch('/static/assets/geo/country_stats.json')).json(); }
+    catch (_) { state.countryStats = { countries: {}, sources: {} }; }
+  }
+  return state.countryStats;
+}
+async function loadFeeds() { if (!state.feeds) state.feeds = await api('/threat-intel/feeds'); return state.feeds; }
+const statsFor = code => state.countryStats?.countries?.[code] || null;
+const feedFor = code => state.feeds?.countries?.[code] || null;
+const featureFor = code => state.featureByCode?.[code] || null;
+function geoFor(code) { return (state.geo?.countries || []).find(c => c.country_code === code); }
+function countryName(p) { return (state.lang === 'ru' && p.name_ru) || p.name; }
+const nameOf = code => { const f = featureFor(code); return f ? countryName(f.properties) : code; };
+// Compact English names for charts and tables (tooltips and the country panel keep the full name).
+const SHORT_NAMES = { US: 'United States', CN: 'China', KR: 'South Korea', KP: 'North Korea', CD: 'DR Congo', CG: 'Congo',
+  AE: 'UAE', BA: 'Bosnia & Herzegovina', CF: 'Central African Rep.', DO: 'Dominican Rep.', TW: 'Taiwan' };
+const shortName = code => (state.lang !== 'ru' && SHORT_NAMES[code]) || nameOf(code);
+
 async function initMap() {
   if (state.map || !window.L) { if (!window.L) $('#map-side').innerHTML = '<div class="map-side-empty"><strong>Map library failed to load</strong></div>'; return; }
   const map = L.map('threat-map', { minZoom: 1.4, maxZoom: 7, zoomSnap: 0.25, worldCopyJump: false, scrollWheelZoom: false,
-    maxBounds: [[-75, -220], [88, 220]], maxBoundsViscosity: 0.8, attributionControl: true });
+    maxBounds: [[-75, -220], [88, 220]], maxBoundsViscosity: 0.8, attributionControl: true, preferCanvas: false });
   map.attributionControl.setPrefix('<a href="https://leafletjs.com" target="_blank" rel="noopener noreferrer">Leaflet</a>');
-  map.attributionControl.addAttribution('Boundaries: <a href="https://www.naturalearthdata.com/" target="_blank" rel="noopener noreferrer">Natural Earth</a> (public domain)');
+  map.attributionControl.addAttribution('Boundaries: <a href="https://www.naturalearthdata.com/" target="_blank" rel="noopener noreferrer">Natural Earth</a> · Population: <a href="https://data.worldbank.org/" target="_blank" rel="noopener noreferrer">World Bank</a> · IP geolocation by <a href="https://db-ip.com" target="_blank" rel="noopener noreferrer">DB-IP</a>');
   map.on('click', () => map.scrollWheelZoom.enable());
   map.on('mouseout', () => map.scrollWheelZoom.disable());
   state.map = map;
@@ -715,77 +901,352 @@ async function initMap() {
   try {
     const geo = await (await fetch('/static/assets/geo/countries-50m.geojson')).json();
     state.geoFeatures = geo.features;
+    state.featureByCode = {};
+    for (const f of geo.features) if (f.properties.iso_a2 && !state.featureByCode[f.properties.iso_a2]) state.featureByCode[f.properties.iso_a2] = f;
     state.countryLayer = L.geoJSON(geo, {
       style: feature => countryStyle(feature),
       onEachFeature: (feature, layer) => {
-        layer.on('mouseover', () => { layer.setStyle({ weight: 1.6, color: '#33e39b', fillOpacity: Math.max(0.5, countryStyle(feature).fillOpacity) }); layer.bringToFront(); });
+        layer.on('mouseover', () => { layer.setStyle({ weight: 1.6, color: '#5ef2c2', fillOpacity: Math.max(0.55, countryStyle(feature).fillOpacity) }); });
         layer.on('mouseout', () => state.countryLayer.resetStyle(layer));
         layer.on('click', () => { map.fitBounds(layer.getBounds(), { padding: [30, 30], maxZoom: 5, animate: true }); selectCountry(feature.properties.iso_a2 || feature.properties.name); });
         layer.bindTooltip(() => tooltipFor(feature), { sticky: true, className: 'map-tip', direction: 'top' });
       },
     }).addTo(map);
-    state.markerLayer = L.layerGroup().addTo(map);
+    state.layers = { dshield: L.layerGroup().addTo(map), lookups: L.layerGroup().addTo(map), simulation: L.layerGroup().addTo(map) };
   } catch (_) {
     $('#map-side').innerHTML = '<div class="map-side-empty"><strong>Country boundaries could not be loaded</strong><span>The bundled file frontend/assets/geo/countries-50m.geojson is missing or unreadable.</span></div>';
   }
+  fillTargetSelect();
   setTimeout(() => map.invalidateSize(), 120);
   window.addEventListener('resize', () => map.invalidateSize());
 }
-function resetMap(animate = true) { if (state.map) state.map.setView([24, 12], 1.6, { animate }); }
-const VERDICT_COLOR = { malicious: '#e5484d', suspicious: '#f5a524', harmless: '#2fbf71' };
-function geoFor(code) { return (state.geo?.countries || []).find(c => c.country_code === code); }
+function resetMap(animate = true) { if (state.map) state.map.setView([28, 20], 1.7, { animate }); }
+const layerOn = name => { const box = $(`.layer-bar input[data-layer="${name}"]`); return !box || box.checked; };
+
 function countryStyle(feature) {
-  const g = geoFor(feature.properties.iso_a2);
-  if (g && VERDICT_COLOR[g.max_verdict]) return { color: '#3a4c60', weight: 0.8, fillColor: VERDICT_COLOR[g.max_verdict], fillOpacity: 0.32 };
-  return { color: '#2a3a4c', weight: 0.6, fillColor: '#132130', fillOpacity: 0.9 };
+  const code = feature.properties.iso_a2;
+  const f = feedFor(code), g = geoFor(code);
+  const style = { color: '#1f3346', weight: 0.6, fillColor: '#0d1a27', fillOpacity: 0.92 };
+  if (layerOn('spamhaus') && f?.criminal_asns) {
+    // Graded from the base land colour towards magenta (log scale), so a single listed network is a tint, not a block.
+    const t = 0.18 + 0.82 * Math.min(1, Math.log10(1 + f.criminal_asns) / Math.log10(60));
+    const mix = (a, b) => Math.round(a + (b - a) * t);
+    Object.assign(style, { fillColor: `rgb(${mix(13, 178)}, ${mix(26, 36)}, ${mix(39, 118)})`, color: '#5a2448' });
+  }
+  if (layerOn('lookups') && g && VERDICT_COLOR[g.max_verdict]) Object.assign(style, { color: VERDICT_COLOR[g.max_verdict], weight: 1.4 });
+  if (code && code === state.sim.target) Object.assign(style, { color: '#5ef2c2', weight: 1.6 });
+  return style;
 }
-function countryName(p) { return (state.lang === 'ru' && p.name_ru) || p.name; }
 function tooltipFor(feature) {
-  const p = feature.properties, g = geoFor(p.iso_a2);
-  return `<b>${esc(countryName(p))}</b>${g ? `<br>${esc(g.observations)} observation(s) · max verdict ${esc(g.max_verdict)}` : ''}`;
+  const p = feature.properties, s = statsFor(p.iso_a2), f = feedFor(p.iso_a2), g = geoFor(p.iso_a2);
+  const lines = [`<b>${esc(countryName(p))}</b>`];
+  if (s?.population) lines.push(`Population ${esc(fmtInt(s.population))} (${esc(s.population_year)})`);
+  if (f?.attacks) lines.push(`<span class="t-high">DShield: ${esc(fmtInt(f.attack_sources))} attack source(s), ${esc(fmtInt(f.attacks))} attacks</span>`);
+  if (f?.criminal_asns) lines.push(`<span class="t-violet">Spamhaus: ${esc(f.criminal_asns)} criminal network(s)</span>`);
+  if (g) lines.push(`Your lookups: ${esc(g.observations)} · max ${esc(g.max_verdict)}`);
+  return lines.join('<br>');
 }
 async function loadGeo() {
   if (!state.map || !state.countryLayer) return;
   if (!state.geo) state.geo = await api('/threat-intel/geo');
-  const countries = state.geo.countries || [];
-  state.countryLayer.setStyle(countryStyle);
-  state.markerLayer.clearLayers();
-  const maxObs = Math.max(1, ...countries.map(c => c.observations));
-  for (const c of countries) {
-    const feature = state.geoFeatures.find(f => f.properties.iso_a2 === c.country_code);
-    if (!feature) continue;
-    const radius = 5 + 15 * Math.sqrt(c.observations / maxObs);
-    const color = VERDICT_COLOR[c.max_verdict] || '#8b98a8';
-    if (c.max_verdict === 'malicious') L.circleMarker(feature.properties.label, { radius: radius + 6, color, weight: 1, fillOpacity: 0, className: 'pulse', interactive: false }).addTo(state.markerLayer);
-    L.circleMarker(feature.properties.label, { radius, color: '#0a0e13', weight: 2, fillColor: color, fillOpacity: 0.9 })
-      .bindTooltip(`<b>${esc(countryName(feature.properties))}</b><br>${esc(c.observations)} observation(s), ${esc(c.indicators)} indicator(s)<br>malicious ${esc(c.malicious)} · suspicious ${esc(c.suspicious)}`, { className: 'map-tip' })
-      .on('click', () => selectCountry(c.country_code)).addTo(state.markerLayer);
-  }
-  const has = countries.length > 0;
-  $('#map-empty').hidden = has; $('#map-legend').hidden = !has;
-  $('#map-basis').textContent = has ? `${state.geo.geolocated_observations} GEOLOCATED OBSERVATIONS` : 'GEOGRAPHY ONLY';
 }
+function renderMapLayers() {
+  if (!state.map || !state.countryLayer) return;
+  state.countryLayer.setStyle(countryStyle);
+  const { dshield, lookups } = state.layers;
+  dshield.clearLayers(); lookups.clearLayers();
+  const feedCountries = Object.entries(state.feeds?.countries || {});
+  const maxAttacks = Math.max(1, ...feedCountries.map(([, v]) => v.attacks || 0));
+  if (layerOn('dshield')) {
+    for (const [code, v] of feedCountries) {
+      const feature = featureFor(code);
+      if (!feature || !v.attacks) continue;
+      const radius = 5 + 22 * Math.sqrt(v.attacks / maxAttacks);
+      L.circleMarker(feature.properties.label, { radius: radius + 7, color: '#ff4d5e', weight: 1.2, fillOpacity: 0, className: 'pulse', interactive: false }).addTo(dshield);
+      L.circleMarker(feature.properties.label, { radius, color: '#ff8a95', weight: 1.5, fillColor: '#ff2e3f', fillOpacity: 0.55, className: 'src-marker' })
+        .bindTooltip(`<b>${esc(countryName(feature.properties))}</b><br>${esc(fmtInt(v.attack_sources))} DShield attack source(s)<br>${esc(fmtInt(v.attacks))} attacks reported`, { className: 'map-tip' })
+        .on('click', () => selectCountry(code)).addTo(dshield);
+    }
+  }
+  if (layerOn('lookups')) {
+    const countries = state.geo?.countries || [];
+    const maxObs = Math.max(1, ...countries.map(c => c.observations));
+    for (const c of countries) {
+      const feature = featureFor(c.country_code);
+      if (!feature) continue;
+      L.circleMarker(feature.properties.label, { radius: 4 + 10 * Math.sqrt(c.observations / maxObs), color: '#e6fff6', weight: 2,
+        fillColor: VERDICT_COLOR[c.max_verdict] || '#8b98a8', fillOpacity: 0.95 })
+        .bindTooltip(`<b>${esc(countryName(feature.properties))}</b><br>Your lookups: ${esc(c.observations)} observation(s), max ${esc(c.max_verdict)}`, { className: 'map-tip' })
+        .on('click', () => selectCountry(c.country_code)).addTo(lookups);
+    }
+  }
+  const located = feedCountries.filter(([, v]) => v.attacks || v.criminal_asns).length;
+  $('#map-empty').hidden = located > 0;
+  $('#map-basis').textContent = located ? `REAL FEEDS · ${located} COUNTRIES` : 'GEOGRAPHY';
+  $('#sim-watermark').hidden = !layerOn('simulation');
+  computeSimWeights();
+}
+
+/* Country profile */
 async function selectCountry(codeOrName, fetchObs = true) {
   state.selectedCountry = codeOrName;
-  const feature = state.geoFeatures?.find(f => f.properties.iso_a2 === codeOrName || f.properties.name === codeOrName);
+  const feature = featureFor(codeOrName) || state.geoFeatures?.find(f => f.properties.name === codeOrName);
   if (!feature) return;
-  const p = feature.properties, g = p.iso_a2 ? geoFor(p.iso_a2) : null;
-  const side = $('#map-side');
-  side.innerHTML = `<div class="country-name">${esc(countryName(p))}</div><div class="country-codes">${esc([p.iso_a2, p.iso_a3].filter(Boolean).join(' · ') || 'no ISO code')}</div>
-    <div class="side-section"><h3>Geography</h3>${kvTable([['Continent', p.continent], ['Subregion', p.subregion],
-      ['Population (est.)', p.pop_est ? `${fmtInt(p.pop_est)} (${p.pop_year})` : null]])}<p class="muted small">Source: Natural Earth.</p></div>
+  const p = feature.properties, code = p.iso_a2, s = statsFor(code), f = feedFor(code), g = code ? geoFor(code) : null;
+  const src = state.countryStats?.sources || {};
+  const asns = ((state.feeds?.sources?.spamhaus_asndrop?.summary?.entries) || []).filter(e => e.country === code).slice(0, 6);
+  const simFrom = state.sim.events.filter(e => e.origin === code).length, simTo = state.sim.events.filter(e => e.target === code).length;
+  $('#map-side').innerHTML = `<div class="country-name">${esc(countryName(p))}</div><div class="country-codes">${esc([code, p.iso_a3].filter(Boolean).join(' · ') || 'no ISO code')}</div>
+    <div class="side-section"><h3>Country</h3>${s ? kvTable([['Capital', s.capital], ['Region', s.region_wb || p.subregion], ['Income level', s.income_level],
+      ['Population', s.population ? `${fmtInt(s.population)} (${s.population_year})` : null],
+      ['Internet users', s.internet_users_pct != null ? `${s.internet_users_pct}% of population (${s.internet_users_year})` : null]])
+      + `<p class="muted small">Source: ${esc(src.population?.provider || 'World Bank')} (${esc(src.population?.indicator || 'SP.POP.TOTL')}; updated ${esc(src.population?.last_updated || '—')}).</p>`
+      : `${kvTable([['Continent', p.continent], ['Subregion', p.subregion]])}<p class="muted small">No World Bank figures for this territory.</p>`}</div>
+    <div class="side-section"><h3>Threat feeds <span class="real-badge">REAL</span></h3>${f ? kvTable([['DShield attack sources', f.attack_sources], ['Attacks reported by DShield', f.attacks != null ? fmtInt(f.attacks) : null],
+      ['Spamhaus criminal networks', f.criminal_asns]]) : '<p class="muted small">This country does not appear in the current DShield top-500 or Spamhaus ASN-DROP lists.</p>'}
+      ${asns.length ? `<ul class="asn-list">${asns.map(a => `<li><b class="mono">AS${esc(a.asn)}</b> ${esc(a.name)}</li>`).join('')}</ul>` : ''}</div>
+    <div class="side-section"><h3>Simulation <span class="sim-badge">SIMULATED</span></h3><p class="small">${esc(simFrom)} simulated event(s) from here · ${esc(simTo)} towards here since the page opened.</p></div>
     <div class="side-section"><h3>Your intelligence observations</h3>${g ? `${kvTable([['Observations', g.observations], ['Distinct indicators', g.indicators],
       ['Malicious / suspicious / harmless', `${g.malicious} / ${g.suspicious} / ${g.harmless}`], ['Providers', (g.providers || []).join(', ')], ['Last seen', fmtTime(g.last_seen)]])}
       <ul class="obs-list" id="obs-list"><li class="muted">Loading…</li></ul>`
-      : '<p class="muted small">No provider has attributed any indicator you looked up to this country. CyberShield does not show attack activity it has not observed.</p>'}</div>`;
-  if (g && fetchObs && p.iso_a2) {
+      : '<p class="muted small">No provider has attributed any indicator you looked up to this country.</p>'}</div>`;
+  if (g && fetchObs && code) {
     try {
-      const obs = await api(`/threat-intel/observations?country=${encodeURIComponent(p.iso_a2)}&limit=20`);
+      const obs = await api(`/threat-intel/observations?country=${encodeURIComponent(code)}&limit=20`);
       const list = $('#obs-list');
       if (list) list.innerHTML = obs.map(o => `<li data-action="open-scan" data-id="${esc(o.scan_id)}" tabindex="0" role="button">
         <b class="mono">${esc(o.indicator)}</b><br><span class="muted">${esc(o.provider)} · ${esc(o.verdict)}${o.malicious_count != null ? ` · ${esc(o.malicious_count)} malicious` : ''} · ${esc(fmtTime(o.created_at))}</span></li>`).join('') || '<li class="muted">None</li>';
     } catch (err) { toast(err.message, 'error'); }
   }
+}
+
+/* ─────────────── Attack simulation (synthetic, always labelled) ─────────────── */
+function fillTargetSelect() {
+  const select = $('#sim-target');
+  if (!select || !state.featureByCode) return;
+  try { state.sim.target = localStorage.getItem('cs-sim-target') || state.sim.target; } catch (_) { /* ignore */ }
+  const options = Object.values(state.featureByCode).map(f => [f.properties.iso_a2, countryName(f.properties)]).sort((a, b) => a[1].localeCompare(b[1]));
+  select.innerHTML = options.map(([code, name]) => `<option value="${esc(code)}" ${code === state.sim.target ? 'selected' : ''}>${esc(name)}</option>`).join('');
+}
+function computeSimWeights() {
+  // Origins: real DShield attack counts where available, plus a small share for every connected country
+  // (population × internet users, World Bank) so that the synthetic stream is not limited to the top list.
+  const weights = [];
+  for (const code of Object.keys(state.featureByCode || {})) {
+    const s = statsFor(code), f = feedFor(code);
+    const online = s?.population && s?.internet_users_pct ? s.population * s.internet_users_pct / 100 : 0;
+    const w = (f?.attacks || 0) / 50 + online / 2e7;
+    if (w > 0) weights.push([code, w]);
+  }
+  state.sim.weights = weights;
+  state.sim.weightTotal = weights.reduce((t, [, w]) => t + w, 0);
+}
+function pickWeighted(list, total) {
+  let r = Math.random() * total;
+  for (const item of list) { r -= item[1]; if (r <= 0) return item[0]; }
+  return list[list.length - 1]?.[0];
+}
+function arcPoints(a, b, steps = 28) {
+  const [lat1, lng1] = a, [lat2, lng2] = b;
+  const mid = [(lat1 + lat2) / 2, (lng1 + lng2) / 2];
+  const dx = lng2 - lng1, dy = lat2 - lat1, dist = Math.sqrt(dx * dx + dy * dy) || 1;
+  const bend = Math.min(28, dist * 0.32);
+  const ctrl = [mid[0] + (dx / dist) * bend, mid[1] - (dy / dist) * bend];
+  const pts = [];
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps, u = 1 - t;
+    pts.push([u * u * lat1 + 2 * u * t * ctrl[0] + t * t * lat2, u * u * lng1 + 2 * u * t * ctrl[1] + t * t * lng2]);
+  }
+  return pts;
+}
+function simTick() {
+  if (!state.sim.running || state.section !== 'dashboard' || document.hidden || !state.map || !state.sim.weights?.length) return;
+  const origin = pickWeighted(state.sim.weights, state.sim.weightTotal);
+  let target = Math.random() < 0.7 ? state.sim.target : pickWeighted(state.sim.weights, state.sim.weightTotal);
+  if (!origin || !target || origin === target) target = origin === state.sim.target ? pickWeighted(state.sim.weights, state.sim.weightTotal) : state.sim.target;
+  const fo = featureFor(origin), ft = featureFor(target);
+  if (!fo || !ft || origin === target) return;
+  const type = pickWeighted(ATTACK_TYPES.map(t => [t, t.weight]), ATTACK_TYPES.reduce((s, t) => s + t.weight, 0));
+  const severity = type.sev[Math.floor(Math.random() * type.sev.length)];
+  const cve = type.key === 'Exploit attempt' ? (state.feeds?.sources?.cisa_kev?.summary?.latest || [])[Math.floor(Math.random() * 12)]?.cve : null;
+  const event = { at: new Date(), origin, target, type: type.key, color: type.color, severity, cve };
+  state.sim.events.unshift(event);
+  state.sim.events.length = Math.min(state.sim.events.length, 400);
+  state.sim.total += 1;
+  state.sim.byType[type.key] = (state.sim.byType[type.key] || 0) + 1;
+  if (severity === 'critical') state.sim.critical += 1;
+  if (layerOn('simulation')) drawArc(fo.properties.label, ft.properties.label, type.color, severity);
+  renderSimPanels();
+}
+function drawArc(from, to, color, severity) {
+  const group = state.layers.simulation;
+  const line = L.polyline(arcPoints(from, to), { color, weight: severity === 'critical' ? 2.6 : 1.8, opacity: 0.95, interactive: false,
+    className: reducedMotion() ? 'sim-arc still' : 'sim-arc' }).addTo(group);
+  const hit = L.circleMarker(to, { radius: 4, color, weight: 2, fillColor: color, fillOpacity: 0.9, interactive: false, className: 'sim-hit' }).addTo(group);
+  const src = L.circleMarker(from, { radius: 2.5, color, weight: 1, fillColor: color, fillOpacity: 0.8, interactive: false }).addTo(group);
+  setTimeout(() => { group.removeLayer(line); group.removeLayer(hit); group.removeLayer(src); }, reducedMotion() ? 1800 : 2600);
+}
+function renderSimPanels() {
+  const minutes = Math.max(1 / 60, (Date.now() - state.sim.startedAt) / 60000);
+  $('#sim-total').textContent = fmtInt(state.sim.total);
+  $('#sim-rate').textContent = fmtInt(Math.round(state.sim.total / minutes));
+  $('#sim-critical').textContent = fmtInt(state.sim.critical);
+  const types = ATTACK_TYPES.map(t => ({ label: t.key, value: state.sim.byType[t.key] || 0, color: t.color }));
+  hbars('#sim-types', types, state.sim.total, 'Waiting for simulated events…');
+  $('#sim-feed').innerHTML = state.sim.events.slice(0, 9).map(e => `<tr class="feed-row">
+    <td class="mono muted">${esc(e.at.toLocaleTimeString())}</td><td>${esc(shortName(e.origin))}</td><td>${esc(shortName(e.target))}</td>
+    <td><span class="type-dot" style="background:${esc(e.color)}"></span>${esc(e.type)}${e.cve ? ` <small class="mono muted">${esc(e.cve)}</small>` : ''}</td>
+    <td><span class="risk-badge ${SEV_CLASS[e.severity]}">${esc(e.severity)}</span></td></tr>`).join('');
+}
+function startSimulation() {
+  if (state.sim.timer || !state.sim.running) return;
+  state.sim.timer = setInterval(simTick, reducedMotion() ? 2500 : 850);
+}
+function stopSimulation() { clearInterval(state.sim.timer); state.sim.timer = null; }
+
+/* ─────────────── Real feeds (DShield, Spamhaus, CISA KEV) ─────────────── */
+function feedDate(source) {
+  if (!source || source.status !== 'completed') return 'not loaded';
+  return `${source.origin === 'bundled snapshot' ? 'snapshot' : 'updated'} ${new Date(source.fetched_at).toLocaleDateString()}`;
+}
+function renderFeeds() {
+  const f = state.feeds;
+  if (!f) return;
+  const ds = f.sources?.dshield, sp = f.sources?.spamhaus_asndrop, kev = f.sources?.cisa_kev;
+  $('#dshield-date').textContent = `DShield · ${feedDate(ds)}`;
+  $('#spamhaus-date').textContent = `Spamhaus · ${feedDate(sp)}`;
+  $('#kev-date').textContent = `CISA KEV · ${feedDate(kev)}`;
+  const dsum = ds?.summary;
+  if (dsum) {
+    const rows = Object.entries(dsum.countries || {}).map(([code, v]) => ({ label: shortName(code), value: v.attacks, color: 'var(--high)' }))
+      .sort((a, b) => b.value - a.value).slice(0, 7);
+    hbars('#dshield-countries', rows, dsum.total_attacks || 1, 'No data');
+    $('#dshield-ips').innerHTML = (dsum.top || []).slice(0, 8).map(r => `<tr><td class="mono">${esc(r.ip)}</td><td>${esc(r.country ? shortName(r.country) : '—')}</td>
+      <td>${esc(fmtInt(r.attacks))}</td><td class="muted nowrap">${esc(r.last_seen || '—')}</td></tr>`).join('');
+    $('#dshield-basis').textContent = `${dsum.basis} ${dsum.geolocation}.`;
+  }
+  const ssum = sp?.summary;
+  if (ssum) {
+    const rows = Object.entries(ssum.countries || {}).map(([code, v]) => ({ label: shortName(code), value: v.asns, color: 'var(--violet)' }))
+      .sort((a, b) => b.value - a.value).slice(0, 8);
+    hbars('#spamhaus-countries', rows, ssum.records || 1, 'No data');
+    $('#spamhaus-basis').textContent = `${ssum.records} listed networks. ${ssum.basis}`;
+  }
+  const ksum = kev?.summary;
+  if (ksum) {
+    $('#kev-stats').innerHTML = `<div class="sim-stat"><span>Catalogued</span><strong>${esc(fmtInt(ksum.records))}</strong></div>
+      <div class="sim-stat"><span>Added (30 days)</span><strong class="t-medium">${esc(fmtInt(ksum.added_last_30_days))}</strong></div>
+      <div class="sim-stat"><span>Used by ransomware</span><strong class="t-high">${esc(fmtInt(ksum.ransomware_known))}</strong></div>`;
+    $('#kev-list').innerHTML = (ksum.latest || []).slice(0, 7).map(v => `<li><div><b class="mono">${esc(v.cve)}</b> ${String(v.ransomware).toLowerCase() === 'known' ? '<span class="risk-badge high">ransomware</span>' : ''}</div>
+      <span>${esc(v.vendor)} ${esc(v.product)}</span><small class="muted">added ${esc(v.added)} · ${esc(v.name)}</small></li>`).join('');
+  }
+}
+
+/* ─────────────── Live host monitor (real, psutil) ─────────────── */
+function fmtUptime(seconds) {
+  const d = Math.floor(seconds / 86400), h = Math.floor((seconds % 86400) / 3600), m = Math.floor((seconds % 3600) / 60);
+  return d ? `${d}d ${h}h` : h ? `${h}h ${m}m` : `${m}m`;
+}
+async function pollHost() {
+  try {
+    const h = await api('/system/live');
+    const chip = $('#chip-host');
+    chip.className = `status-chip ${h.resource_pressure === 'high' ? 'off' : h.resource_pressure === 'elevated' ? 'warn' : 'ok'}`;
+    $('span', chip).textContent = `Host · CPU ${Math.round(h.cpu_percent)}% · RAM ${Math.round(h.memory.percent)}% · up ${fmtUptime(h.uptime_seconds)}`;
+    const panel = $('#host-panel');
+    if (!panel) return;
+    panel.innerHTML = `<div class="host-gauges">${gauge(h.cpu_percent / 100, 'CPU')}${gauge(h.memory.percent / 100, 'Memory')}${h.disk ? gauge(h.disk.percent / 100, 'Disk') : ''}</div>
+      ${kvTable([['Memory', `${h.memory.used_gb} / ${h.memory.total_gb} GB`], ['Processes', fmtInt(h.process_count)], ['Uptime', fmtUptime(h.uptime_seconds)],
+        ['Resource pressure', h.resource_pressure]])}
+      <div class="table-wrap"><table class="data-table"><thead><tr><th>Process</th><th>PID</th><th>Memory</th></tr></thead><tbody>
+      ${(h.top_processes || []).slice(0, 5).map(p => `<tr><td>${esc(p.name)}</td><td class="mono muted">${esc(p.pid)}</td><td>${esc(p.rss_mb)} MB</td></tr>`).join('')}</tbody></table></div>
+      <p class="muted small">${esc(h.data_basis)}</p>`;
+  } catch (err) {
+    const panel = $('#host-panel');
+    if (panel) panel.innerHTML = `<p class="muted small">${esc(err.message)}</p>`;
+    $('span', $('#chip-host')).textContent = 'Host monitor unavailable';
+    setHostPolling(false);
+    state.hostUnavailable = true;
+  }
+}
+function setHostPolling(on) {
+  clearInterval(state.hostTimer); state.hostTimer = null;
+  if (on && !state.hostUnavailable) { pollHost(); state.hostTimer = setInterval(() => { if (!document.hidden) pollHost(); }, 3000); }
+}
+
+/* ─────────────── AI model statistics ─────────────── */
+async function loadMLModels() { if (!state.mlModels) state.mlModels = await api('/ml/models'); return state.mlModels; }
+function renderMLOverview(data) {
+  const host = $('#ml-overview');
+  if (!host) return;
+  host.innerHTML = (data.models || []).map(m => {
+    const r = m.reported_metrics || {};
+    const ok = m.status?.available;
+    return `<div class="ml-card ${ok ? '' : 'off'}" data-nav="models" role="button" tabindex="0">
+      <div class="ml-card-head">${icon({ phishguard: 'i-link', textshield: 'i-mail', deepeye: 'i-face', memguard: 'i-chip' }[m.id] || 'i-ai')}<b>${esc(m.name)}</b>
+        <span class="cap-tag ${ok ? 'on' : 'off'}">${ok ? 'active' : 'not installed'}</span></div>
+      <strong class="ml-acc">${r.accuracy != null ? esc((r.accuracy * 100).toFixed(1)) + '%' : '—'}</strong><span class="muted small">reported test accuracy · F1 ${r.f1 != null ? esc(r.f1.toFixed(2)) : '—'}</span></div>`;
+  }).join('');
+}
+function cmFromCard(r) {
+  return r?.confusion_matrix && ['tp', 'fp', 'fn', 'tn'].every(k => Number.isInteger(r.confusion_matrix[k])) ? r.confusion_matrix : null;
+}
+async function renderModelsSection() {
+  const host = $('#models-list');
+  let data;
+  try { data = await loadMLModels(); } catch (err) { host.innerHTML = `<p class="muted">${esc(err.message)}</p>`; return; }
+  host.innerHTML = (data.models || []).map(m => {
+    const r = m.reported_metrics || {}, st = m.status || {}, cm = cmFromCard(r);
+    const perClass = Object.entries(r.per_class || {}).map(([cls, v]) => `<tr><td>${esc(cls)}</td><td>${esc(v.precision)}</td><td>${esc(v.recall)}</td><td>${esc(v.f1)}</td><td>${esc(fmtInt(v.support))}</td></tr>`).join('');
+    const imp = m.feature_importance || [];
+    const maxImp = Math.max(...imp.map(i => i.share), 1e-6);
+    const spot = (m.spot_checks || []).map(s => `<div class="spot"><b>CyberShield spot check · ${esc(s.date)}</b>
+      <div class="spot-results">${(s.results || []).map(x => `<span class="spot-chip">${esc(x.group)}: <b>${esc(x.correct)}/${esc(x.total)}</b></span>`).join('')}</div>
+      <p class="small">${esc(s.conclusion)}</p><p class="muted small">${esc(s.description)}</p></div>`).join('')
+      + (m.runtime_verification ? `<div class="spot"><b>Runtime verification · ${esc(m.runtime_verification.date)}</b>
+      <div class="spot-results"><span class="spot-chip">max difference: <b>${esc(m.runtime_verification.max_abs_difference)}</b></span>
+      <span class="spot-chip">same decision: <b>${esc(m.runtime_verification.same_decision)}</b></span></div>
+      <p class="muted small">${esc(m.runtime_verification.description)}</p></div>` : '');
+    return `<article class="panel model-card glow-panel">
+      <div class="model-head">${icon({ phishguard: 'i-link', textshield: 'i-mail', deepeye: 'i-face', memguard: 'i-chip' }[m.id] || 'i-ai', 'ico big')}
+        <div><h2>${esc(m.name)} <span class="cap-tag ${st.available ? 'on' : 'off'}">${st.available ? 'active' : 'not installed'}</span></h2>
+        <p class="muted">${esc(m.task)} · ${esc(m.architecture)}</p></div></div>
+      ${st.available ? '' : `<p class="native-notice">${esc(st.reason || 'Unavailable')}</p>`}
+      <div class="model-body">
+        <div>
+          <div class="metric-list big">${['accuracy', 'f1', 'roc_auc'].filter(k => r[k] != null).map(k => `<div class="metric glow-metric"><span>${esc({ accuracy: 'Accuracy', f1: 'F1-score', roc_auc: 'ROC-AUC' }[k])}</span><b>${esc((r[k] * 100).toFixed(1))}%</b></div>`).join('')}
+            ${r.multiclass_accuracy != null ? `<div class="metric glow-metric"><span>Multi-class accuracy*</span><b>${esc((r.multiclass_accuracy * 100).toFixed(0))}%</b></div>` : ''}</div>
+          ${cm ? `<h3>Confusion matrix (test split, n=${esc(fmtInt(r.support))})</h3>${confusionMatrix(cm)}` : ''}
+          ${perClass ? `<div class="table-wrap"><table class="data-table"><thead><tr><th>Class</th><th>Precision</th><th>Recall</th><th>F1</th><th>Support</th></tr></thead><tbody>${perClass}</tbody></table></div>` : ''}
+          <p class="muted small">${esc(m.source)}</p>
+          ${r.multiclass_accuracy_source ? `<p class="muted small">* ${esc(r.multiclass_accuracy_source)}</p>` : ''}
+        </div>
+        <div>
+          ${imp.length ? `<h3>What the model relies on (split gain)</h3><div class="hbar-chart compact">${imp.map(i => `<div class="hbar"><span class="hbar-label mono">${esc(i.feature)}</span>
+            <span class="hbar-track"><span class="hbar-fill glow-fill" style="width:${(100 * i.share / maxImp).toFixed(1)}%"></span></span><span class="hbar-value">${esc((i.share * 100).toFixed(1))}%</span></div>`).join('')}</div>
+            <p class="muted small">Computed by CyberShield from the model's own trees (share of total split gain).</p>` : ''}
+          ${spot}
+          ${kvTable([['Dataset', m.dataset?.name], ['Size', m.dataset?.size ? fmtInt(m.dataset.size) : null], ['Collected', m.dataset?.collected], ['Licence', m.dataset?.license],
+            ['Runtime', st.runtime], ['Origin', m.origin]])}
+          ${m.training_notebook ? `<a class="small" href="${esc(m.training_notebook)}" target="_blank" rel="noopener noreferrer">Training notebook (Google Colab) ↗</a>` : ''}
+        </div>
+      </div>
+      <div class="report-section"><h3>Limitations</h3><ul class="limitations">${(m.caveats || []).map(c => `<li>${esc(c)}</li>`).join('')}</ul></div>
+    </article>`;
+  }).join('') + `<p class="muted small">${esc(data.note)}</p>`;
+}
+
+/* ─────────────── Memory samples ─────────────── */
+async function loadMemorySamples() {
+  const host = $('#mem-samples');
+  if (!host || host.dataset.loaded) return;
+  try {
+    const data = await api('/memory/samples');
+    host.innerHTML = `<span class="muted small">Try a sample:</span> ${(data.samples || []).map(s => `<button type="button" class="btn btn-ghost btn-sm" data-action="run-memory-sample"
+        data-url="${esc(s.url)}" data-name="${esc(s.name)}">${icon('i-play')} ${esc(s.label)}</button>`).join('')}
+      <p class="muted small">${esc(data.note)} Download: ${(data.samples || []).map(s => `<a href="${esc(s.url)}" download>${esc(s.name)}</a>`).join(' · ')}</p>`;
+    host.dataset.loaded = '1';
+  } catch (err) { host.innerHTML = `<span class="muted small">${esc(err.message)}</span>`; }
 }
 
 /* ─────────────── Threat intel providers ─────────────── */
@@ -929,6 +1390,20 @@ document.addEventListener('DOMContentLoaded', () => {
   }));
   bindFilePicker('#df-drop', '#df-file', '#df-drop-body', '#df-selected', 'deepfake', true);
   bindFilePicker('#rw-drop', '#rw-file-input', '#rw-drop-body', '#rw-selected', 'ransomware', false);
+  bindFilePicker('#mem-drop', '#mem-file-input', '#mem-drop-body', '#mem-selected', 'memory', false);
+  $('#url-deep').addEventListener('change', e => { $('#url-deep-note').hidden = !e.target.checked; });
+  $$('.layer-bar input[data-layer]').forEach(box => box.addEventListener('change', () => {
+    if (box.dataset.layer === 'simulation' && !box.checked && state.layers.simulation) state.layers.simulation.clearLayers();
+    renderMapLayers();
+  }));
+  $('#sim-target').addEventListener('change', e => {
+    state.sim.target = e.target.value;
+    try { localStorage.setItem('cs-sim-target', state.sim.target); } catch (_) { /* ignore */ }
+    renderMapLayers();
+  });
+  document.addEventListener('keydown', e => {
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.ml-card[data-nav]')) { e.preventDefault(); navigate(e.target.dataset.nav); }
+  });
   bindSegmented('#hist-type', 'type'); bindSegmented('#hist-risk', 'risk');
   $('#detail-dialog').addEventListener('click', e => { if (e.target === e.currentTarget) e.currentTarget.close(); });
   let resizeTimer;

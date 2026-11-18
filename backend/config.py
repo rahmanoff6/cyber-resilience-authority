@@ -77,6 +77,9 @@ class Settings:
         "CYBERSHIELD_EVALUATION_DIR", str(PROJECT_ROOT / "evaluation" / "results"))))
     yara_rules_dir: Path = field(default_factory=lambda: Path(os.getenv(
         "CYBERSHIELD_YARA_RULES_DIR", str(PROJECT_ROOT / "backend" / "yara_rules"))))
+    # Downloaded reference data (DB-IP country database for threat feeds). Not part of the source tree.
+    data_dir: Path = field(default_factory=lambda: Path(os.getenv(
+        "CYBERSHIELD_DATA_DIR", str(PROJECT_ROOT / "data"))))
 
 
 settings = Settings()

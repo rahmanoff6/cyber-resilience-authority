@@ -18,7 +18,8 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from backend.database import get_db
-from backend.models import IntelObservation, iso_utc, utcnow
+from backend.models import FeedSnapshot, IntelObservation, iso_utc, utcnow
+from backend.services import threat_feeds
 from backend.services.history_service import new_scan
 from backend.services.threat_intel import PRIVACY_STATEMENT
 from backend.services.threat_intel.indicators import INDICATOR_TYPES, InvalidIndicator
@@ -184,6 +185,71 @@ async def threat_intel_geo(db: Session = Depends(get_db)):
         "generated_at": iso_utc(utcnow()),
         "data_basis": GEO_DATA_BASIS,
     }
+
+
+# ── Public threat feeds (real data; refreshed only on request) ────────────────────
+FEED_PRIVACY = ("Refreshing downloads three public lists (SANS DShield, Spamhaus ASN-DROP, CISA KEV) and the DB-IP "
+                "country database. Nothing about you or your scans is sent; the sites only see an ordinary download.")
+KEEP_SNAPSHOTS = 10
+
+
+def _latest_snapshots(db: Session) -> dict[str, dict]:
+    latest: dict[str, dict] = {}
+    for source in threat_feeds.SOURCES:
+        row = db.execute(select(FeedSnapshot).where(FeedSnapshot.source == source, FeedSnapshot.status == "completed")
+                         .order_by(FeedSnapshot.fetched_at.desc(), FeedSnapshot.id.desc()).limit(1)).scalar_one_or_none()
+        if row is not None:
+            try:
+                summary = json.loads(row.summary or "{}")
+            except ValueError:
+                continue
+            latest[source] = {"status": "completed", "fetched_at": iso_utc(row.fetched_at), "summary": summary,
+                              "origin": "refresh"}
+    for source, snapshot in threat_feeds.load_seed().items():
+        latest.setdefault(source, {**snapshot, "origin": "bundled snapshot"})
+    return latest
+
+
+def _last_errors(db: Session) -> dict[str, dict]:
+    errors = {}
+    for source in threat_feeds.SOURCES:
+        row = db.execute(select(FeedSnapshot).where(FeedSnapshot.source == source)
+                         .order_by(FeedSnapshot.fetched_at.desc(), FeedSnapshot.id.desc()).limit(1)).scalar_one_or_none()
+        if row is not None and row.status != "completed":
+            errors[source] = {"error": row.error, "at": iso_utc(row.fetched_at)}
+    return errors
+
+
+def _feeds_payload(db: Session) -> dict:
+    latest, errors = _latest_snapshots(db), _last_errors(db)
+    sources = {key: {**meta, **latest.get(key, {"status": "empty", "summary": None}),
+                     "last_error": errors.get(key)} for key, meta in threat_feeds.SOURCES.items()}
+    return {"sources": sources, "countries": threat_feeds.map_layer(latest), "privacy": FEED_PRIVACY,
+            "data_basis": "Public threat feeds as published by their maintainers, with their retrieval time. "
+                          "Country attribution: DB-IP for DShield sources, registered country for Spamhaus networks."}
+
+
+@router.get("/feeds")
+async def threat_feeds_view(db: Session = Depends(get_db)):
+    return _feeds_payload(db)
+
+
+@router.post("/feeds/refresh")
+async def threat_feeds_refresh(db: Session = Depends(get_db)):
+    results = await threat_feeds.refresh()
+    for source, outcome in results.items():
+        db.add(FeedSnapshot(source=source, status=outcome["status"], error=outcome["error"],
+                            summary=json.dumps(outcome["summary"], default=str) if outcome["summary"] else None))
+    db.commit()
+    for source in threat_feeds.SOURCES:  # keep the table small
+        old = db.execute(select(FeedSnapshot.id).where(FeedSnapshot.source == source)
+                         .order_by(FeedSnapshot.fetched_at.desc(), FeedSnapshot.id.desc()).offset(KEEP_SNAPSHOTS)).scalars().all()
+        if old:
+            db.query(FeedSnapshot).filter(FeedSnapshot.id.in_(old)).delete(synchronize_session=False)
+    db.commit()
+    payload = _feeds_payload(db)
+    payload["refresh"] = {source: {"status": r["status"], "error": r["error"]} for source, r in results.items()}
+    return payload
 
 
 @router.get("/observations")

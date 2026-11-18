@@ -1,0 +1,33 @@
+{
+  "id": "textshield",
+  "name": "TextShield",
+  "task": "Spam / scam message classification (multilingual)",
+  "module": "text",
+  "architecture": "SentenceTransformer paraphrase-multilingual-MiniLM-L12-v2 (384-dim) + 6-layer fully connected classifier (PyTorch)",
+  "model_file": "backend/ml/models/NLP.pth (not bundled: the hackathon repository did not include it)",
+  "origin": "CYBER SHIELD hackathon project (SCO Hackathon 2026); trained in Google Colab",
+  "training_notebook": "https://colab.research.google.com/drive/116eaFCO9rojOv1NuenWm30ZA-JNTsFqT?usp=sharing",
+  "dataset": {
+    "name": "SMS Spam Collection, Enron e-mail and multilingual scam messages (as stated by the hackathon site)",
+    "size": null,
+    "collected": "not documented",
+    "license": "SMS Spam Collection: CC BY 4.0; Enron: public record"
+  },
+  "source": "Reported by the original training notebook on its test split (3,543 messages). Not reproduced by CyberShield.",
+  "reported_metrics": {
+    "split": "test",
+    "support": 3543,
+    "accuracy": 0.97,
+    "f1": 0.95,
+    "confusion_matrix": {"tp": 909, "fp": 31, "fn": 65, "tn": 2538},
+    "per_class": {
+      "normal": {"precision": 0.98, "recall": 0.99, "f1": 0.98, "support": 2569},
+      "spam": {"precision": 0.97, "recall": 0.93, "f1": 0.95, "support": 974}
+    }
+  },
+  "caveats": [
+    "Spam is not the same as phishing: the model flags unsolicited and promotional messages as well as scams.",
+    "The weights file NLP.pth was not included in the hackathon repository; the module stays unavailable until it is placed in backend/ml/models/ and PyTorch + sentence-transformers are installed.",
+    "Multilingual coverage comes from the embedding model; the training data's languages are not documented."
+  ]
+}

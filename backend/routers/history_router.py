@@ -10,7 +10,7 @@ from backend.database import get_db
 from backend.models import ScanHistory, iso_utc, utcnow
 
 router = APIRouter()
-SCAN_TYPES = ("url", "text", "deepfake", "ransomware", "ransomware_file", "ioc")
+SCAN_TYPES = ("url", "text", "deepfake", "ransomware", "ransomware_file", "memory", "ioc")
 VALID_TYPES = {"all", *SCAN_TYPES}
 VALID_RISK_FILTERS = {"all", "high", "medium", "low", "unknown"}
 
