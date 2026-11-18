@@ -26,7 +26,8 @@ SEVERITIES = ("info", "low", "medium", "high")
 SEVERITY_WEIGHT = {"info": 0, "low": 1, "medium": 2, "high": 4}
 SEVERITY_RANK = {"unknown": -1, "info": 0, "low": 1, "medium": 2, "high": 3}
 CHECK_STATUSES = {"pass", "flag", "info", "not_performed", "error"}
-FINDING_SOURCES = {"heuristic", "ai", "provenance", "static", "threat_intel", "yara"}
+# "ml": a score from a trained statistical model (PhishGuard, DeepEye, MemGuard, TextShield).
+FINDING_SOURCES = {"heuristic", "ai", "provenance", "static", "threat_intel", "yara", "ml"}
 
 
 # ── Structured building blocks ─────────────────────────────────────────────────

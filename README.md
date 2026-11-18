@@ -1,10 +1,13 @@
-# CyberShield 4.0.2
+# CyberShield 4.1.0
 
 **An AI-assisted, local-first platform for cyber-threat triage with explainable results.**
 Under the ICTI (International Cybersecurity and Technology Institute) initiative.
 
-CyberShield analyses URLs, emails/messages, images/videos, ransom notes and suspicious files,
-and enriches indicators with external threat intelligence when you explicitly ask it to.
+CyberShield analyses URLs, emails/messages, images/videos, ransom notes, suspicious files and
+memory-dump features, and enriches indicators with external threat intelligence when you
+explicitly ask it to. A Command Center shows a live map built from public threat feeds, a
+clearly labelled attack simulation, this computer's live resource use and every ML model's
+reported accuracy.
 Each result says what was detected, the exact evidence, which method produced it, which
 checks passed or were not performed, and what the method cannot tell you.
 
@@ -19,6 +22,9 @@ checks passed or were not performed, and what the method cannot tell you.
 
 Both launchers create `venv/`, install `requirements.txt`, try the optional YARA package,
 check Ollama, and start Uvicorn on **127.0.0.1 only**. API docs: <http://127.0.0.1:8000/docs>.
+
+The ML models (PhishGuard, MemGuard, DeepEye) ship with the project and need no extra
+packages. TextShield is optional and needs PyTorch: see [AI models](#ai-models).
 
 For AI-assisted analysis, run [Ollama](https://ollama.com) and install the model once:
 
@@ -36,8 +42,9 @@ Optional threat intelligence: copy `.env.example` to `.env` and add any of
 checkpoint), then copy `cybershield.db` **and**, if present, `cybershield.db-wal` and
 `cybershield.db-shm` into the new project root. The database runs in WAL mode, so recent
 scans can live in the `-wal` file; copying only `cybershield.db` from a running or crashed
-instance can lose them. The `scan_history` table is unchanged; a new `intel_observations`
-table is created automatically. Old records still open in History (legacy fields).
+instance can lose them. The `scan_history` table is unchanged; the `intel_observations`
+(4.0) and `feed_snapshots` (4.1) tables are created automatically. Old records still open in
+History (legacy fields).
 
 ## Windows: blocked native libraries
 
@@ -95,26 +102,40 @@ recommend it: it is a system-wide security decision.
 ```
 frontend/            static SPA (no build step, no CDN): index.html, css/, js/app.js
   vendor/leaflet/    Leaflet 1.9.4 (BSD-2), served locally
-  assets/geo/        Natural Earth 1:50m country boundaries (public domain), 1.6 MB / 565 KB gzip
+  assets/geo/        Natural Earth 1:50m boundaries (public domain) + country_stats.json (World Bank 2025)
 backend/
   main.py            app assembly, /api/health, static files
   security.py        Host allowlist, cross-site guard, remote-client guard, body cap, rate limit, CSP
   config.py          all settings from environment / .env
-  models.py          scan_history (unchanged) + intel_observations (new)
-  routers/           url, text, deepfake, ransomware, threat_intel, history, evaluation
+  models.py          scan_history (unchanged) + intel_observations + feed_snapshots
+  routers/           url, text, deepfake, ransomware, memory, threat_intel, ml, system, history, evaluation
+  ml/
+    xgb_runtime.py      pure-Python XGBoost evaluator (predictions + per-feature contributions)
+    deepeye.py          MobileNetV2 interpreter in NumPy (DeepEye face classifier)
+    faces.py            YuNet face detector (OpenCV), Haar cascade fallback
+    textshield.py       optional PyTorch spam model (TextShield)
+    models/             model files (XGBoost JSON, DeepEye weights, YuNet ONNX)
+    model_cards/        dataset, reported metrics, caveats and origin of every model
+    samples/            example VolMemLyzer rows for MemGuard
   services/
     analysis_utils.py   shared result contract: findings, checks, ai metadata, grounding
     ollama_service.py   Ollama client: system/user separation, JSON-schema output, retry
     url_service.py + url_intel.py      URL engine + brand catalogue / homograph primitives
+    phishguard.py       PhishGuard features (UCI definitions) and capped ML finding
+    safe_fetch.py + rdap.py            opt-in deep scan: SSRF-safe page fetch, RDAP registration data
     text_service.py     email/message engine
     deepfake_service.py + media_forensics.py
     ransomware_service.py + file_triage/   text triage + static file analysis
+    memguard.py         memory-forensics models (CIC-MalMem-2022 features)
+    threat_feeds.py + geoip.py         DShield / Spamhaus / CISA KEV feeds, offline DB-IP lookup
     threat_intel/       providers (VirusTotal, AbuseIPDB, URLhaus, MalwareBazaar), correlation, cache
     history_service.py  single persistence path for all analyses
+  feeds/seed.json    feed snapshot bundled with the release (the map has data before the first refresh)
   evaluation/        benchmark pipeline: python -m backend.evaluation
   yara_rules/        CyberShield's own YARA rules
+data/                downloaded reference data (DB-IP database); created on the first feed refresh
 evaluation/          datasets/ (yours), results/ (reports), README.md
-tests/               pytest suite (no network, no real model)
+tests/               pytest suite (no network, no real model server)
 ```
 
 ### The result contract
@@ -124,7 +145,7 @@ Every analysis returns the same structure (`schema_version: "4.0"`):
 | Field | Meaning |
 |---|---|
 | `risk_level` | `high` / `medium` / `low` / `unknown` (**unknown = unclassified, never "safe"**) |
-| `findings[]` | `{id, title, severity, category, source, evidence, detail, verified, span?}` — `source` is `heuristic`, `ai`, `provenance`, `static`, `yara` or `threat_intel` |
+| `findings[]` | `{id, title, severity, category, source, evidence, detail, verified, span?}` — `source` is `heuristic`, `ai`, `ml`, `provenance`, `static`, `yara` or `threat_intel` |
 | `checks[]` | detection breakdown: `pass` / `flag` / `info` / `not_performed` / `error` |
 | `ai` | `{used, status, model, error, attempts}` — status `completed`, `unavailable`, `invalid_response`, `not_used`, `partial` |
 | `analysis_status` | `completed`, `degraded` (AI requested but unavailable) or `partial` (a static-triage module failed) |
@@ -139,11 +160,13 @@ without double-counting. In URL, email and ransomware-text analysis the model ca
 only through grounded findings (its own risk label and verdict are shown, never merged), and it
 can never lower the deterministic result. The deepfake module is the documented exception: a
 vision model's observations cannot be quoted, so its risk is used but capped at MEDIUM. A model
-failure never yields a "safe" result.
+failure never yields a "safe" result. **ML models** add one finding each with a fixed cap (see
+[AI models](#ai-models)); their score is shown with the features that drove it, and a model
+whose recall is known to be poor (DeepEye) can raise risk but never lower it.
 
 ## Modules
 
-### URL analysis — `POST /api/url/check` `{url, use_ai}`
+### URL analysis — `POST /api/url/check` `{url, use_ai, deep_scan}`
 ✅ WHATWG-style normalization (defanged input, backslashes, missing scheme, IDNA) ·
 registered domain via the offline Public Suffix List · IP literals and decimal/hex/octal/shorthand
 obfuscated IPs (`3232235777`, `0xC0A80101`, `127.1`) · user-info · punycode decoding, mixed-script
@@ -155,7 +178,15 @@ name: high; only in a subdomain: medium; brand-named tenants of shared platforms
 (`paypal.com.evil.top`) · brand domains in paths (whole host names) · abuse-weighted TLDs ·
 shared-hosting suffixes · shorteners · URLs embedded in redirect parameters · executable
 and double-extension downloads · port, length, encoding, hyphenation, cleartext credential pages.
-⏳ WHOIS/domain age, DNS, redirect-chain following, TLS inspection. The URL is never fetched.
+✅ **PhishGuard ML** (XGBoost, 347 trees, 30 UCI features) on every URL, with the ten features
+that moved the score. URL-only mode knows 11 features and is capped at LOW.
+✅ **Deep scan** (opt-in checkbox, `deep_scan: true`): one page download and one RDAP lookup.
+The page is fetched only from public addresses (every redirect re-checked; loopback, private,
+link-local and local names refused), without cookies or scripts, capped at 2 MB and 8 s. It
+adds page features (forms, links, scripts, iframes, pop-ups), domain age and expiry from the
+registry (`url.new_domain` < 30 days = medium, `url.young_domain` < 6 months = low), DNS and
+the redirect chain; PhishGuard then knows up to 26 features and is capped at MEDIUM.
+⏳ TLS certificate inspection. Without the deep scan the URL is never contacted.
 
 ### Email / message analysis — `POST /api/text/check` `{text, use_ai}`
 ✅ Severity-weighted rules (English + Russian): urgency, account threats, credential
@@ -165,6 +196,8 @@ greetings, organization mentions · sender checks from pasted headers (folded he
 are unfolded): display-name spoofing, look-alike sender domains, Reply-To mismatch, recorded
 SPF/DKIM/DMARC failures from `Authentication-Results` and `Received-SPF` ·
 every link analysed by the URL engine · character spans for in-context highlighting.
+✅ Optional **TextShield** spam model (multilingual MiniLM + classifier), capped at LOW because
+spam is not phishing; reported as "not performed" when PyTorch or its weights are missing.
 ⏳ .eml/MIME parsing, HTML link-text mismatch, other languages (AI review only).
 
 ### Deepfake / synthetic media — `POST /api/deepfake/check` (multipart `file`)
@@ -173,8 +206,12 @@ decompression-bomb limit) · provenance: C2PA manifest presence, IPTC
 `trainedAlgorithmicMedia`, Stable Diffusion / ComfyUI parameters, generator/editor
 software · JPEG Error Level Analysis with a visualisation (aid only, not scored) · up to 6
 sampled video frames · Gemma 3 observations, **labelled unverified and capped at MEDIUM**.
-Without the model and without provenance evidence the result is **UNCLASSIFIED**.
-⏳ Validated deepfake classifier, C2PA signature validation, temporal and A/V-sync analysis.
+✅ **DeepEye** (MobileNetV2, run in NumPy) scores the largest face found by the YuNet detector
+(images and sampled video frames). A score of 80 % or more raises the risk to MEDIUM; 50-80 % is a
+weak signal (LOW). A low score lowers nothing: DeepEye caught only 2 of 5 faces from a current
+StyleGAN generator in CyberShield's spot check, so it is a one-way signal.
+Without the vision model and without provenance or DeepEye evidence the result is **UNCLASSIFIED**.
+⏳ Face-swap and diffusion-image classifier, C2PA signature validation, temporal and A/V-sync analysis.
 
 ### Ransomware — `POST /api/ransomware/check` `{text}` · `POST /api/ransomware/file-check` (multipart)
 ✅ Text: ransom-note phrases, shadow-copy/backup destruction commands, payment-for-decryption,
@@ -185,6 +222,15 @@ packer hints, imphash, Authenticode *presence*, imports grouped by capability), 
 Office macro indicators, ASCII/UTF-16 strings, optional YARA with bundled rules.
 ⏳ Sandboxed behavioural analysis, file-system/process monitoring.
 
+### Memory forensics — `POST /api/memory/check` (multipart CSV)
+✅ **MemGuard**: two XGBoost models on the 55 VolMemLyzer features of the CIC-MalMem-2022 dataset
+(one row per memory dump, up to 1,000 rows): malware vs benign, and the Ransomware / Spyware /
+Trojan category. Each row gets a malware score, family scores and whether both models agree;
+the most suspicious row is explained feature by feature. HIGH needs a score of 0.9 or more with
+both models agreeing; otherwise MEDIUM. Four sample files can be run from the page
+(`GET /api/memory/samples`). CyberShield does not capture or parse memory itself: export the
+features with VolMemLyzer from a Volatility analysis.
+
 ### Threat intelligence — `/api/threat-intel/*`
 🧪 VirusTotal v3, AbuseIPDB v2, URLhaus and MalwareBazaar, queried concurrently with
 per-provider isolation, a 10-minute cache and cross-provider correlation. Defanged input is
@@ -192,15 +238,35 @@ accepted; private, reserved and local indicators are **never sent**. Lookups hap
 explicit request. Provider integrations are verified against mocked API responses; they
 have not been exercised against the live services in this build.
 `GET /status`, `POST /lookup`, `GET /geo` (country aggregation), `GET /observations`.
+✅ **Public feeds** (no keys): `GET /feeds`, `POST /feeds/refresh`. A refresh downloads the SANS
+ISC DShield top-500 attack sources, the Spamhaus ASN-DROP list and the CISA Known Exploited
+Vulnerabilities catalog, plus the monthly DB-IP country database (about 5 MB, cached in `data/`)
+used to place DShield IPs offline. Each source is stored with its retrieval time; a failed source
+keeps its last good data and shows the error. A snapshot from 2026-11-18 is bundled.
 
-### Dashboard, map and history
+### Command Center, map and history
 ✅ KPIs, risk distribution, module distribution and a 30-day trend come from
 `/api/history/stats` and `/api/history/timeline` — empty databases show empty states.
-✅ The **Global Security Map** is a tile-less Leaflet map over bundled Natural Earth
-boundaries: zoom, pan, hover highlight, click-to-zoom, and a country panel (geography plus
-your own observations). Country markers appear only for **provider-reported** country
-attribution of indicators you looked up. It is explicitly *not* global attack telemetry,
-and it works offline with no map API key.
+✅ The **Global Threat Map** is a tile-less Leaflet map over bundled Natural Earth boundaries
+(zoom, pan, hover, click-to-zoom, works offline) with switchable layers:
+* **Attack sources (DShield)**, real: glowing markers sized by attacks per country.
+* **Criminal networks (Spamhaus)**, real: countries shaded by listed networks (log scale).
+* **Your lookups**, real: provider-reported countries of indicators you looked up.
+* **Simulated attacks**, *synthetic*: animated arcs towards a region you choose. Origins are
+  weighted by the real DShield distribution and by internet users per country; attack types and
+  severities are random. The layer, its counters and its feed table are always labelled
+  **SIMULATED**, and the map carries a "synthetic events, not real attack telemetry" banner.
+  It exists to demonstrate the interface, not to report attacks.
+
+The country panel shows World Bank 2025 population, internet users (% of population, latest
+year per country), capital, region, income level, feed figures and your observations.
+✅ **Exploited vulnerabilities** (latest CISA KEV entries, ransomware use), **top attack
+sources** and **criminal networks by country** panels, each with its source and date.
+✅ **This computer (live)**: CPU, memory, disk, uptime and the largest processes, read by
+`psutil` every 3 s (`GET /api/system/live`). Resource monitoring, not malware detection.
+✅ **AI model accuracy** cards on the dashboard, and an **AI Models** page per model: reported
+accuracy / F1 / ROC-AUC, confusion matrix, per-class precision and recall, the features each
+XGBoost model relies on (computed from its trees), dataset, licence, caveats and spot checks.
 ✅ History: filters by module and risk, pagination, full stored report in a detail
 drawer, delete. `GET /api/history/{id}`.
 
@@ -211,6 +277,47 @@ FNR and MCC as point estimates), coverage, dataset hash and
 provenance, configuration and versions. **No benchmark has been run yet** because no
 labelled dataset was reachable from the build environment; every panel shows
 **NOT YET MEASURED** until you run one.
+
+## AI models
+
+| Model | Module | What it is | Reported accuracy* | Influence cap |
+|---|---|---|---|---|
+| PhishGuard | URL | XGBoost, 347 trees, 30 UCI phishing features | 96.9 % (F1 0.965, AUC 0.997, n = 2,211) | LOW (URL only), MEDIUM (deep scan) |
+| MemGuard | Memory | XGBoost binary (37 trees) + 4-class (952 trees) | 99.98 % binary (n = 11,612); 87 % multi-class (unverified) | HIGH only when both models agree |
+| DeepEye | Deepfake | MobileNetV2, 2.4 M parameters | 97 % (n = 20,000, StyleGAN 2019) | MEDIUM, raise-only |
+| TextShield | Email | MiniLM-L12 embeddings + 6-layer classifier | 97 % (F1 0.95, n = 3,543) | LOW (optional) |
+
+\* Figures reported by each model's training notebook on a test split of its own dataset
+(in-distribution); CyberShield has not re-measured them. Real-world performance is lower; the
+cards in `backend/ml/model_cards/` list the caveats (for example, PhishGuard's 2015 dataset makes
+HTTPS carry half of the model's split gain).
+
+All models came from the CYBER SHIELD hackathon project (SCO Hackathon 2026) and were ported,
+not retrained. The port runs them without their original frameworks: XGBoost models are
+evaluated by `backend/ml/xgb_runtime.py` (identical to xgboost 3.4.1 within 3e-6 on the test
+fixture, including per-feature contributions) and DeepEye by a NumPy MobileNetV2 interpreter
+(identical to TensorFlow 2.20 within 2e-6 on 19 test images).
+Corrections made while porting: six PhishGuard page features had inverted directions; features
+that cannot be computed any more (Alexa traffic, PageRank, Google index, backlinks) are sent as
+missing instead of constants; DeepEye's output is the probability of a **real** face (the
+original app read it as "fake", inverting every verdict); MemGuard reports family uncertainty.
+
+**TextShield setup** (optional, about 1 GB): install the CPU build of PyTorch and
+`requirements-ml.txt`, run `python scripts/setup_textshield.py` once while online to download
+the encoder, and place the trained weights `NLP.pth` in `backend/ml/models/` (they were not in
+the hackathon repository). Until then TextShield is listed as *not installed*.
+
+## Data sources
+
+| Data | Source | Licence |
+|---|---|---|
+| Country boundaries | Natural Earth 1:50m | Public domain |
+| Population 2025, internet users, capital, region, income | World Bank WDI (SP.POP.TOTL, IT.NET.USER.ZS), retrieved 2026-11-18 | CC BY 4.0 |
+| Attack sources | SANS Internet Storm Center / DShield | CC BY-NC-SA |
+| Criminal networks | Spamhaus ASN-DROP | Spamhaus DROP terms |
+| Exploited vulnerabilities | CISA KEV catalog | Public domain |
+| IP to country | DB-IP IP to Country Lite ("IP Geolocation by DB-IP") | CC BY 4.0 |
+| Face detector | OpenCV Zoo YuNet (2023mar) | MIT |
 
 ## Security model
 
@@ -228,12 +335,15 @@ CyberShield has **no user accounts** and is designed for a single user on their 
 * Prompts keep instructions in the system message and untrusted input inside neutralized
   delimiters.
 * Secrets come only from environment/.env and never appear in responses or logs.
+* Outbound traffic happens only on explicit actions: threat-intel lookups, "Update live feeds"
+  (downloads only; nothing about you or your scans is sent) and the URL deep scan (one page
+  from a public address, re-validated on every redirect, plus the registry's RDAP record).
 
 ## Testing
 
 ```bash
 pip install -r requirements-dev.txt -r requirements-optional.txt
-python -m pytest            # whole suite (328 tests); no network, no real model
+python -m pytest            # whole suite (407 tests); no network, no real model server
 python scripts/smoke_test.py --base http://127.0.0.1:8000   # against a running server
 ```
 
@@ -242,9 +352,14 @@ URL, provider keys cleared) so it never touches your data or calls a real model.
 
 ## Known limitations
 
-* No calibrated probabilities: confidence is qualitative.
+* No calibrated probabilities: confidence is qualitative, and ML scores are model scores.
 * Gemma 3 4B is a general-purpose model; it is not a validated phishing or deepfake detector.
-* No measured accuracy yet (see Evaluation).
+* No accuracy measured by CyberShield yet (see Evaluation); ML figures are the training
+  notebooks' in-distribution results.
+* DeepEye misses many faces from current generators and does not detect face swaps or
+  diffusion images; MemGuard's dataset is nearly perfectly separable, so its 99.98 % will not
+  carry over to other machines.
+* The attack animation on the map is a simulation (labelled as such), not live telemetry.
 * Threat-intelligence providers verified only against mocked responses.
 * Rule coverage for messages: English and Russian; UI translations are partial (navigation and headings).
 * Text and files that *describe* ransomware (training material, incident reports) contain the same phrases

@@ -1,0 +1,1790 @@
+{
+ "format": "cybershield-deepeye/1",
+ "source": "deepfake_model_v3_final.h5 (Keras 3.13.2)",
+ "input_size": 224,
+ "preprocess": "mobilenet_v2 (x / 127.5 - 1)",
+ "layers": [
+  {
+   "name": "input_layer",
+   "type": "InputLayer",
+   "inputs": [],
+   "shape": [
+    null,
+    224,
+    224,
+    3
+   ]
+  },
+  {
+   "name": "Conv1",
+   "type": "Conv2D",
+   "inputs": [
+    "input_layer"
+   ],
+   "strides": [
+    2,
+    2
+   ],
+   "padding": "same",
+   "use_bias": false,
+   "activation": "linear"
+  },
+  {
+   "name": "bn_Conv1",
+   "type": "BatchNormalization",
+   "inputs": [
+    "Conv1"
+   ],
+   "epsilon": 0.001,
+   "center": true,
+   "scale": true
+  },
+  {
+   "name": "Conv1_relu",
+   "type": "ReLU",
+   "inputs": [
+    "bn_Conv1"
+   ],
+   "max_value": 6.0,
+   "negative_slope": 0.0,
+   "threshold": 0.0
+  },
+  {
+   "name": "expanded_conv_depthwise",
+   "type": "DepthwiseConv2D",
+   "inputs": [
+    "Conv1_relu"
+   ],
+   "strides": [
+    1,
+    1
+   ],
+   "padding": "same",
+   "use_bias": false,
+   "activation": "linear"
+  },
+  {
+   "name": "expanded_conv_depthwise_BN",
+   "type": "BatchNormalization",
+   "inputs": [
+    "expanded_conv_depthwise"
+   ],
+   "epsilon": 0.001,
+   "center": true,
+   "scale": true
+  },
+  {
+   "name": "expanded_conv_depthwise_relu",
+   "type": "ReLU",
+   "inputs": [
+    "expanded_conv_depthwise_BN"
+   ],
+   "max_value": 6.0,
+   "negative_slope": 0.0,
+   "threshold": 0.0
+  },
+  {
+   "name": "expanded_conv_project",
+   "type": "Conv2D",
+   "inputs": [
+    "expanded_conv_depthwise_relu"
+   ],
+   "strides": [
+    1,
+    1
+   ],
+   "padding": "same",
+   "use_bias": false,
+   "activation": "linear"
+  },
+  {
+   "name": "expanded_conv_project_BN",
+   "type": "BatchNormalization",
+   "inputs": [
+    "expanded_conv_project"
+   ],
+   "epsilon": 0.001,
+   "center": true,
+   "scale": true
+  },
+  {
+   "name": "block_1_expand",
+   "type": "Conv2D",
+   "inputs": [
+    "expanded_conv_project_BN"
+   ],
+   "strides": [
+    1,
+    1
+   ],
+   "padding": "same",
+   "use_bias": false,
+   "activation": "linear"
+  },
+  {
+   "name": "block_1_expand_BN",
+   "type": "BatchNormalization",
+   "inputs": [
+    "block_1_expand"
+   ],
+   "epsilon": 0.001,
+   "center": true,
+   "scale": true
+  },
+  {
+   "name": "block_1_expand_relu",
+   "type": "ReLU",
+   "inputs": [
+    "block_1_expand_BN"
+   ],
+   "max_value": 6.0,
+   "negative_slope": 0.0,
+   "threshold": 0.0
+  },
+  {
+   "name": "block_1_pad",
+   "type": "ZeroPadding2D",
+   "inputs": [
+    "block_1_expand_relu"
+   ],
+   "padding": [
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     1
+    ]
+   ]
+  },
+  {
+   "name": "block_1_depthwise",
+   "type": "DepthwiseConv2D",
+   "inputs": [
+    "block_1_pad"
+   ],
+   "strides": [
+    2,
+    2
+   ],
+   "padding": "valid",
+   "use_bias": false,
+   "activation": "linear"
+  },
+  {
+   "name": "block_1_depthwise_BN",
+   "type": "BatchNormalization",
+   "inputs": [
+    "block_1_depthwise"
+   ],
+   "epsilon": 0.001,
+   "center": true,
+   "scale": true
+  },
+  {
+   "name": "block_1_depthwise_relu",
+   "type": "ReLU",
+   "inputs": [
+    "block_1_depthwise_BN"
+   ],
+   "max_value": 6.0,
+   "negative_slope": 0.0,
+   "threshold": 0.0
+  },
+  {
+   "name": "block_1_project",
+   "type": "Conv2D",
+   "inputs": [
+    "block_1_depthwise_relu"
+   ],
+   "strides": [
+    1,
+    1
+   ],
+   "padding": "same",
+   "use_bias": false,
+   "activation": "linear"
+  },
+  {
+   "name": "block_1_project_BN",
+   "type": "BatchNormalization",
+   "inputs": [
+    "block_1_project"
+   ],
+   "epsilon": 0.001,
+   "center": true,
+   "scale": true
+  },
+  {
+   "name": "block_2_expand",
+   "type": "Conv2D",
+   "inputs": [
+    "block_1_project_BN"
+   ],
+   "strides": [
+    1,
+    1
+   ],
+   "padding": "same",
+   "use_bias": false,
+   "activation": "linear"
+  },
+  {
+   "name": "block_2_expand_BN",
+   "type": "BatchNormalization",
+   "inputs": [
+    "block_2_expand"
+   ],
+   "epsilon": 0.001,
+   "center": true,
+   "scale": true
+  },
+  {
+   "name": "block_2_expand_relu",
+   "type": "ReLU",
+   "inputs": [
+    "block_2_expand_BN"
+   ],
+   "max_value": 6.0,
+   "negative_slope": 0.0,
+   "threshold": 0.0
+  },
+  {
+   "name": "block_2_depthwise",
+   "type": "DepthwiseConv2D",
+   "inputs": [
+    "block_2_expand_relu"
+   ],
+   "strides": [
+    1,
+    1
+   ],
+   "padding": "same",
+   "use_bias": false,
+   "activation": "linear"
+  },
+  {
+   "name": "block_2_depthwise_BN",
+   "type": "BatchNormalization",
+   "inputs": [
+    "block_2_depthwise"
+   ],
+   "epsilon": 0.001,
+   "center": true,
+   "scale": true
+  },
+  {
+   "name": "block_2_depthwise_relu",
+   "type": "ReLU",
+   "inputs": [
+    "block_2_depthwise_BN"
+   ],
+   "max_value": 6.0,
+   "negative_slope": 0.0,
+   "threshold": 0.0
+  },
+  {
+   "name": "block_2_project",
+   "type": "Conv2D",
+   "inputs": [
+    "block_2_depthwise_relu"
+   ],
+   "strides": [
+    1,
+    1
+   ],
+   "padding": "same",
+   "use_bias": false,
+   "activation": "linear"
+  },
+  {
+   "name": "block_2_project_BN",
+   "type": "BatchNormalization",
+   "inputs": [
+    "block_2_project"
+   ],
+   "epsilon": 0.001,
+   "center": true,
+   "scale": true
+  },
+  {
+   "name": "block_2_add",
+   "type": "Add",
+   "inputs": [
+    "block_1_project_BN",
+    "block_2_project_BN"
+   ]
+  },
+  {
+   "name": "block_3_expand",
+   "type": "Conv2D",
+   "inputs": [
+    "block_2_add"
+   ],
+   "strides": [
+    1,
+    1
+   ],
+   "padding": "same",
+   "use_bias": false,
+   "activation": "linear"
+  },
+  {
+   "name": "block_3_expand_BN",
+   "type": "BatchNormalization",
+   "inputs": [
+    "block_3_expand"
+   ],
+   "epsilon": 0.001,
+   "center": true,
+   "scale": true
+  },
+  {
+   "name": "block_3_expand_relu",
+   "type": "ReLU",
+   "inputs": [
+    "block_3_expand_BN"
+   ],
+   "max_value": 6.0,
+   "negative_slope": 0.0,
+   "threshold": 0.0
+  },
+  {
+   "name": "block_3_pad",
+   "type": "ZeroPadding2D",
+   "inputs": [
+    "block_3_expand_relu"
+   ],
+   "padding": [
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     1
+    ]
+   ]
+  },
+  {
+   "name": "block_3_depthwise",
+   "type": "DepthwiseConv2D",
+   "inputs": [
+    "block_3_pad"
+   ],
+   "strides": [
+    2,
+    2
+   ],
+   "padding": "valid",
+   "use_bias": false,
+   "activation": "linear"
+  },
+  {
+   "name": "block_3_depthwise_BN",
+   "type": "BatchNormalization",
+   "inputs": [
+    "block_3_depthwise"
+   ],
+   "epsilon": 0.001,
+   "center": true,
+   "scale": true
+  },
+  {
+   "name": "block_3_depthwise_relu",
+   "type": "ReLU",
+   "inputs": [
+    "block_3_depthwise_BN"
+   ],
+   "max_value": 6.0,
+   "negative_slope": 0.0,
+   "threshold": 0.0
+  },
+  {
+   "name": "block_3_project",
+   "type": "Conv2D",
+   "inputs": [
+    "block_3_depthwise_relu"
+   ],
+   "strides": [
+    1,
+    1
+   ],
+   "padding": "same",
+   "use_bias": false,
+   "activation": "linear"
+  },
+  {
+   "name": "block_3_project_BN",
+   "type": "BatchNormalization",
+   "inputs": [
+    "block_3_project"
+   ],
+   "epsilon": 0.001,
+   "center": true,
+   "scale": true
+  },
+  {
+   "name": "block_4_expand",
+   "type": "Conv2D",
+   "inputs": [
+    "block_3_project_BN"
+   ],
+   "strides": [
+    1,
+    1
+   ],
+   "padding": "same",
+   "use_bias": false,
+   "activation": "linear"
+  },
+  {
+   "name": "block_4_expand_BN",
+   "type": "BatchNormalization",
+   "inputs": [
+    "block_4_expand"
+   ],
+   "epsilon": 0.001,
+   "center": true,
+   "scale": true
+  },
+  {
+   "name": "block_4_expand_relu",
+   "type": "ReLU",
+   "inputs": [
+    "block_4_expand_BN"
+   ],
+   "max_value": 6.0,
+   "negative_slope": 0.0,
+   "threshold": 0.0
+  },
+  {
+   "name": "block_4_depthwise",
+   "type": "DepthwiseConv2D",
+   "inputs": [
+    "block_4_expand_relu"
+   ],
+   "strides": [
+    1,
+    1
+   ],
+   "padding": "same",
+   "use_bias": false,
+   "activation": "linear"
+  },
+  {
+   "name": "block_4_depthwise_BN",
+   "type": "BatchNormalization",
+   "inputs": [
+    "block_4_depthwise"
+   ],
+   "epsilon": 0.001,
+   "center": true,
+   "scale": true
+  },
+  {
+   "name": "block_4_depthwise_relu",
+   "type": "ReLU",
+   "inputs": [
+    "block_4_depthwise_BN"
+   ],
+   "max_value": 6.0,
+   "negative_slope": 0.0,
+   "threshold": 0.0
+  },
+  {
+   "name": "block_4_project",
+   "type": "Conv2D",
+   "inputs": [
+    "block_4_depthwise_relu"
+   ],
+   "strides": [
+    1,
+    1
+   ],
+   "padding": "same",
+   "use_bias": false,
+   "activation": "linear"
+  },
+  {
+   "name": "block_4_project_BN",
+   "type": "BatchNormalization",
+   "inputs": [
+    "block_4_project"
+   ],
+   "epsilon": 0.001,
+   "center": true,
+   "scale": true
+  },
+  {
+   "name": "block_4_add",
+   "type": "Add",
+   "inputs": [
+    "block_3_project_BN",
+    "block_4_project_BN"
+   ]
+  },
+  {
+   "name": "block_5_expand",
+   "type": "Conv2D",
+   "inputs": [
+    "block_4_add"
+   ],
+   "strides": [
+    1,
+    1
+   ],
+   "padding": "same",
+   "use_bias": false,
+   "activation": "linear"
+  },
+  {
+   "name": "block_5_expand_BN",
+   "type": "BatchNormalization",
+   "inputs": [
+    "block_5_expand"
+   ],
+   "epsilon": 0.001,
+   "center": true,
+   "scale": true
+  },
+  {
+   "name": "block_5_expand_relu",
+   "type": "ReLU",
+   "inputs": [
+    "block_5_expand_BN"
+   ],
+   "max_value": 6.0,
+   "negative_slope": 0.0,
+   "threshold": 0.0
+  },
+  {
+   "name": "block_5_depthwise",
+   "type": "DepthwiseConv2D",
+   "inputs": [
+    "block_5_expand_relu"
+   ],
+   "strides": [
+    1,
+    1
+   ],
+   "padding": "same",
+   "use_bias": false,
+   "activation": "linear"
+  },
+  {
+   "name": "block_5_depthwise_BN",
+   "type": "BatchNormalization",
+   "inputs": [
+    "block_5_depthwise"
+   ],
+   "epsilon": 0.001,
+   "center": true,
+   "scale": true
+  },
+  {
+   "name": "block_5_depthwise_relu",
+   "type": "ReLU",
+   "inputs": [
+    "block_5_depthwise_BN"
+   ],
+   "max_value": 6.0,
+   "negative_slope": 0.0,
+   "threshold": 0.0
+  },
+  {
+   "name": "block_5_project",
+   "type": "Conv2D",
+   "inputs": [
+    "block_5_depthwise_relu"
+   ],
+   "strides": [
+    1,
+    1
+   ],
+   "padding": "same",
+   "use_bias": false,
+   "activation": "linear"
+  },
+  {
+   "name": "block_5_project_BN",
+   "type": "BatchNormalization",
+   "inputs": [
+    "block_5_project"
+   ],
+   "epsilon": 0.001,
+   "center": true,
+   "scale": true
+  },
+  {
+   "name": "block_5_add",
+   "type": "Add",
+   "inputs": [
+    "block_4_add",
+    "block_5_project_BN"
+   ]
+  },
+  {
+   "name": "block_6_expand",
+   "type": "Conv2D",
+   "inputs": [
+    "block_5_add"
+   ],
+   "strides": [
+    1,
+    1
+   ],
+   "padding": "same",
+   "use_bias": false,
+   "activation": "linear"
+  },
+  {
+   "name": "block_6_expand_BN",
+   "type": "BatchNormalization",
+   "inputs": [
+    "block_6_expand"
+   ],
+   "epsilon": 0.001,
+   "center": true,
+   "scale": true
+  },
+  {
+   "name": "block_6_expand_relu",
+   "type": "ReLU",
+   "inputs": [
+    "block_6_expand_BN"
+   ],
+   "max_value": 6.0,
+   "negative_slope": 0.0,
+   "threshold": 0.0
+  },
+  {
+   "name": "block_6_pad",
+   "type": "ZeroPadding2D",
+   "inputs": [
+    "block_6_expand_relu"
+   ],
+   "padding": [
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     1
+    ]
+   ]
+  },
+  {
+   "name": "block_6_depthwise",
+   "type": "DepthwiseConv2D",
+   "inputs": [
+    "block_6_pad"
+   ],
+   "strides": [
+    2,
+    2
+   ],
+   "padding": "valid",
+   "use_bias": false,
+   "activation": "linear"
+  },
+  {
+   "name": "block_6_depthwise_BN",
+   "type": "BatchNormalization",
+   "inputs": [
+    "block_6_depthwise"
+   ],
+   "epsilon": 0.001,
+   "center": true,
+   "scale": true
+  },
+  {
+   "name": "block_6_depthwise_relu",
+   "type": "ReLU",
+   "inputs": [
+    "block_6_depthwise_BN"
+   ],
+   "max_value": 6.0,
+   "negative_slope": 0.0,
+   "threshold": 0.0
+  },
+  {
+   "name": "block_6_project",
+   "type": "Conv2D",
+   "inputs": [
+    "block_6_depthwise_relu"
+   ],
+   "strides": [
+    1,
+    1
+   ],
+   "padding": "same",
+   "use_bias": false,
+   "activation": "linear"
+  },
+  {
+   "name": "block_6_project_BN",
+   "type": "BatchNormalization",
+   "inputs": [
+    "block_6_project"
+   ],
+   "epsilon": 0.001,
+   "center": true,
+   "scale": true
+  },
+  {
+   "name": "block_7_expand",
+   "type": "Conv2D",
+   "inputs": [
+    "block_6_project_BN"
+   ],
+   "strides": [
+    1,
+    1
+   ],
+   "padding": "same",
+   "use_bias": false,
+   "activation": "linear"
+  },
+  {
+   "name": "block_7_expand_BN",
+   "type": "BatchNormalization",
+   "inputs": [
+    "block_7_expand"
+   ],
+   "epsilon": 0.001,
+   "center": true,
+   "scale": true
+  },
+  {
+   "name": "block_7_expand_relu",
+   "type": "ReLU",
+   "inputs": [
+    "block_7_expand_BN"
+   ],
+   "max_value": 6.0,
+   "negative_slope": 0.0,
+   "threshold": 0.0
+  },
+  {
+   "name": "block_7_depthwise",
+   "type": "DepthwiseConv2D",
+   "inputs": [
+    "block_7_expand_relu"
+   ],
+   "strides": [
+    1,
+    1
+   ],
+   "padding": "same",
+   "use_bias": false,
+   "activation": "linear"
+  },
+  {
+   "name": "block_7_depthwise_BN",
+   "type": "BatchNormalization",
+   "inputs": [
+    "block_7_depthwise"
+   ],
+   "epsilon": 0.001,
+   "center": true,
+   "scale": true
+  },
+  {
+   "name": "block_7_depthwise_relu",
+   "type": "ReLU",
+   "inputs": [
+    "block_7_depthwise_BN"
+   ],
+   "max_value": 6.0,
+   "negative_slope": 0.0,
+   "threshold": 0.0
+  },
+  {
+   "name": "block_7_project",
+   "type": "Conv2D",
+   "inputs": [
+    "block_7_depthwise_relu"
+   ],
+   "strides": [
+    1,
+    1
+   ],
+   "padding": "same",
+   "use_bias": false,
+   "activation": "linear"
+  },
+  {
+   "name": "block_7_project_BN",
+   "type": "BatchNormalization",
+   "inputs": [
+    "block_7_project"
+   ],
+   "epsilon": 0.001,
+   "center": true,
+   "scale": true
+  },
+  {
+   "name": "block_7_add",
+   "type": "Add",
+   "inputs": [
+    "block_6_project_BN",
+    "block_7_project_BN"
+   ]
+  },
+  {
+   "name": "block_8_expand",
+   "type": "Conv2D",
+   "inputs": [
+    "block_7_add"
+   ],
+   "strides": [
+    1,
+    1
+   ],
+   "padding": "same",
+   "use_bias": false,
+   "activation": "linear"
+  },
+  {
+   "name": "block_8_expand_BN",
+   "type": "BatchNormalization",
+   "inputs": [
+    "block_8_expand"
+   ],
+   "epsilon": 0.001,
+   "center": true,
+   "scale": true
+  },
+  {
+   "name": "block_8_expand_relu",
+   "type": "ReLU",
+   "inputs": [
+    "block_8_expand_BN"
+   ],
+   "max_value": 6.0,
+   "negative_slope": 0.0,
+   "threshold": 0.0
+  },
+  {
+   "name": "block_8_depthwise",
+   "type": "DepthwiseConv2D",
+   "inputs": [
+    "block_8_expand_relu"
+   ],
+   "strides": [
+    1,
+    1
+   ],
+   "padding": "same",
+   "use_bias": false,
+   "activation": "linear"
+  },
+  {
+   "name": "block_8_depthwise_BN",
+   "type": "BatchNormalization",
+   "inputs": [
+    "block_8_depthwise"
+   ],
+   "epsilon": 0.001,
+   "center": true,
+   "scale": true
+  },
+  {
+   "name": "block_8_depthwise_relu",
+   "type": "ReLU",
+   "inputs": [
+    "block_8_depthwise_BN"
+   ],
+   "max_value": 6.0,
+   "negative_slope": 0.0,
+   "threshold": 0.0
+  },
+  {
+   "name": "block_8_project",
+   "type": "Conv2D",
+   "inputs": [
+    "block_8_depthwise_relu"
+   ],
+   "strides": [
+    1,
+    1
+   ],
+   "padding": "same",
+   "use_bias": false,
+   "activation": "linear"
+  },
+  {
+   "name": "block_8_project_BN",
+   "type": "BatchNormalization",
+   "inputs": [
+    "block_8_project"
+   ],
+   "epsilon": 0.001,
+   "center": true,
+   "scale": true
+  },
+  {
+   "name": "block_8_add",
+   "type": "Add",
+   "inputs": [
+    "block_7_add",
+    "block_8_project_BN"
+   ]
+  },
+  {
+   "name": "block_9_expand",
+   "type": "Conv2D",
+   "inputs": [
+    "block_8_add"
+   ],
+   "strides": [
+    1,
+    1
+   ],
+   "padding": "same",
+   "use_bias": false,
+   "activation": "linear"
+  },
+  {
+   "name": "block_9_expand_BN",
+   "type": "BatchNormalization",
+   "inputs": [
+    "block_9_expand"
+   ],
+   "epsilon": 0.001,
+   "center": true,
+   "scale": true
+  },
+  {
+   "name": "block_9_expand_relu",
+   "type": "ReLU",
+   "inputs": [
+    "block_9_expand_BN"
+   ],
+   "max_value": 6.0,
+   "negative_slope": 0.0,
+   "threshold": 0.0
+  },
+  {
+   "name": "block_9_depthwise",
+   "type": "DepthwiseConv2D",
+   "inputs": [
+    "block_9_expand_relu"
+   ],
+   "strides": [
+    1,
+    1
+   ],
+   "padding": "same",
+   "use_bias": false,
+   "activation": "linear"
+  },
+  {
+   "name": "block_9_depthwise_BN",
+   "type": "BatchNormalization",
+   "inputs": [
+    "block_9_depthwise"
+   ],
+   "epsilon": 0.001,
+   "center": true,
+   "scale": true
+  },
+  {
+   "name": "block_9_depthwise_relu",
+   "type": "ReLU",
+   "inputs": [
+    "block_9_depthwise_BN"
+   ],
+   "max_value": 6.0,
+   "negative_slope": 0.0,
+   "threshold": 0.0
+  },
+  {
+   "name": "block_9_project",
+   "type": "Conv2D",
+   "inputs": [
+    "block_9_depthwise_relu"
+   ],
+   "strides": [
+    1,
+    1
+   ],
+   "padding": "same",
+   "use_bias": false,
+   "activation": "linear"
+  },
+  {
+   "name": "block_9_project_BN",
+   "type": "BatchNormalization",
+   "inputs": [
+    "block_9_project"
+   ],
+   "epsilon": 0.001,
+   "center": true,
+   "scale": true
+  },
+  {
+   "name": "block_9_add",
+   "type": "Add",
+   "inputs": [
+    "block_8_add",
+    "block_9_project_BN"
+   ]
+  },
+  {
+   "name": "block_10_expand",
+   "type": "Conv2D",
+   "inputs": [
+    "block_9_add"
+   ],
+   "strides": [
+    1,
+    1
+   ],
+   "padding": "same",
+   "use_bias": false,
+   "activation": "linear"
+  },
+  {
+   "name": "block_10_expand_BN",
+   "type": "BatchNormalization",
+   "inputs": [
+    "block_10_expand"
+   ],
+   "epsilon": 0.001,
+   "center": true,
+   "scale": true
+  },
+  {
+   "name": "block_10_expand_relu",
+   "type": "ReLU",
+   "inputs": [
+    "block_10_expand_BN"
+   ],
+   "max_value": 6.0,
+   "negative_slope": 0.0,
+   "threshold": 0.0
+  },
+  {
+   "name": "block_10_depthwise",
+   "type": "DepthwiseConv2D",
+   "inputs": [
+    "block_10_expand_relu"
+   ],
+   "strides": [
+    1,
+    1
+   ],
+   "padding": "same",
+   "use_bias": false,
+   "activation": "linear"
+  },
+  {
+   "name": "block_10_depthwise_BN",
+   "type": "BatchNormalization",
+   "inputs": [
+    "block_10_depthwise"
+   ],
+   "epsilon": 0.001,
+   "center": true,
+   "scale": true
+  },
+  {
+   "name": "block_10_depthwise_relu",
+   "type": "ReLU",
+   "inputs": [
+    "block_10_depthwise_BN"
+   ],
+   "max_value": 6.0,
+   "negative_slope": 0.0,
+   "threshold": 0.0
+  },
+  {
+   "name": "block_10_project",
+   "type": "Conv2D",
+   "inputs": [
+    "block_10_depthwise_relu"
+   ],
+   "strides": [
+    1,
+    1
+   ],
+   "padding": "same",
+   "use_bias": false,
+   "activation": "linear"
+  },
+  {
+   "name": "block_10_project_BN",
+   "type": "BatchNormalization",
+   "inputs": [
+    "block_10_project"
+   ],
+   "epsilon": 0.001,
+   "center": true,
+   "scale": true
+  },
+  {
+   "name": "block_11_expand",
+   "type": "Conv2D",
+   "inputs": [
+    "block_10_project_BN"
+   ],
+   "strides": [
+    1,
+    1
+   ],
+   "padding": "same",
+   "use_bias": false,
+   "activation": "linear"
+  },
+  {
+   "name": "block_11_expand_BN",
+   "type": "BatchNormalization",
+   "inputs": [
+    "block_11_expand"
+   ],
+   "epsilon": 0.001,
+   "center": true,
+   "scale": true
+  },
+  {
+   "name": "block_11_expand_relu",
+   "type": "ReLU",
+   "inputs": [
+    "block_11_expand_BN"
+   ],
+   "max_value": 6.0,
+   "negative_slope": 0.0,
+   "threshold": 0.0
+  },
+  {
+   "name": "block_11_depthwise",
+   "type": "DepthwiseConv2D",
+   "inputs": [
+    "block_11_expand_relu"
+   ],
+   "strides": [
+    1,
+    1
+   ],
+   "padding": "same",
+   "use_bias": false,
+   "activation": "linear"
+  },
+  {
+   "name": "block_11_depthwise_BN",
+   "type": "BatchNormalization",
+   "inputs": [
+    "block_11_depthwise"
+   ],
+   "epsilon": 0.001,
+   "center": true,
+   "scale": true
+  },
+  {
+   "name": "block_11_depthwise_relu",
+   "type": "ReLU",
+   "inputs": [
+    "block_11_depthwise_BN"
+   ],
+   "max_value": 6.0,
+   "negative_slope": 0.0,
+   "threshold": 0.0
+  },
+  {
+   "name": "block_11_project",
+   "type": "Conv2D",
+   "inputs": [
+    "block_11_depthwise_relu"
+   ],
+   "strides": [
+    1,
+    1
+   ],
+   "padding": "same",
+   "use_bias": false,
+   "activation": "linear"
+  },
+  {
+   "name": "block_11_project_BN",
+   "type": "BatchNormalization",
+   "inputs": [
+    "block_11_project"
+   ],
+   "epsilon": 0.001,
+   "center": true,
+   "scale": true
+  },
+  {
+   "name": "block_11_add",
+   "type": "Add",
+   "inputs": [
+    "block_10_project_BN",
+    "block_11_project_BN"
+   ]
+  },
+  {
+   "name": "block_12_expand",
+   "type": "Conv2D",
+   "inputs": [
+    "block_11_add"
+   ],
+   "strides": [
+    1,
+    1
+   ],
+   "padding": "same",
+   "use_bias": false,
+   "activation": "linear"
+  },
+  {
+   "name": "block_12_expand_BN",
+   "type": "BatchNormalization",
+   "inputs": [
+    "block_12_expand"
+   ],
+   "epsilon": 0.001,
+   "center": true,
+   "scale": true
+  },
+  {
+   "name": "block_12_expand_relu",
+   "type": "ReLU",
+   "inputs": [
+    "block_12_expand_BN"
+   ],
+   "max_value": 6.0,
+   "negative_slope": 0.0,
+   "threshold": 0.0
+  },
+  {
+   "name": "block_12_depthwise",
+   "type": "DepthwiseConv2D",
+   "inputs": [
+    "block_12_expand_relu"
+   ],
+   "strides": [
+    1,
+    1
+   ],
+   "padding": "same",
+   "use_bias": false,
+   "activation": "linear"
+  },
+  {
+   "name": "block_12_depthwise_BN",
+   "type": "BatchNormalization",
+   "inputs": [
+    "block_12_depthwise"
+   ],
+   "epsilon": 0.001,
+   "center": true,
+   "scale": true
+  },
+  {
+   "name": "block_12_depthwise_relu",
+   "type": "ReLU",
+   "inputs": [
+    "block_12_depthwise_BN"
+   ],
+   "max_value": 6.0,
+   "negative_slope": 0.0,
+   "threshold": 0.0
+  },
+  {
+   "name": "block_12_project",
+   "type": "Conv2D",
+   "inputs": [
+    "block_12_depthwise_relu"
+   ],
+   "strides": [
+    1,
+    1
+   ],
+   "padding": "same",
+   "use_bias": false,
+   "activation": "linear"
+  },
+  {
+   "name": "block_12_project_BN",
+   "type": "BatchNormalization",
+   "inputs": [
+    "block_12_project"
+   ],
+   "epsilon": 0.001,
+   "center": true,
+   "scale": true
+  },
+  {
+   "name": "block_12_add",
+   "type": "Add",
+   "inputs": [
+    "block_11_add",
+    "block_12_project_BN"
+   ]
+  },
+  {
+   "name": "block_13_expand",
+   "type": "Conv2D",
+   "inputs": [
+    "block_12_add"
+   ],
+   "strides": [
+    1,
+    1
+   ],
+   "padding": "same",
+   "use_bias": false,
+   "activation": "linear"
+  },
+  {
+   "name": "block_13_expand_BN",
+   "type": "BatchNormalization",
+   "inputs": [
+    "block_13_expand"
+   ],
+   "epsilon": 0.001,
+   "center": true,
+   "scale": true
+  },
+  {
+   "name": "block_13_expand_relu",
+   "type": "ReLU",
+   "inputs": [
+    "block_13_expand_BN"
+   ],
+   "max_value": 6.0,
+   "negative_slope": 0.0,
+   "threshold": 0.0
+  },
+  {
+   "name": "block_13_pad",
+   "type": "ZeroPadding2D",
+   "inputs": [
+    "block_13_expand_relu"
+   ],
+   "padding": [
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     1
+    ]
+   ]
+  },
+  {
+   "name": "block_13_depthwise",
+   "type": "DepthwiseConv2D",
+   "inputs": [
+    "block_13_pad"
+   ],
+   "strides": [
+    2,
+    2
+   ],
+   "padding": "valid",
+   "use_bias": false,
+   "activation": "linear"
+  },
+  {
+   "name": "block_13_depthwise_BN",
+   "type": "BatchNormalization",
+   "inputs": [
+    "block_13_depthwise"
+   ],
+   "epsilon": 0.001,
+   "center": true,
+   "scale": true
+  },
+  {
+   "name": "block_13_depthwise_relu",
+   "type": "ReLU",
+   "inputs": [
+    "block_13_depthwise_BN"
+   ],
+   "max_value": 6.0,
+   "negative_slope": 0.0,
+   "threshold": 0.0
+  },
+  {
+   "name": "block_13_project",
+   "type": "Conv2D",
+   "inputs": [
+    "block_13_depthwise_relu"
+   ],
+   "strides": [
+    1,
+    1
+   ],
+   "padding": "same",
+   "use_bias": false,
+   "activation": "linear"
+  },
+  {
+   "name": "block_13_project_BN",
+   "type": "BatchNormalization",
+   "inputs": [
+    "block_13_project"
+   ],
+   "epsilon": 0.001,
+   "center": true,
+   "scale": true
+  },
+  {
+   "name": "block_14_expand",
+   "type": "Conv2D",
+   "inputs": [
+    "block_13_project_BN"
+   ],
+   "strides": [
+    1,
+    1
+   ],
+   "padding": "same",
+   "use_bias": false,
+   "activation": "linear"
+  },
+  {
+   "name": "block_14_expand_BN",
+   "type": "BatchNormalization",
+   "inputs": [
+    "block_14_expand"
+   ],
+   "epsilon": 0.001,
+   "center": true,
+   "scale": true
+  },
+  {
+   "name": "block_14_expand_relu",
+   "type": "ReLU",
+   "inputs": [
+    "block_14_expand_BN"
+   ],
+   "max_value": 6.0,
+   "negative_slope": 0.0,
+   "threshold": 0.0
+  },
+  {
+   "name": "block_14_depthwise",
+   "type": "DepthwiseConv2D",
+   "inputs": [
+    "block_14_expand_relu"
+   ],
+   "strides": [
+    1,
+    1
+   ],
+   "padding": "same",
+   "use_bias": false,
+   "activation": "linear"
+  },
+  {
+   "name": "block_14_depthwise_BN",
+   "type": "BatchNormalization",
+   "inputs": [
+    "block_14_depthwise"
+   ],
+   "epsilon": 0.001,
+   "center": true,
+   "scale": true
+  },
+  {
+   "name": "block_14_depthwise_relu",
+   "type": "ReLU",
+   "inputs": [
+    "block_14_depthwise_BN"
+   ],
+   "max_value": 6.0,
+   "negative_slope": 0.0,
+   "threshold": 0.0
+  },
+  {
+   "name": "block_14_project",
+   "type": "Conv2D",
+   "inputs": [
+    "block_14_depthwise_relu"
+   ],
+   "strides": [
+    1,
+    1
+   ],
+   "padding": "same",
+   "use_bias": false,
+   "activation": "linear"
+  },
+  {
+   "name": "block_14_project_BN",
+   "type": "BatchNormalization",
+   "inputs": [
+    "block_14_project"
+   ],
+   "epsilon": 0.001,
+   "center": true,
+   "scale": true
+  },
+  {
+   "name": "block_14_add",
+   "type": "Add",
+   "inputs": [
+    "block_13_project_BN",
+    "block_14_project_BN"
+   ]
+  },
+  {
+   "name": "block_15_expand",
+   "type": "Conv2D",
+   "inputs": [
+    "block_14_add"
+   ],
+   "strides": [
+    1,
+    1
+   ],
+   "padding": "same",
+   "use_bias": false,
+   "activation": "linear"
+  },
+  {
+   "name": "block_15_expand_BN",
+   "type": "BatchNormalization",
+   "inputs": [
+    "block_15_expand"
+   ],
+   "epsilon": 0.001,
+   "center": true,
+   "scale": true
+  },
+  {
+   "name": "block_15_expand_relu",
+   "type": "ReLU",
+   "inputs": [
+    "block_15_expand_BN"
+   ],
+   "max_value": 6.0,
+   "negative_slope": 0.0,
+   "threshold": 0.0
+  },
+  {
+   "name": "block_15_depthwise",
+   "type": "DepthwiseConv2D",
+   "inputs": [
+    "block_15_expand_relu"
+   ],
+   "strides": [
+    1,
+    1
+   ],
+   "padding": "same",
+   "use_bias": false,
+   "activation": "linear"
+  },
+  {
+   "name": "block_15_depthwise_BN",
+   "type": "BatchNormalization",
+   "inputs": [
+    "block_15_depthwise"
+   ],
+   "epsilon": 0.001,
+   "center": true,
+   "scale": true
+  },
+  {
+   "name": "block_15_depthwise_relu",
+   "type": "ReLU",
+   "inputs": [
+    "block_15_depthwise_BN"
+   ],
+   "max_value": 6.0,
+   "negative_slope": 0.0,
+   "threshold": 0.0
+  },
+  {
+   "name": "block_15_project",
+   "type": "Conv2D",
+   "inputs": [
+    "block_15_depthwise_relu"
+   ],
+   "strides": [
+    1,
+    1
+   ],
+   "padding": "same",
+   "use_bias": false,
+   "activation": "linear"
+  },
+  {
+   "name": "block_15_project_BN",
+   "type": "BatchNormalization",
+   "inputs": [
+    "block_15_project"
+   ],
+   "epsilon": 0.001,
+   "center": true,
+   "scale": true
+  },
+  {
+   "name": "block_15_add",
+   "type": "Add",
+   "inputs": [
+    "block_14_add",
+    "block_15_project_BN"
+   ]
+  },
+  {
+   "name": "block_16_expand",
+   "type": "Conv2D",
+   "inputs": [
+    "block_15_add"
+   ],
+   "strides": [
+    1,
+    1
+   ],
+   "padding": "same",
+   "use_bias": false,
+   "activation": "linear"
+  },
+  {
+   "name": "block_16_expand_BN",
+   "type": "BatchNormalization",
+   "inputs": [
+    "block_16_expand"
+   ],
+   "epsilon": 0.001,
+   "center": true,
+   "scale": true
+  },
+  {
+   "name": "block_16_expand_relu",
+   "type": "ReLU",
+   "inputs": [
+    "block_16_expand_BN"
+   ],
+   "max_value": 6.0,
+   "negative_slope": 0.0,
+   "threshold": 0.0
+  },
+  {
+   "name": "block_16_depthwise",
+   "type": "DepthwiseConv2D",
+   "inputs": [
+    "block_16_expand_relu"
+   ],
+   "strides": [
+    1,
+    1
+   ],
+   "padding": "same",
+   "use_bias": false,
+   "activation": "linear"
+  },
+  {
+   "name": "block_16_depthwise_BN",
+   "type": "BatchNormalization",
+   "inputs": [
+    "block_16_depthwise"
+   ],
+   "epsilon": 0.001,
+   "center": true,
+   "scale": true
+  },
+  {
+   "name": "block_16_depthwise_relu",
+   "type": "ReLU",
+   "inputs": [
+    "block_16_depthwise_BN"
+   ],
+   "max_value": 6.0,
+   "negative_slope": 0.0,
+   "threshold": 0.0
+  },
+  {
+   "name": "block_16_project",
+   "type": "Conv2D",
+   "inputs": [
+    "block_16_depthwise_relu"
+   ],
+   "strides": [
+    1,
+    1
+   ],
+   "padding": "same",
+   "use_bias": false,
+   "activation": "linear"
+  },
+  {
+   "name": "block_16_project_BN",
+   "type": "BatchNormalization",
+   "inputs": [
+    "block_16_project"
+   ],
+   "epsilon": 0.001,
+   "center": true,
+   "scale": true
+  },
+  {
+   "name": "Conv_1",
+   "type": "Conv2D",
+   "inputs": [
+    "block_16_project_BN"
+   ],
+   "strides": [
+    1,
+    1
+   ],
+   "padding": "valid",
+   "use_bias": false,
+   "activation": "linear"
+  },
+  {
+   "name": "Conv_1_bn",
+   "type": "BatchNormalization",
+   "inputs": [
+    "Conv_1"
+   ],
+   "epsilon": 0.001,
+   "center": true,
+   "scale": true
+  },
+  {
+   "name": "out_relu",
+   "type": "ReLU",
+   "inputs": [
+    "Conv_1_bn"
+   ],
+   "max_value": 6.0,
+   "negative_slope": 0.0,
+   "threshold": 0.0
+  },
+  {
+   "name": "global_average_pooling2d",
+   "type": "GlobalAveragePooling2D",
+   "inputs": [
+    "out_relu"
+   ]
+  },
+  {
+   "name": "dense",
+   "type": "Dense",
+   "inputs": [
+    "global_average_pooling2d"
+   ],
+   "activation": "relu",
+   "use_bias": true
+  },
+  {
+   "name": "dense_1",
+   "type": "Dense",
+   "inputs": [
+    "dense"
+   ],
+   "activation": "sigmoid",
+   "use_bias": true
+  }
+ ]
+}

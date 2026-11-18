@@ -1,0 +1,10 @@
+# Optional: TextShield, the multilingual spam-message model (about 1 GB with the CPU build of PyTorch).
+# Without these packages, and without the trained weights backend/ml/models/NLP.pth, CyberShield runs
+# normally and reports the TextShield check as "not performed". After installing, download the encoder
+# once while online:  python scripts/setup_textshield.py
+#
+# CPU-only PyTorch (smaller than the default CUDA build):
+#   pip install torch --index-url https://download.pytorch.org/whl/cpu
+#   pip install -r requirements-ml.txt
+torch>=2.2
+sentence-transformers>=3.0

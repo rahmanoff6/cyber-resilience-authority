@@ -11,8 +11,8 @@ from fastapi.staticfiles import StaticFiles
 from backend import native
 from backend.config import settings
 from backend.database import create_tables
-from backend.routers import (deepfake_router, evaluation_router, history_router, ransomware_router, text_router,
-                             threat_intel_router, url_router)
+from backend.routers import (deepfake_router, evaluation_router, history_router, memory_router, ml_router,
+                             ransomware_router, system_router, text_router, threat_intel_router, url_router)
 from backend.security import SecurityMiddleware
 from backend.services.ollama_service import check_ollama_status
 from backend.version import APP_VERSION
@@ -54,6 +54,9 @@ app.include_router(ransomware_router.router, prefix="/api/ransomware", tags=["Ra
 app.include_router(history_router.router, prefix="/api/history", tags=["History"])
 app.include_router(threat_intel_router.router, prefix="/api/threat-intel", tags=["Threat Intelligence"])
 app.include_router(evaluation_router.router, prefix="/api/evaluation", tags=["Evaluation"])
+app.include_router(memory_router.router, prefix="/api/memory", tags=["Memory forensics"])
+app.include_router(ml_router.router, prefix="/api/ml", tags=["ML models"])
+app.include_router(system_router.router, prefix="/api/system", tags=["System monitor"])
 
 
 @app.get("/api/health", tags=["System"])

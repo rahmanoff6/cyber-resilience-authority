@@ -51,7 +51,7 @@ def test_stats_and_timeline_reflect_recorded_scans_only(client):
     after = client.get("/api/history/stats").json()
     assert after["total_scans"] == before["total_scans"] + 1
     assert after["by_type"]["text"] == before["by_type"]["text"] + 1
-    assert set(after["by_type"]) == {"url", "text", "deepfake", "ransomware", "ransomware_file", "ioc"}
+    assert set(after["by_type"]) == {"url", "text", "deepfake", "ransomware", "ransomware_file", "memory", "ioc"}
     timeline = client.get("/api/history/timeline?days=7").json()
     assert len(timeline["series"]) == 7 and timeline["series"][-1]["total"] >= 1
 

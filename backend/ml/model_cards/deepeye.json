@@ -1,0 +1,73 @@
+{
+  "id": "deepeye",
+  "name": "DeepEye",
+  "task": "Synthetic (GAN-generated) face detection",
+  "module": "deepfake",
+  "architecture": "MobileNetV2 (ImageNet initialisation, frozen) + GlobalAveragePooling + Dense(128) + Dense(1, sigmoid); 2.42 M parameters; run with NumPy in CyberShield",
+  "model_file": "backend/ml/models/deepeye_mobilenetv2.npz + deepeye_graph.json (converted from deepfake_model_v3_final.h5)",
+  "origin": "CYBER SHIELD hackathon project (SCO Hackathon 2026); trained in Google Colab",
+  "training_notebook": "https://colab.research.google.com/drive/1u-4okhNrSOcUN_f8kb_n23XgcU9KOS7V?usp=sharing",
+  "dataset": {
+    "name": "Kaggle '140k Real and Fake Faces' (70k FFHQ photographs, 70k StyleGAN-generated faces)",
+    "size": 140000,
+    "class_balance": {
+      "fake": 70000,
+      "real": 70000
+    },
+    "collected": "FFHQ (2018) and StyleGAN (2019) images, 256x256",
+    "license": "FFHQ images: CC BY-NC-SA 4.0 (non-commercial)"
+  },
+  "source": "Reported by the original training notebook on its test split (20,000 faces). The hackathon site displayed 94% accuracy and F1 0.93, which does not match the notebook output; the notebook figures are shown. Not reproduced by CyberShield.",
+  "reported_metrics": {
+    "split": "test",
+    "support": 20000,
+    "accuracy": 0.97,
+    "f1": 0.97,
+    "per_class": {
+      "fake": {
+        "precision": 0.95,
+        "recall": 0.98,
+        "f1": 0.97,
+        "support": 10000
+      },
+      "real": {
+        "precision": 0.98,
+        "recall": 0.95,
+        "f1": 0.97,
+        "support": 10000
+      }
+    }
+  },
+  "spot_checks": [
+    {
+      "date": "2026-11-18",
+      "by": "CyberShield port verification",
+      "description": "Largest face of each image scored after conversion to NumPy. Real: 4 portrait photographs and 2 event photographs from the hackathon project. Synthetic: 5 faces from thispersondoesnotexist.com (current StyleGAN generator, 1024x1024).",
+      "results": [
+        {
+          "group": "real photographs",
+          "correct": 6,
+          "total": 6
+        },
+        {
+          "group": "current StyleGAN faces",
+          "correct": 2,
+          "total": 5
+        }
+      ],
+      "conclusion": "The output is the probability of REAL (the hackathon app read it as FAKE, inverting every verdict). The model recognises real photographs but misses most faces from newer generators: it should be treated as a weak signal. Eleven images are a sanity check, not a benchmark."
+    }
+  ],
+  "caveats": [
+    "Detects fully GAN-generated, aligned faces similar to 2019 StyleGAN output. It was not trained on face swaps, local edits, diffusion-model images or video deepfakes.",
+    "CyberShield scores only the largest detected face (YuNet face detector) and caps the classifier's influence at MEDIUM.",
+    "A low score never lowers the risk: without other evidence the media stays UNCLASSIFIED, because the model misses many current generators.",
+    "The 97% figure is in-distribution (same dataset as training)."
+  ],
+  "runtime_verification": {
+    "date": "2026-11-18",
+    "description": "CyberShield's NumPy MobileNetV2 compared with the original deepfake_model_v3_final.h5 and .keras files run in TensorFlow 2.20 / Keras 3.15 on 19 identical inputs (photographs, GAN faces, screenshots, synthetic images).",
+    "max_abs_difference": 1.55e-06,
+    "same_decision": "19 of 19"
+  }
+}

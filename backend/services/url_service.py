@@ -1,19 +1,22 @@
 """URL phishing / malicious-URL analysis.
 
-Pipeline: normalize (WHATWG-like) → deterministic structural checks → optional AI review
-(grounded against the URL text) → weighted risk. No network request is made to the URL
-or to any reputation service from this module; live reputation is an explicit, separate
-action in the Threat Intelligence module.
+Pipeline: normalize (WHATWG-like) → deterministic structural checks → PhishGuard ML score →
+optional deep scan (page + RDAP, only when the user enables it) → optional AI review (grounded
+against the URL text) → weighted risk. Without the deep scan no network request is made to
+the URL or to any other service; live reputation is a separate Threat Intelligence action.
 """
 from __future__ import annotations
 
+import asyncio
 import ipaddress
+import logging
 import re
 from dataclasses import dataclass, field
 from pathlib import PurePosixPath
 from urllib.parse import parse_qsl, unquote, urlsplit
 
 from backend.config import settings
+from backend.services import phishguard, rdap, safe_fetch
 from backend.services import url_intel as intel
 from backend.services.analysis_utils import (
     ai_meta, check, finalize_result, finding, max_risk, merge_ai_indicators, risk_from_findings,
@@ -36,11 +39,25 @@ DECISIVE_FINDINGS = {"url.homograph_brand", "url.embedded_official_domain", "url
 PHISHING_KEYWORDS = {"login", "signin", "verify", "verification", "secure", "account", "update", "billing",
                      "wallet", "support", "recovery", "unlock", "confirm", "auth", "security", "password"}
 
+logger = logging.getLogger("cybershield.url")
+
 LIMITATIONS = [
     "Structural analysis only: the URL was not fetched, resolved or rendered.",
     "No domain age (WHOIS), DNS, TLS certificate or redirect-chain inspection was performed.",
     "Brand impersonation coverage is limited to the built-in brand catalogue.",
     "Live reputation is available separately through an explicit Threat Intelligence lookup.",
+]
+DEEP_SCAN_LIMITATIONS = [
+    "Deep scan: the page was downloaded once as text (no JavaScript, no sub-resources) and the registered domain "
+    "was looked up over RDAP. Pages can show different content to different visitors.",
+    "No TLS certificate inspection was performed.",
+    "Brand impersonation coverage is limited to the built-in brand catalogue.",
+    "Live reputation is available separately through an explicit Threat Intelligence lookup.",
+]
+ML_LIMITATIONS = [
+    "PhishGuard was trained on the UCI Phishing Websites dataset (collected around 2015). It relies heavily on "
+    "HTTPS (half of its split gain); most phishing sites now use HTTPS, so expect missed detections. Its accuracy "
+    "on today's URLs has not been measured by CyberShield.",
 ]
 
 
@@ -472,9 +489,12 @@ def get_heuristic_indicators(url: str) -> list[str]:
 def _explain(result: dict) -> str:
     findings = [f for f in result["findings"] if f.get("verified", True)]
     domain = result["url"]["registered_domain"]
+    findings = [f for f in findings if f["severity"] != "info"]
     if not findings:
-        return (f"No structural phishing indicators were found for '{domain}'. The URL was not fetched and no "
-                "reputation lookup was performed, so this does not establish that it is safe.")
+        fetched = ("The page and its registration record were checked (deep scan)" if result.get("deep_scan")
+                   else "The URL was not fetched")
+        return (f"No phishing indicators were found for '{domain}'. {fetched} and no reputation lookup was "
+                "performed, so this does not establish that it is safe.")
     order = {"high": 0, "medium": 1, "low": 2, "info": 3}
     top = sorted(findings, key=lambda f: order[f["severity"]])[:3]
     parts = "; ".join(f"{f['title']} ({f['severity']})" for f in top)
@@ -482,14 +502,109 @@ def _explain(result: dict) -> str:
             f"Heuristic score {result['heuristic_score']} (high ≥ {HIGH_RISK_SCORE}, medium ≥ {MEDIUM_RISK_SCORE}).")
 
 
-async def analyze_url(url: str, *, use_ai: bool = True) -> dict:
+def _host_is_ip(host: str) -> bool:
+    return _is_ip(host) or _obfuscated_ipv4(host) is not None
+
+
+async def deep_scan(normalized: str, registrable: str, is_ip: bool) -> dict:
+    """Opt-in network enrichment: one page fetch and one RDAP lookup, run concurrently."""
+    rdap_job = (rdap.lookup_domain(registrable) if registrable and not is_ip
+                else asyncio.sleep(0, result={"status": "not_applicable", "error": "IP-address hosts have no domain "
+                                                                                    "registration record."}))
+    fetched, registration = await asyncio.gather(safe_fetch.fetch_page(normalized), rdap_job)
+    html_ok = fetched.ok and ("html" in (fetched.content_type or "html").lower())
+    return {"fetch": {**fetched.summary(), "html_available": html_ok}, "html": fetched.text if html_ok else "",
+            "rdap": registration}
+
+
+def _registration_findings(registration: dict) -> list[dict]:
+    status = registration.get("status")
+    if status == "not_found":
+        return [finding("url.no_registration", "No registration record for the domain", "medium",
+                        category="infrastructure", evidence=registration.get("domain"),
+                        detail="The registry's RDAP service has no record of this domain.")]
+    age = registration.get("age_days")
+    if status != "completed" or age is None:
+        return []
+    registered = (registration.get("registered") or "")[:10]
+    if age < 30:
+        return [finding("url.new_domain", f"Newly registered domain ({age} days old)", "medium",
+                        category="infrastructure", evidence=f"registered {registered}",
+                        detail="Most phishing domains are used within days of registration (RDAP registry data).")]
+    if age < 182:
+        return [finding("url.young_domain", f"Young domain ({age} days old)", "low", category="infrastructure",
+                        evidence=f"registered {registered}", detail="Registered less than six months ago (RDAP).")]
+    return []
+
+
+def _deep_scan_checks(deep: dict) -> dict[str, dict]:
+    fetched, registration = deep["fetch"], deep["rdap"]
+    addresses = fetched.get("resolved_addresses") or []
+    rows = {
+        "dns": check("dns", "DNS resolution", "info" if addresses else "error",
+                     f"Resolved to {', '.join(addresses[:3])}" if addresses else (fetched.get("error") or "Not resolved")),
+        "redirect_chain": check("redirect_chain", "Redirect-chain inspection",
+                                "flag" if len(fetched.get("redirects") or []) >= 2 else
+                                "info" if fetched.get("status_code") else "error",
+                                (f"{len(fetched.get('redirects') or [])} redirect(s); final URL {fetched.get('final_url')}"
+                                 f" (HTTP {fetched.get('status_code')})") if fetched.get("status_code")
+                                else (fetched.get("error") or "Page not fetched")),
+    }
+    age = registration.get("age_days")
+    if registration.get("status") == "completed":
+        rows["whois"] = check("whois", "Domain age (RDAP)", "flag" if age is not None and age < 182 else "info",
+                              f"Registered {(registration.get('registered') or 'unknown date')[:10]}"
+                              + (f" ({age} days ago)" if age is not None else "")
+                              + (f", registrar {registration['registrar']}" if registration.get("registrar") else ""))
+    else:
+        rows["whois"] = check("whois", "Domain age (RDAP)",
+                              "flag" if registration.get("status") == "not_found" else "not_performed",
+                              registration.get("error") or registration.get("status", "not available"))
+    return rows
+
+
+async def _enrich(result: dict, *, deep: bool) -> dict | None:
+    """Add the PhishGuard ML score (always) and the deep-scan evidence (when requested), then rescore."""
+    u = result["url"]
+    is_ip = _host_is_ip(u["hostname"])
+    scan = None
+    if deep:
+        scan = await deep_scan(u["normalized"], u["registered_domain"], is_ip)
+        result["deep_scan"] = {"fetch": scan["fetch"], "rdap": scan["rdap"]}
+        result["findings"].extend(_registration_findings(scan["rdap"]))
+        replacements = _deep_scan_checks(scan)
+        result["checks"] = [replacements.get(row["id"], row) for row in result["checks"]]
+    try:
+        section = phishguard.analyze(u["normalized"], u["hostname"], u["registered_domain"], u["port"], is_ip, scan)
+    except Exception as exc:  # noqa: BLE001 - the ML model must never break URL analysis
+        logger.warning("PhishGuard failed: %s", type(exc).__name__)
+        result["checks"].append(check("ml_phishguard", "ML model (PhishGuard)", "error",
+                                      f"Model failed: {type(exc).__name__}"))
+    else:
+        result["findings"].append(section.pop("finding"))
+        result["checks"].append(phishguard.check_row({**section, "finding": result["findings"][-1]}))
+        result["ml"] = section
+    risk = risk_from_findings(result["findings"], high_score=HIGH_RISK_SCORE, medium_score=MEDIUM_RISK_SCORE)
+    if any(f["id"] in DECISIVE_FINDINGS for f in result["findings"]):
+        risk = "high"
+    result["risk_level"] = max_risk(result["risk_level"], risk)
+    result["heuristic_score"] = score_findings(result["findings"])
+    result["is_phishing"] = result["risk_level"] == "high" or any(f["severity"] == "high" for f in result["findings"])
+    result["heuristic_indicators"] = [f["title"] for f in result["findings"] if f["severity"] != "info"]
+    return scan
+
+
+async def analyze_url(url: str, *, use_ai: bool = True, deep_scan_enabled: bool = False) -> dict:
     result = run_heuristics(url)
+    scan = await _enrich(result, deep=deep_scan_enabled)
+    limitations = (DEEP_SCAN_LIMITATIONS if scan else LIMITATIONS) + ML_LIMITATIONS
+    suffix = "+phishguard" + ("+deep-scan" if scan else "")
     heuristic_risk = result["risk_level"]
     if not use_ai:
         result["explanation"] = _explain(result)
-        return finalize_result(result, method="url-heuristics", status="completed", confidence="medium",
-                               confidence_basis="deterministic URL structure checks",
-                               ai=ai_meta(used=False, status="not_used"), limitations=LIMITATIONS)
+        return finalize_result(result, method="url-heuristics" + suffix, status="completed", confidence="medium",
+                               confidence_basis="deterministic URL structure checks with a capped ML score",
+                               ai=ai_meta(used=False, status="not_used"), limitations=limitations)
     normalized = result["url"]["normalized"]
     observations = [f"{f['title']} [{f['severity']}]" for f in result["findings"]] or ["No deterministic indicators"]
     prompt = (f"<url>{neutralize(normalized)}</url>\nRegistered domain: {result['url']['registered_domain']}\n"
@@ -500,10 +615,10 @@ async def analyze_url(url: str, *, use_ai: bool = True) -> dict:
     except (OllamaError, ValueError) as exc:
         result["explanation"] = _explain(result)
         result["fallback_reason"] = type(exc).__name__
-        return finalize_result(result, method="url-heuristics", status="degraded", confidence="low",
+        return finalize_result(result, method="url-heuristics" + suffix, status="degraded", confidence="low",
                                confidence_basis="deterministic URL structure checks (AI unavailable)",
                                ai=ai_meta(used=False, status=ai_status_from_exception(exc), model=settings.ollama_model,
-                                          error=type(exc).__name__), limitations=LIMITATIONS)
+                                          error=type(exc).__name__), limitations=limitations)
 
     ai_findings, grounded = merge_ai_indicators(result["findings"], ai["indicators"], normalized, id_prefix="url")
     result["findings"].extend(ai_findings)
@@ -517,7 +632,8 @@ async def analyze_url(url: str, *, use_ai: bool = True) -> dict:
     result["ai_assessment"] = {"is_phishing": ai["is_phishing"], "risk_level": ai["risk_level"],
                                "explanation": ai["explanation"], "grounded_indicators": grounded}
     result["explanation"] = _explain(result) + f" Model review: {ai['explanation']}"
-    return finalize_result(result, method="url-heuristics+ollama", model=settings.ollama_model, status="completed",
-                           confidence="medium", confidence_basis="deterministic checks with grounded model review",
+    return finalize_result(result, method="url-heuristics" + suffix + "+ollama", model=settings.ollama_model,
+                           status="completed", confidence="medium",
+                           confidence_basis="deterministic checks with grounded model review",
                            ai=ai_meta(used=True, status="completed", model=settings.ollama_model,
-                                      attempts=raw.get("_attempts", 1)), limitations=LIMITATIONS)
+                                      attempts=raw.get("_attempts", 1)), limitations=limitations)

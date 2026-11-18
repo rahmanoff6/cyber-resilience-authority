@@ -42,8 +42,9 @@ REQUIRED = [
 OPTIONAL = [
     ("numpy", "numpy", "deepfake image and video analysis"),
     ("PIL.Image", "pillow", "deepfake image analysis"),
-    ("cv2", "opencv-python-headless", "deepfake video analysis"),
+    ("cv2", "opencv-python-headless", "deepfake video analysis and face detection for DeepEye"),
     ("yara", "yara-python", "YARA scanning in static file triage"),
+    ("psutil", "psutil", "live host monitor on the Command Center"),
 ]
 
 # The probe reports the *root* cause on a single line. NumPy, for example, wraps a failed

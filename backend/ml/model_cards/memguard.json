@@ -1,0 +1,36 @@
+{
+  "id": "memguard",
+  "name": "MemGuard",
+  "task": "Malware detection and family classification from memory-dump features",
+  "module": "memory",
+  "architecture": "Two XGBoost models: binary (37 trees, malware vs benign) and multi-class (952 trees, Benign / Ransomware / Spyware / Trojan), 55 VolMemLyzer features",
+  "model_file": "backend/ml/models/memguard_binary.json, backend/ml/models/memguard_multiclass.json",
+  "origin": "CYBER SHIELD hackathon project (SCO Hackathon 2026); trained in Google Colab",
+  "training_notebook": "https://colab.research.google.com/drive/1UmXht28d3XZtF2h8hFudrmoXhrS7XXRk?usp=sharing",
+  "dataset": {
+    "name": "CIC-MalMem-2022 (Canadian Institute for Cybersecurity, University of New Brunswick)",
+    "size": 58596,
+    "class_balance": {"benign": 29298, "malware": 29298},
+    "collected": "2022, memory dumps of Windows 10 virtual machines analysed with VolMemLyzer (Volatility)",
+    "license": "Free for research with citation (UNB CIC)"
+  },
+  "source": "Binary metrics reported by the original training notebook on its test split (11,612 dumps). The multi-class accuracy (87%) is the figure stated on the hackathon site; no notebook output for it was included. Not reproduced by CyberShield.",
+  "reported_metrics": {
+    "split": "test",
+    "support": 11612,
+    "accuracy": 0.9998,
+    "f1": 0.9998,
+    "roc_auc": 1.0,
+    "per_class": {
+      "benign": {"precision": 1.0, "recall": 1.0, "f1": 1.0, "support": 5846},
+      "malware": {"precision": 1.0, "recall": 1.0, "f1": 1.0, "support": 5766}
+    },
+    "multiclass_accuracy": 0.87,
+    "multiclass_accuracy_source": "hackathon site (unverified; no notebook output)"
+  },
+  "caveats": [
+    "CIC-MalMem-2022 is known to be almost perfectly separable: benign and malware dumps were captured under different conditions, so near-100% scores do not carry over to other machines.",
+    "Input must be the 55 VolMemLyzer feature columns extracted from a real memory dump; CyberShield does not capture or parse memory itself.",
+    "Family labels (Ransomware / Spyware / Trojan) describe the dataset's categories, not a specific malware family."
+  ]
+}

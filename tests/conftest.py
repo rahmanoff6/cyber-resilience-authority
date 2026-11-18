@@ -10,6 +10,7 @@ from pathlib import Path
 _TMP = Path(tempfile.mkdtemp(prefix="cybershield-tests-"))
 os.environ["CYBERSHIELD_DATABASE_URL"] = f"sqlite:///{(_TMP / 'test.db').as_posix()}"
 os.environ["CYBERSHIELD_EVALUATION_DIR"] = str(_TMP / "evaluation")
+os.environ["CYBERSHIELD_DATA_DIR"] = str(_TMP / "data")  # downloaded reference data (GeoIP) stays out of the tree
 # Port 9 (discard) refuses connections immediately: AI paths deterministically degrade.
 os.environ["CYBERSHIELD_OLLAMA_URL"] = "http://127.0.0.1:9"
 os.environ["CYBERSHIELD_RATE_LIMIT_PER_MINUTE"] = "0"

@@ -24,6 +24,8 @@ COMPONENTS: dict[str, dict[str, Any]] = {
                     "feature": "Deepfake video analysis"},
     "yara": {"label": "YARA rule engine (yara-python)", "modules": ("yara",),
              "feature": "YARA scanning in static file triage"},
+    "system_monitor": {"label": "Live system monitor (psutil)", "modules": ("psutil",),
+                       "feature": "Live CPU, memory and process monitor"},
 }
 
 

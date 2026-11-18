@@ -14,3 +14,5 @@ publicsuffixlist>=1.0     # offline Public Suffix List for registered-domain ext
 Pillow>=10.3
 numpy>=1.26
 opencv-python-headless>=4.9
+# Live host monitor on the Command Center (lazily loaded; if blocked, only the monitor is disabled).
+psutil>=5.9

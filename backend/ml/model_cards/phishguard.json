@@ -1,0 +1,35 @@
+{
+  "id": "phishguard",
+  "name": "PhishGuard",
+  "task": "Phishing URL classification",
+  "module": "url",
+  "architecture": "XGBoost gradient-boosted trees (347 trees, binary:logistic), 30 features",
+  "model_file": "backend/ml/models/phishguard_xgb30.json",
+  "origin": "CYBER SHIELD hackathon project (SCO Hackathon 2026); trained in Google Colab",
+  "training_notebook": "https://colab.research.google.com/drive/1UmXht28d3XZtF2h8hFudrmoXhrS7XXRk?usp=sharing",
+  "dataset": {
+    "name": "UCI Phishing Websites (Mohammad, Thabtah & McCluskey)",
+    "size": 11055,
+    "class_balance": {"legitimate": 6157, "phishing": 4898},
+    "collected": "about 2012-2015",
+    "license": "CC BY 4.0"
+  },
+  "source": "Reported by the original training notebook on its held-out test split (2,211 sites). Not reproduced by CyberShield.",
+  "reported_metrics": {
+    "split": "test",
+    "support": 2211,
+    "accuracy": 0.9692,
+    "f1": 0.9650,
+    "roc_auc": 0.9968,
+    "confusion_matrix": {"tp": 938, "fp": 27, "fn": 41, "tn": 1205},
+    "per_class": {
+      "legitimate": {"precision": 0.97, "recall": 0.98, "f1": 0.97, "support": 1232},
+      "phishing": {"precision": 0.97, "recall": 0.96, "f1": 0.97, "support": 979}
+    }
+  },
+  "caveats": [
+    "The 97% figure was measured on the dataset's own pre-computed features. CyberShield computes features live from the URL (and, with a deep scan, the page and RDAP record); four of the 30 cannot be computed any more and are sent as missing.",
+    "The dataset predates free TLS certificates: HTTPS carries about half of the model's split gain, while most phishing sites now use HTTPS.",
+    "The hackathon extractor had six inverted features; CyberShield's extractor follows the dataset definitions, so its scores differ from the original demo."
+  ]
+}

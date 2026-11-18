@@ -1,5 +1,83 @@
 # Changelog
 
+## 4.1.0 — Machine-learning models, live threat feeds and the Command Center (2026-11-18)
+
+Everything the CYBER SHIELD hackathon project had and CyberShield did not, ported and checked,
+except the Uzbek translation. Additive only: one new table (`feed_snapshots`), no change to
+existing tables or to the result contract (findings gain the source value `ml`).
+
+**New ML models** (all ported, none retrained; accuracy figures are the training notebooks' own
+and are labelled as such everywhere)
+- **PhishGuard** (URL): XGBoost, 347 trees, 30 UCI phishing features, with the ten features that
+  moved each score. Capped at LOW for URL-only scoring and MEDIUM with the deep scan.
+- **MemGuard** (new *Memory Forensics* page, `POST /api/memory/check`): binary and 4-class XGBoost
+  models on VolMemLyzer features (CIC-MalMem-2022), per-row scores, model agreement and a
+  feature-level explanation; four runnable sample files.
+- **DeepEye** (deepfake): MobileNetV2 face classifier on the largest face found by the YuNet
+  detector, for images and sampled video frames. Raise-only (see below).
+- **TextShield** (email, optional): multilingual MiniLM + classifier, capped at LOW; needs PyTorch
+  (`requirements-ml.txt`) and the `NLP.pth` weights, otherwise shown as not installed.
+- The models run without xgboost or TensorFlow: `backend/ml/xgb_runtime.py` evaluates XGBoost JSON
+  in pure Python (matches xgboost 3.4.1 within 3e-6, contributions included; pinned by
+  `tests/fixtures/xgb_reference.json`) and `backend/ml/deepeye.py` runs MobileNetV2 in NumPy (matches the
+  original model in TensorFlow 2.20 within 2e-6 on 19 images; recorded in the DeepEye model card).
+- **AI Models** page and dashboard cards: reported accuracy, F1, ROC-AUC, confusion matrices,
+  per-class metrics, split-gain feature importance computed from the trees, dataset, licence,
+  caveats and spot checks (`GET /api/ml/models`).
+
+**Defects in the original project fixed while porting**
+- DeepEye's sigmoid output is the probability of a *real* face; the hackathon app read it as
+  "fake", so every verdict was inverted (checked on 6 real photographs).
+- Six PhishGuard page features had inverted directions (RequestURL, LinksInScriptTags,
+  StatusBarCust, DisableRightClick, UsingPopupWindow, IframeRedirection).
+- Features that can no longer be computed (Alexa traffic, PageRank, Google index, backlinks) were
+  constants; they are now sent as missing. No third-party "page rank" request is made; WHOIS is
+  replaced by RDAP.
+- MemGuard's family label is reported with its score and model agreement instead of as a certainty.
+- The hackathon dashboard's fabricated attack counters are replaced by real feeds plus a simulation
+  that is labelled as one.
+
+**URL deep scan** (opt-in checkbox / `deep_scan: true`)
+- One SSRF-safe page download (`backend/services/safe_fetch.py`: public addresses only, every
+  redirect re-validated, no cookies or scripts, 2 MB / 8 s caps) and one RDAP lookup through the
+  IANA bootstrap (`backend/services/rdap.py`). New findings `url.new_domain` (< 30 days, medium),
+  `url.young_domain` (< 6 months, low) and `url.no_registration` (medium); the DNS, redirect-chain
+  and domain-age checks are now performed instead of "not performed".
+
+**Command Center** (dashboard)
+- Global Threat Map with layers: DShield attack sources and Spamhaus criminal networks (real), your
+  provider lookups (real) and an animated attack simulation towards a region you choose. The
+  simulation's origins follow the real DShield distribution and internet users per country; it is
+  marked SIMULATED on the map, the layer switch, its counters and its feed table.
+- Country panel with World Bank 2025 population, internet users (latest year per country),
+  capital, region and income level (`frontend/assets/geo/country_stats.json`, 215 countries,
+  replacing the 2019 Natural Earth estimates).
+- Panels for CISA KEV exploited vulnerabilities, top attack sources, criminal networks by country
+  and **This computer (live)**: CPU, memory, disk, uptime and top processes via `psutil`
+  (`GET /api/system/live`; psutil added to `requirements.txt`, lazily loaded).
+- `GET /api/threat-intel/feeds`, `POST /api/threat-intel/feeds/refresh`: DShield, Spamhaus
+  ASN-DROP and CISA KEV with per-source isolation and retrieval times; DShield IPs are placed with
+  the offline DB-IP database (downloaded to `data/` on refresh). A snapshot is bundled in
+  `backend/feeds/seed.json`. Leading-zero IPs are accepted.
+
+**Design**
+- New glowing dark theme, a module rail where every module has its own icon (Command Center, URL,
+  Email, Deepfake, Ransomware, Memory, Threat Intelligence, AI Models, History), score gauges and
+  contribution bars. Layout checked at 1440 px and 375 px; reduced-motion is respected.
+
+**Behaviour decided in this release**
+- DeepEye can raise risk but never lower it: with only a low DeepEye score the image stays
+  UNCLASSIFIED (`no_synthetic_face_indicators_ml_classifier`, risk `unknown`), because it caught
+  only 2 of 5 faces from a current StyleGAN generator. 50-80 % is a weak signal (LOW), 80 % or more
+  is MEDIUM.
+- TextShield's availability check no longer raises when a package is broken or blocked by policy.
+
+**Other**
+- `scripts/preflight.py` lists psutil; `tests/conftest.py` keeps downloaded data in the temp folder;
+  `.gitignore` excludes `data/`.
+- New tests: `test_ml_models.py`, `test_deep_scan.py`, `test_threat_feeds.py`, and degradation
+  tests for blocked psutil and blocked PyTorch. The suite is now 407 tests.
+
 ## 4.0.2 — Fixes from the full code review (2026-11-18)
 
 Every problem below was reproduced against the 4.0.1 code before it was fixed, and each fix has a
