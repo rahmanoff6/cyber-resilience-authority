@@ -86,8 +86,12 @@ def parse_url(value: str) -> ParsedURL:
     if refanged:
         notes.append("defanged notation was converted back to a live URL form for analysis")
     # Browsers strip ASCII tab/newline and treat '\' as '/' for http(s); mirror that so the
-    # analysis sees the same destination the browser would.
+    # analysis sees the same destination the browser would. Backslashes are converted before
+    # the scheme is repaired so that "http:\\evil.com" resolves to evil.com as it does in a browser.
     value = re.sub(r"[\t\n\r]", "", value)
+    if "\\" in value:
+        notes.append("backslashes were interpreted as forward slashes, as browsers do")
+        value = value.replace("\\", "/")
     has_scheme = re.match(r"^[a-zA-Z][a-zA-Z0-9+.-]*:", value) and not re.match(r"^[^/:]+:\d+(?:[/?#]|$)", value)
     if has_scheme and not re.match(r"^https?:", value, re.I):
         raise ValueError("Only HTTP and HTTPS URLs are supported")
@@ -99,9 +103,6 @@ def parse_url(value: str) -> ParsedURL:
         else:
             value = "https://" + value
             notes.append("no scheme supplied; https:// was assumed")
-    if "\\" in value:
-        notes.append("backslashes were interpreted as forward slashes, as browsers do")
-        value = value.replace("\\", "/")
     try:
         parts = urlsplit(value)
         port = parts.port
@@ -118,9 +119,12 @@ def parse_url(value: str) -> ParsedURL:
         unicode_host = ascii_host.encode("ascii").decode("idna") if "xn--" in ascii_host else host.lower()
     except UnicodeError:
         unicode_host = host.lower()
+    # User-info is everything before the last '@' of the authority. An empty one ("https://@host")
+    # does not change the destination and is not reported.
+    userinfo = parts.netloc.rpartition("@")[0] if "@" in parts.netloc else ""
     return ParsedURL(submitted=submitted.strip(), normalized=value, scheme=parts.scheme.lower(),
                      host=ascii_host, host_unicode=unicode_host, port=port, path=parts.path or "/",
-                     query=parts.query, username=parts.username, notes=notes)
+                     query=parts.query, username=userinfo or None, notes=notes)
 
 
 def normalize_url(value: str) -> str:
@@ -137,7 +141,13 @@ def _is_ip(host: str) -> bool:
 
 
 def _obfuscated_ipv4(host: str) -> int | None:
-    """Detect integer/hex/octal IPv4 encodings that browsers resolve (e.g. http://3232235777/)."""
+    """Detect IPv4 encodings that browsers resolve but people do not read as addresses.
+
+    Follows the WHATWG IPv4 parser: one to four parts, each decimal, octal (leading 0) or hex
+    (0x); every part but the last is one byte and the last part fills the remaining bytes.
+    Examples: http://3232235777/, http://0xC0A80101/, http://127.1/, http://10.1.257/.
+    Ordinary dotted-decimal addresses return None; the IP check handles them.
+    """
     labels = host.split(".")
     if not 1 <= len(labels) <= 4 or not all(re.fullmatch(r"0x[0-9a-f]*|\d+", lbl, re.I) for lbl in labels):
         return None
@@ -148,11 +158,12 @@ def _obfuscated_ipv4(host: str) -> int | None:
                   else int(lbl) for lbl in labels]
     except ValueError:
         return None
-    if len(values) == 1 and values[0] <= 0xFFFFFFFF:
-        return values[0]
-    if len(values) == 4 and all(v <= 255 for v in values):
-        return (values[0] << 24) | (values[1] << 16) | (values[2] << 8) | values[3]
-    return None
+    if any(value > 255 for value in values[:-1]) or values[-1] >= 256 ** (5 - len(values)):
+        return None
+    address = values[-1]
+    for index, value in enumerate(values[:-1]):
+        address += value << (8 * (3 - index))
+    return address
 
 
 # ── Individual checks. Each returns (check_row, [findings]). ───────────────────
@@ -178,7 +189,7 @@ def _check_ip(p: ParsedURL):
 def _check_userinfo(p: ParsedURL):
     if p.username is not None:
         f = finding("url.userinfo", "User-info before the hostname", "high", category="obfuscation",
-                    evidence=p.normalized.split("//", 1)[1].split("@", 1)[0] + "@",
+                    evidence=p.username + "@",
                     detail=f"Text before '@' is not the destination; the browser connects to {p.host}.")
         return check("userinfo", "User-info component", "flag", "URL contains user@host syntax"), [f]
     return check("userinfo", "User-info component", "pass", "No user-info component"), []
@@ -199,7 +210,7 @@ def _check_homograph(p: ParsedURL):
             findings.append(finding("url.homograph_brand", f"Homograph impersonation of '{brand}'", "high",
                                     category="impersonation", evidence=label,
                                     detail=f"Label '{label}' visually resembles '{brand}' using non-Latin characters."))
-        if len(scripts) > 1:
+        if intel.is_mixed_script(scripts):
             findings.append(finding("url.mixed_script", "Mixed-script hostname label", "high", category="impersonation",
                                     evidence=label, detail=f"Label mixes scripts: {', '.join(sorted(scripts))}."))
     if not findings:
@@ -232,8 +243,24 @@ def _tokens(text: str) -> list[str]:
     return [tok for tok in re.split(r"[.\-_]+", text.lower()) if tok]
 
 
+def _brand_token(tokens: list[str], registrable: str) -> tuple[str, str] | None:
+    """First (token, brand) whose brand does not own ``registrable``."""
+    for token in dict.fromkeys(tokens):
+        brand = intel.brand_in_token(token)
+        if brand and not intel.is_official(brand, registrable):
+            return token, brand
+    return None
+
+
 def _check_brand(p: ParsedURL, sub: str, registrable: str):
-    """Brand names used outside the brand's official registered domains."""
+    """Brand names used outside the brand's official registered domains.
+
+    A brand in the registered name (paypal-verify.com, paypal.ngrok.io) was chosen by whoever
+    registered or claimed that name: high. A brand only in a subdomain of an unrelated domain is
+    weaker evidence, because the domain owner picks subdomains for both phishing pages
+    (paypal.secure-login.top) and legitimate community sites (apple.stackexchange.com): medium.
+    Subdomains of a catalogued brand's own domain (outlook.office365.com) are never flagged.
+    """
     official = intel.official_for_any_brand(registrable)
     label = registrable.split(".", 1)[0]
     findings = []
@@ -247,15 +274,21 @@ def _check_brand(p: ParsedURL, sub: str, registrable: str):
                 break
         if findings:
             break
-    candidate_tokens = _tokens(sub) + _tokens(label) + [label.replace("-", "")]
-    for token in dict.fromkeys(candidate_tokens):
-        brand = intel.brand_in_token(token)
-        if brand and not intel.is_official(brand, registrable) and official != brand:
-            where = "subdomain" if token in _tokens(sub) else "registered domain"
-            findings.append(finding("url.brand_impersonation", f"Brand '{brand}' used outside its official domains",
-                                    "high", category="impersonation", evidence=token,
-                                    detail=f"'{token}' appears in the {where}, but '{registrable}' is not an official {brand} domain."))
-            break
+    in_name = None if official else _brand_token(_tokens(label) + [label.replace("-", "")], registrable)
+    in_sub = None if official or in_name else _brand_token(_tokens(sub), registrable)
+    if in_name:
+        token, brand = in_name
+        findings.append(finding("url.brand_impersonation", f"Brand '{brand}' used outside its official domains",
+                                "high", category="impersonation", evidence=token,
+                                detail=f"'{token}' appears in the registered domain, but '{registrable}' is not an "
+                                       f"official {brand} domain."))
+    elif in_sub:
+        token, brand = in_sub
+        findings.append(finding("url.brand_in_subdomain", f"Brand '{brand}' in a subdomain of an unrelated domain",
+                                "medium", category="impersonation", evidence=token,
+                                detail=f"'{token}' appears only in the subdomain; the registered domain '{registrable}' "
+                                       f"is not an official {brand} domain. Phishing pages use brand subdomains, but "
+                                       f"so do legitimate community sites (e.g. apple.stackexchange.com)."))
     if findings:
         return check("brand", "Brand impersonation", "flag", f"Registered domain: {registrable}"), findings
     detail = f"Official {official} domain" if official else "No catalogued brand names in hostname"
@@ -285,15 +318,18 @@ def _check_path(p: ParsedURL, registrable: str):
         findings.append(finding("url.credential_path", "Credential-oriented path or query", "low", category="lure",
                                 evidence=hits[0], detail=f"Terms present: {', '.join(hits[:5])}. Common on legitimate login pages too."))
     for brand, domains in intel.BRANDS.items():
-        hit = next((d for d in domains if d in decoded), None)
+        # Whole host names only: "g.co" must not match inside "img.compressed", nor "t.me" inside "about.me".
+        hit = next((d for d in domains if re.search(rf"(?<![a-z0-9-]){re.escape(d)}(?![a-z0-9-])", decoded)), None)
         if hit and not intel.is_official(brand, registrable):
             findings.append(finding("url.brand_in_path", f"Brand domain '{hit}' inside the path", "medium",
                                     category="impersonation", evidence=hit,
                                     detail="Phishing kits often place the impersonated domain in the path to look legitimate."))
             break
     suffixes = [s.lower() for s in PurePosixPath(unquote(p.path)).suffixes]
-    if suffixes and suffixes[-1] in intel.EXECUTABLE_EXTENSIONS:
-        double = len(suffixes) >= 2 and suffixes[-2] in intel.DOCUMENT_EXTENSIONS
+    double = len(suffixes) >= 2 and suffixes[-2] in intel.DOCUMENT_EXTENSIONS
+    # A path ending in ".com" is almost always a domain name (/gui/domain/example.com); the DOS
+    # ".com" program type is reported only as a double extension (invoice.pdf.com).
+    if suffixes and suffixes[-1] in intel.EXECUTABLE_EXTENSIONS and (suffixes[-1] != ".com" or double):
         findings.append(finding("url.executable_download", "Double-extension executable download" if double
                                 else f"Direct link to executable/script file ({suffixes[-1]})",
                                 "high" if double else "medium", category="payload",
@@ -344,17 +380,24 @@ def _check_composition(p: ParsedURL, registrable: str):
         findings.append(finding("url.long_url", f"Unusually long URL ({len(p.normalized)} characters)", "low",
                                 category="structure", evidence=None, detail="Long URLs can hide the meaningful part."))
     if p.normalized.count("%") >= 6 or re.search(r"%25[0-9a-f]{2}", p.normalized, re.I):
+        # A literal '%' without two hex digits is not an escape; fall back to '%' as the evidence.
+        escape = re.search(r"%[0-9a-f]{2}", p.normalized, re.I)
         findings.append(finding("url.encoding", "Heavy or nested percent-encoding", "low", category="obfuscation",
-                                evidence=re.search(r"%[0-9a-f]{2}", p.normalized, re.I).group(0),
+                                evidence=escape.group(0) if escape else "%",
                                 detail="Encoding can disguise path contents."))
     keywords = [tok for tok in _tokens(label) if tok in PHISHING_KEYWORDS]
     if keywords:
         findings.append(finding("url.keyword_domain", "Phishing-associated keyword in domain name", "low",
                                 category="lure", evidence=keywords[0],
                                 detail="Words like 'login', 'verify' or 'secure' in the registered name are common in phishing domains."))
-    if label.count("-") >= 3:
+    # Count hyphens in the displayed name: punycode ("xn--bcher-kva" for bücher) adds hyphens of its own.
+    try:
+        shown = label.encode("ascii").decode("idna") if label.startswith("xn--") else label
+    except UnicodeError:
+        shown = label
+    if shown.count("-") >= 3:
         findings.append(finding("url.hyphenation", "Heavily hyphenated domain name", "low", category="structure",
-                                evidence=label, detail="Many-hyphen names are typical of throwaway phishing domains."))
+                                evidence=shown, detail="Many-hyphen names are typical of throwaway phishing domains."))
     if re.search(r"\d{5,}", label):
         findings.append(finding("url.numeric_domain", "Long numeric sequence in domain name", "low", category="structure",
                                 evidence=re.search(r"\d{5,}", label).group(0), detail="Common in auto-generated domains."))

@@ -18,7 +18,8 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from backend.database import get_db
-from backend.models import IntelObservation, ScanHistory, iso_utc, utcnow
+from backend.models import IntelObservation, iso_utc, utcnow
+from backend.services.history_service import new_scan
 from backend.services.threat_intel import PRIVACY_STATEMENT
 from backend.services.threat_intel.indicators import INDICATOR_TYPES, InvalidIndicator
 from backend.services.threat_intel.providers import REGISTRY, resolve_provider_names
@@ -84,8 +85,8 @@ def _observation_summary(result: dict[str, Any]) -> str:
 
 def _persist(db: Session, result: dict[str, Any]) -> int:
     risk = result["correlation"]["risk_level"] if result["lookup_status"] == "completed" else "unknown"
-    scan = ScanHistory(scan_type="ioc", input_data=result["indicator"][:500],
-                       result=json.dumps(result, default=str), risk_level=risk or "unknown")
+    # Same validation as every other module (history_service); observations join the same transaction.
+    scan = new_scan("ioc", result["indicator"], result, risk_level=risk or "unknown")
     db.add(scan)
     db.flush()
     for item in result["providers"]:

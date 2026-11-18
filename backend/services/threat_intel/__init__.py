@@ -15,7 +15,9 @@ PRIVACY_STATEMENT = (
     "Indicators are sent to external threat-intelligence providers only when you explicitly run "
     "a lookup, and only to providers that have an API key configured. Private, loopback, "
     "link-local and other non-public IP addresses and local-only host names (localhost, *.local, "
-    "*.internal, ...) are never sent. URL fragments are stripped before lookup. Results are cached "
+    "*.internal, ...) are never sent. URL fragments are stripped before lookup; the rest of a URL "
+    "(including any user name, password or query string in it) is sent as entered, because "
+    "providers match URLs exactly. Results are cached "
     "in memory for 10 minutes and stored only in the local CyberShield database. Nothing is "
     "submitted or uploaded to providers (read-only queries; files are never uploaded)."
 )

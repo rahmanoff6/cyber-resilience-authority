@@ -44,6 +44,8 @@ LIMITATIONS = [
     "compressed or encrypted member contents are not scanned.",
     "String scanning covers printable ASCII/UTF-16LE strings in the first 4 MB only; obfuscated or encrypted strings "
     "are not visible. Office macro source is not decompressed or decompiled.",
+    "Documents that describe ransomware (training material, incident reports, detection rules) contain the same "
+    "phrases as ransom notes and can be reported as ransomware-associated; static rules cannot tell them apart.",
 ]
 
 

@@ -78,6 +78,52 @@ def test_configured_pixel_limit_is_applied_to_pillow(monkeypatch):
     assert Image.MAX_IMAGE_PIXELS == 150_000_000  # a limit above Pillow's 89M default is honoured
 
 
+@pytest.mark.parametrize("software,expected", [("Imagenomic Portraiture 4", None), ("Veoh Player", None),
+                                               ("Midjourney v6", "media.generator_software"),
+                                               ("Adobe Photoshop 25.0", "media.editor_software")])
+def test_generator_and_editor_names_match_whole_words(software, expected):
+    info = PngImagePlugin.PngInfo()
+    info.add_text("Software", software)
+    data = _image("PNG", info)
+    findings, _ = media_forensics.provenance_findings(data, media_forensics.load_image(data))
+    ids = {f["id"] for f in findings}
+    assert ids & {"media.generator_software", "media.editor_software"} == ({expected} if expected else set())
+
+
+def test_model_risk_cap_constant_is_honoured(monkeypatch):
+    assert deepfake_service._cap("high") == "medium" and deepfake_service._cap("low") == "low"
+    monkeypatch.setattr(deepfake_service, "MODEL_RISK_CAP", "low")
+    assert deepfake_service._cap("medium") == "low"
+
+
+def _video_bytes(frames=20):
+    path = tempfile.mktemp(suffix=".mp4")
+    writer = cv2.VideoWriter(path, cv2.VideoWriter_fourcc(*"mp4v"), 10, (64, 48))
+    for i in range(frames):
+        writer.write(np.full((48, 64, 3), i * 10, np.uint8))
+    writer.release()
+    try:
+        return open(path, "rb").read()
+    finally:
+        os.unlink(path)
+
+
+def test_video_with_a_minority_of_flagged_frames_is_not_called_clean(monkeypatch):
+    calls = []
+
+    async def fake(prompt, image, *, system=None, schema=None):
+        calls.append(1)
+        flagged = len(calls) == 1
+        return {"is_deepfake": flagged, "risk_level": "high" if flagged else "low", "explanation": "x",
+                "indicators": [], "_attempts": 1}
+    monkeypatch.setattr(deepfake_service, "analyze_image_with_ollama", fake)
+    result = asyncio.run(analyze_video_bytes(_video_bytes(), "v.mp4", ".mp4"))
+    assert result["deepfake_frames"] == 1 and result["frames_analyzed"] > 2
+    assert result["classification"] == "some_frames_flagged_model_observation"
+    assert result["is_deepfake"] is False and result["risk_level"] == "medium"
+    assert "not a majority" in result["explanation"]
+
+
 def test_video_container_validation_and_unclassified_without_model():
     with pytest.raises(ValueError):
         asyncio.run(analyze_video_bytes(b"MZ" + b"\x00" * 64, "v.mp4", ".mp4"))

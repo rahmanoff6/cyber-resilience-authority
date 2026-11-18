@@ -32,26 +32,31 @@ def is_private_suffix(host: str) -> bool:
 
 
 # ── Brand catalogue ───────────────────────────────────────────────────────────
-# brand token -> official registrable domains. ``cc`` lists brands that legitimately
-# operate the same label under many country-code suffixes (google.de, amazon.co.uk ...).
+# brand token -> official registrable domains. ``CC_BRANDS`` lists brands that legitimately
+# operate the same label under many ICANN country-code suffixes (google.de, amazon.co.uk ...).
+# Registrable domains on shared platforms (PSL private section, e.g. <org>.github.io) are listed
+# explicitly only when the organisation account is the brand's own.
 BRANDS: dict[str, set[str]] = {
     "paypal": {"paypal.com", "paypal.me", "paypalobjects.com", "paypal-community.com"},
     "google": {"google.com", "googleusercontent.com", "gstatic.com", "googleapis.com", "youtube.com",
-               "gmail.com", "goo.gl", "g.co", "withgoogle.com", "blogger.com", "googlemail.com"},
+               "gmail.com", "goo.gl", "g.co", "withgoogle.com", "blogger.com", "googlemail.com",
+               "google.github.io"},
     "gmail": {"gmail.com", "google.com"},
     "microsoft": {"microsoft.com", "microsoftonline.com", "live.com", "outlook.com", "office.com",
                   "office365.com", "sharepoint.com", "onedrive.com", "azure.com", "windows.net",
-                  "bing.com", "skype.com", "xbox.com", "msn.com", "microsoft365.com", "azureedge.net"},
+                  "bing.com", "skype.com", "xbox.com", "msn.com", "microsoft365.com", "azureedge.net",
+                  "microsoft.github.io"},
     "office365": {"office365.com", "office.com", "microsoft.com"},
     "outlook": {"outlook.com", "live.com", "office.com", "microsoft.com"},
     "onedrive": {"onedrive.com", "live.com", "microsoft.com", "sharepoint.com"},
     "apple": {"apple.com", "icloud.com", "me.com", "mzstatic.com", "apple.news"},
     "icloud": {"icloud.com", "apple.com"},
-    "amazon": {"amazon.com", "amazonaws.com", "amazon.dev", "a2z.com", "media-amazon.com", "amazonpay.com"},
-    "facebook": {"facebook.com", "fb.com", "fbcdn.net", "facebook.net", "meta.com", "fb.me"},
+    "amazon": {"amazon.com", "amazonaws.com", "amazon.dev", "a2z.com", "media-amazon.com", "amazonpay.com",
+               "amazon.jobs", "amazon.science"},
+    "facebook": {"facebook.com", "fb.com", "fbcdn.net", "facebook.net", "meta.com", "fb.me", "facebook.github.io"},
     "instagram": {"instagram.com", "cdninstagram.com", "facebook.com"},
     "whatsapp": {"whatsapp.com", "whatsapp.net", "wa.me"},
-    "netflix": {"netflix.com", "nflxext.com", "nflximg.net", "nflxvideo.net"},
+    "netflix": {"netflix.com", "nflxext.com", "nflximg.net", "nflxvideo.net", "netflix.github.io"},
     "dropbox": {"dropbox.com", "dropboxusercontent.com", "db.tt"},
     "linkedin": {"linkedin.com", "licdn.com", "lnkd.in"},
     "docusign": {"docusign.com", "docusign.net"},
@@ -69,7 +74,7 @@ BRANDS: dict[str, set[str]] = {
     "metamask": {"metamask.io"},
     "steam": {"steampowered.com", "steamcommunity.com", "steamstatic.com"},
     "telegram": {"telegram.org", "t.me", "telegram.me"},
-    "github": {"github.com", "github.io", "githubusercontent.com"},
+    "github": {"github.com", "github.io", "githubusercontent.com", "github.blog", "github.dev"},
     "sberbank": {"sberbank.ru", "sber.ru", "sberbank.com"},
     "gosuslugi": {"gosuslugi.ru"},
     "kaspi": {"kaspi.kz"},
@@ -140,15 +145,39 @@ def leet_normalize(token: str) -> str:
     return token.translate(LEET).replace("rn", "m").replace("vv", "w")
 
 
+# Character-name prefixes that belong to one writing system. Kana marks such as the prolonged
+# sound mark "ー" (KATAKANA-HIRAGANA PROLONGED SOUND MARK) and the iteration mark "々"
+# (IDEOGRAPHIC ITERATION MARK) are folded into their script so that ordinary Japanese is
+# not reported as mixed.
+_SCRIPT_PREFIXES = (("CJK ", "HAN"), ("IDEOGRAPHIC ", "HAN"), ("HIRAGANA", "KANA"), ("KATAKANA", "KANA"),
+                    ("HALFWIDTH KATAKANA", "KANA"), ("HANGUL", "HANGUL"), ("HALFWIDTH HANGUL", "HANGUL"),
+                    ("BOPOMOFO", "BOPOMOFO"))
+# Script combinations that are normal inside one label (Unicode TR39 "highly restrictive" sets
+# without Latin): Japanese Han + Kana, Korean Han + Hangul, Chinese Han + Bopomofo. Latin mixed
+# with any other script stays suspicious, because that is how most homographs are built.
+CJK_SCRIPT_SETS = (frozenset({"HAN", "KANA"}), frozenset({"HAN", "HANGUL"}), frozenset({"HAN", "BOPOMOFO"}))
+
+
+def _script_of(ch: str) -> str:
+    try:
+        name = unicodedata.name(ch)
+    except ValueError:
+        return "UNKNOWN"
+    for prefix, script in _SCRIPT_PREFIXES:
+        if name.startswith(prefix):
+            return script
+    return name.split(" ")[0]
+
+
 def scripts_in(label: str) -> set[str]:
-    scripts = set()
-    for ch in label:
-        if ch.isalpha():
-            try:
-                scripts.add(unicodedata.name(ch).split(" ")[0])
-            except ValueError:
-                scripts.add("UNKNOWN")
-    return scripts
+    return {_script_of(ch) for ch in label if ch.isalpha()}
+
+
+def is_mixed_script(scripts: set[str]) -> bool:
+    """True when a label mixes writing systems in a way that ordinary text does not."""
+    if len(scripts) <= 1:
+        return False
+    return not any(scripts <= allowed for allowed in CJK_SCRIPT_SETS)
 
 
 def osa_distance(a: str, b: str, limit: int = 3) -> int:
@@ -173,11 +202,13 @@ def osa_distance(a: str, b: str, limit: int = 3) -> int:
 def is_official(brand: str, registrable: str) -> bool:
     if registrable in BRANDS.get(brand, set()):
         return True
-    if brand in CC_BRANDS:
-        label = registrable.split(".", 1)[0]
-        suffix = registrable.split(".", 1)[1] if "." in registrable else ""
-        # google.de, amazon.co.uk: ICANN country-code suffixes only (two-letter final label).
-        return label == brand and len(suffix.rsplit(".", 1)[-1]) == 2
+    if brand in CC_BRANDS and "." in registrable:
+        label, suffix = registrable.split(".", 1)
+        # google.de, amazon.co.uk: the suffix must be an ICANN public suffix ending in a two-letter
+        # country code. Private-section suffixes that also end in two letters (github.io, ngrok.io,
+        # com.de, blogspot.de) are shared platforms where anyone can pick the label.
+        icann_suffix = _PSL_ICANN.publicsuffix(registrable) or ""
+        return label == brand and icann_suffix == suffix and len(suffix.rsplit(".", 1)[-1]) == 2
     return False
 
 
@@ -202,6 +233,15 @@ def brand_in_token(token: str) -> str | None:
     return None
 
 
+# Ordinary words that are one edit away from a catalogued brand and common in legitimate domain
+# names. They are excluded from edit-distance matching only; character substitutions such as
+# "icl0ud" are still detected. Add a word here only together with a test.
+TYPOSQUAT_EXCLUSIONS = frozenset({
+    "cloud",    # icloud minus "i": my-cloud.net, cloud.com
+    "finance",  # binance with b -> f: finance-news.com, finance.ua
+})
+
+
 def lookalike_brand(token: str) -> tuple[str, str] | None:
     """Detect a typosquat of a brand: returns (brand, technique) or None."""
     if len(token) < 4 or token in BRANDS:
@@ -209,6 +249,8 @@ def lookalike_brand(token: str) -> tuple[str, str] | None:
     normalized = leet_normalize(token)
     if normalized != token and normalized in BRANDS:
         return normalized, "character substitution"
+    if normalized in TYPOSQUAT_EXCLUSIONS:
+        return None
     # Short brands collide with ordinary words at distance 1 (steam/stream, apple/apply), so
     # edit-distance matching starts at 6 characters; shorter brands rely on substitution only.
     for brand in BRANDS:

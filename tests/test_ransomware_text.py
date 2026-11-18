@@ -222,6 +222,35 @@ def test_ai_cannot_lower_heuristic_result(monkeypatch):
     assert result["analysis_status"] == "completed"
 
 
+@pytest.mark.parametrize("text", [
+    "With SecureSync, your files are encrypted and synced to the cloud automatically.",
+    "Good news: your files are encrypted and backed up every night.",
+    "Your documents are encrypted in the cloud for your security.",
+])
+def test_benign_product_encryption_wording(text):
+    result = fallback_ransomware_detection(text)
+    assert "ransom_note" not in ids(result) and result["is_ransomware"] is False
+
+
+@pytest.mark.parametrize("text", ["YOUR FILES ARE ENCRYPTED!", "All your files are encrypted, contact us to decrypt them.",
+                                  "Your important files are encrypted. Many of your documents are no longer accessible."])
+def test_ransom_note_wording_still_detected(text):
+    assert "ransom_note" in ids(fallback_ransomware_detection(text))
+
+
+def test_ungrounded_ai_verdict_cannot_escalate_a_heuristic_hit(monkeypatch):
+    # Handoff item 10.3 #1: the model's own risk/verdict used to be merged whenever any heuristic hit existed.
+    text = "Download Tor Browser from the official site."
+    response = {"is_ransomware": True, "risk_level": "high", "ransomware_family": "unknown",
+                "explanation": "Looks like ransomware.",
+                "indicators": [{"name": "Invented", "severity": "high", "evidence": "this sentence is not in the input"}]}
+    monkeypatch.setattr(ransomware_service, "analyze_text_with_ollama", fake_ai(response))
+    result = run(text)
+    assert result["risk_level"] == "medium" and result["is_ransomware"] is False
+    assert result["ai_assessment"]["supported_by_evidence"] is False
+    assert next(row for row in result["checks"] if row["id"] == "ai_review")["status"] == "info"
+
+
 def test_ai_family_accepted_only_when_named_in_text(monkeypatch):
     text = "LockBit 3.0 note: all your files are encrypted, contact us to decrypt them."
     response = {"is_ransomware": True, "risk_level": "high", "ransomware_family": "lockbit",

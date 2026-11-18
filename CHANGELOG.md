@@ -1,5 +1,68 @@
 # Changelog
 
+## 4.0.2 — Fixes from the full code review (2026-11-18)
+
+Every problem below was reproduced against the 4.0.1 code before it was fixed, and each fix has a
+regression test (58 new tests; the suite is now 328 tests). No database schema change.
+
+**Crash**
+- A URL with six or more literal `%` signs and no valid `%XX` escape raised `AttributeError`, so
+  `/api/url/check` returned HTTP 500, and so did `/api/text/check` for any message containing such a
+  link. A randomized test now checks that the URL engine raises only `ValueError` on odd input.
+
+**Missed detections**
+- Brand-named hosts on shared platforms were treated as the brand's own domains
+  (`microsoft.ngrok.io/login` and `paypal.com.de/webscr` were LOW). The country-domain rule (`google.de`) now
+  requires an ICANN public suffix ending in a country code, as its comment always said.
+- Email: `Authentication-Results` folded over several lines (how mail clients show raw headers) and
+  `Received-SPF: fail` were never recognised. Headers are now unfolded and Received-SPF is parsed.
+- `http:\\evil.com` was rejected (422) instead of analysed; backslashes are now converted before the scheme
+  is repaired, as browsers do.
+- Shorthand IPv4 hosts (`127.1`, `10.1.257`) are now recognised as encoded IP addresses (WHATWG parser rules).
+
+**False positives that produced "phishing" or "ransomware" verdicts on legitimate input**
+- Typosquatting: `cloud` (icloud) and `finance` (binance) are excluded from edit-distance matching
+  (`TYPOSQUAT_EXCLUSIONS`); character substitutions such as `icl0ud` are still caught. This also fixes the
+  email sender look-alike check.
+- Brand names: a brand in the *registered* name stays HIGH; a brand only in a *subdomain* of an unrelated
+  domain is now a MEDIUM `url.brand_in_subdomain` finding (`apple.stackexchange.com`); subdomains of a
+  catalogued brand's own domain (`outlook.office365.com`) are not flagged. Added verified official domains:
+  `github.blog`, `github.dev`, `amazon.jobs`, `amazon.science`, and the GitHub Pages sites of the Google,
+  Microsoft, Meta (facebook) and Netflix organisations.
+- Mixed-script: Japanese (Han + Kana), Korean (Han + Hangul) and Chinese (Han + Bopomofo) labels are no longer
+  reported; Latin mixed with any other script still is.
+- A path ending in `.com` (`/gui/domain/example.com`) is no longer an "executable download"; `.pdf.com`
+  double extensions still are.
+- Brand domains in paths must be whole host names (`g.co` no longer matches inside `img.compressed`).
+- Hyphens are counted on the displayed name, not the punycode form (`bücher.de` is no longer "heavily
+  hyphenated").
+- An empty user-info (`https://@example.com`) is no longer reported.
+- Ransom-note rule: product wording such as "your files are encrypted and synced/backed up/stored" or "...
+  for your security" is no longer a ransom note (text triage and file strings).
+- Deepfake provenance: generator and editor names now match whole words (`Imagenomic` is not `Imagen`).
+
+**Consistency (closes handoff items 10.3 #1, #2, #4 and #5)**
+- Ransomware-text AI review now follows the same rule as URL and email: only grounded, new findings are
+  scored; the model's own `risk_level`/verdict is shown but never merged (#1).
+- All modules persist through `history_service` (`record_scan()`, or `new_scan()` for the threat-intel
+  lookup that writes observations in the same transaction) (#2).
+- `/api/health` reports `limits`; the UI checks uploads and shows the limits from the server's configuration
+  instead of hard-coded 25/100/25 MB, and the file-check 413 message states the configured size (#4).
+- Documentation now states that only accuracy, precision and recall carry Wilson intervals (#5).
+
+**Other**
+- AI evidence spans are computed on the original text (an ellipsis earlier in the message used to shift
+  highlights).
+- Deepfake `MODEL_RISK_CAP` is now actually applied (it only changed the displayed text before). Videos in
+  which a minority of frames is flagged get the new classification `some_frames_flagged_model_observation`
+  instead of "no visible indicators".
+- `testserver` is no longer in the default Host allowlist (the test suite adds it through the environment).
+- `scripts/smoke_test.py` prints failed requests instead of crashing.
+- The threat-intelligence privacy statement now says that the URL is sent as entered (including user-info
+  and query string; only the fragment is removed).
+- New limitation stated in text and file triage: documents that *describe* ransomware contain the same
+  phrases as ransom notes and can be flagged.
+
 ## 4.0.1 — Windows start-up fix (Application Control)
 
 **Fixed:** on Windows with Smart App Control, start-up crashed with

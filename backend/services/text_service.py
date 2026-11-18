@@ -116,6 +116,11 @@ ORG_TERMS = re.compile(
 URL_PATTERN = re.compile(r"\b(?:https?://|www\.)[^\s<>\"'\]\[)(}{]+", re.IGNORECASE)
 HEADER_PATTERN = re.compile(r"^(from|reply-to|return-path|to|subject|authentication-results|received-spf)\s*:\s*(.+)$",
                             re.IGNORECASE | re.MULTILINE)
+# RFC 5322 folding: a header value continues on lines that start with a space or tab. Mail clients
+# show raw headers this way (Authentication-Results is usually spread over several lines).
+FOLDED_LINE = re.compile(r"\r?\n[ \t]+")
+AUTH_RESULT = re.compile(r"\b(spf|dkim|dmarc)\s*=\s*(fail|softfail|permerror)\b", re.IGNORECASE)
+RECEIVED_SPF_RESULT = re.compile(r"^\s*(fail|softfail|permerror)\b", re.IGNORECASE)
 
 
 def _rule_findings(text: str) -> tuple[list[dict], list[dict]]:
@@ -146,7 +151,7 @@ def _domain_of(address: str) -> str:
 
 def _sender_findings(text: str) -> tuple[list[dict], dict | None]:
     headers: dict[str, str] = {}
-    for match in HEADER_PATTERN.finditer(text[:8000]):
+    for match in HEADER_PATTERN.finditer(FOLDED_LINE.sub(" ", text[:8000])):
         headers.setdefault(match.group(1).lower(), match.group(2).strip())
     if "from" not in headers:
         return [], None
@@ -175,8 +180,12 @@ def _sender_findings(text: str) -> tuple[list[dict], dict | None]:
             findings.append(finding("text.reply_to_mismatch", "Reply-To domain differs from sender domain", "medium",
                                     category="sender_identity", evidence=headers["reply-to"][:200],
                                     detail=f"Replies would go to {reply_domain}, not {from_domain}."))
-    auth = " ".join(v for k, v in headers.items() if k in {"authentication-results", "received-spf"}).lower()
-    failed = sorted(set(re.findall(r"\b(spf|dkim|dmarc)\s*=\s*(fail|softfail|permerror)", auth)))
+    found = {(method.lower(), result.lower()) for method, result in AUTH_RESULT.findall(headers.get("authentication-results", ""))}
+    # Received-SPF states the result first ("Received-SPF: Fail (domain of ... does not designate ...)").
+    spf = RECEIVED_SPF_RESULT.match(headers.get("received-spf", ""))
+    if spf:
+        found.add(("spf", spf.group(1).lower()))
+    failed = sorted(found)
     if failed:
         findings.append(finding("text.auth_failure", "Email authentication failure recorded in headers", "high",
                                 category="sender_identity", evidence=", ".join(f"{a}={b}" for a, b in failed),

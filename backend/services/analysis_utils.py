@@ -121,12 +121,31 @@ def evidence_from_findings(findings: list[dict[str, Any]]) -> list[dict[str, str
 
 # ── Evidence grounding ─────────────────────────────────────────────────────────
 _WS = re.compile(r"\s+")
+_QUOTE_MARKS = str.maketrans({"’": "'", "‘": "'", "“": '"', "”": '"'})
+
+
+def _normalize_char(ch: str) -> str:
+    return unicodedata.normalize("NFKC", ch).translate(_QUOTE_MARKS)
 
 
 def _normalize_for_match(value: str) -> str:
-    value = unicodedata.normalize("NFKC", value).casefold()
-    value = value.replace("’", "'").replace("‘", "'").replace("“", '"').replace("”", '"')
+    value = "".join(_normalize_char(ch) for ch in value).casefold()
     return _WS.sub(" ", value).strip()
+
+
+def _normalized_with_offsets(text: str) -> tuple[str, list[int]]:
+    """Character-wise NFKC normalization plus a map from normalized offsets to original offsets.
+
+    NFKC can change the length of the text ("…" becomes "..."), so offsets found in the
+    normalized string must be mapped back before they are used as spans of the submitted input.
+    """
+    chars, offsets = [], []
+    for index, ch in enumerate(text):
+        for normalized in _normalize_char(ch):
+            chars.append(normalized)
+            offsets.append(index)
+    offsets.append(len(text))
+    return "".join(chars), offsets
 
 
 def locate_evidence(quote: str | None, source_text: str) -> tuple[int, int] | None:
@@ -134,22 +153,25 @@ def locate_evidence(quote: str | None, source_text: str) -> tuple[int, int] | No
 
     Used to verify that evidence quoted by an AI model actually exists in the input.
     Quotes shorter than 3 characters are rejected as too weak to ground anything.
+    The returned span always indexes the original ``source_text``.
     """
     if not quote or not isinstance(quote, str):
         return None
     cleaned = quote.strip().strip('"\'“”‘’').strip()
     if len(cleaned) < 3:
         return None
-    direct = source_text.lower().find(cleaned.lower())
-    if direct >= 0:
-        return direct, direct + len(cleaned)
+    direct = re.search(re.escape(cleaned), source_text, re.IGNORECASE)
+    if direct:
+        return direct.start(), direct.end()
     # Whitespace/Unicode-insensitive search: build a regex that tolerates any whitespace run.
     tokens = [re.escape(tok) for tok in _normalize_for_match(cleaned).split(" ") if tok]
     if not tokens:
         return None
-    pattern = re.compile(r"\s+".join(tokens), re.IGNORECASE)
-    match = pattern.search(unicodedata.normalize("NFKC", source_text))
-    return (match.start(), match.end()) if match else None
+    normalized, offsets = _normalized_with_offsets(source_text)
+    match = re.compile(r"\s+".join(tokens), re.IGNORECASE).search(normalized)
+    if not match:
+        return None
+    return offsets[match.start()], offsets[match.end() - 1] + 1
 
 
 def merge_ai_indicators(

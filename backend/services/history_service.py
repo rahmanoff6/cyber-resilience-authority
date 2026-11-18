@@ -23,14 +23,23 @@ def storable(result: dict[str, Any]) -> dict[str, Any]:
     return stored
 
 
-def record_scan(db: Session, scan_type: str, input_data: str, result: dict[str, Any]) -> int:
-    risk = str(result.get("risk_level", "unknown")).lower()
-    scan = ScanHistory(
+def new_scan(scan_type: str, input_data: str, result: dict[str, Any], *, risk_level: str | None = None) -> ScanHistory:
+    """Build a validated ScanHistory row (not yet added to a session).
+
+    ``risk_level`` overrides ``result["risk_level"]`` for results that keep their risk elsewhere
+    (threat-intelligence lookups store the correlation risk).
+    """
+    risk = str(risk_level if risk_level is not None else result.get("risk_level", "unknown")).lower()
+    return ScanHistory(
         scan_type=scan_type,
         input_data=(input_data or "")[:500],
         result=json.dumps(storable(result), default=str),
         risk_level=risk if risk in VALID_RISKS else "unknown",
     )
+
+
+def record_scan(db: Session, scan_type: str, input_data: str, result: dict[str, Any]) -> int:
+    scan = new_scan(scan_type, input_data, result)
     db.add(scan)
     db.commit()
     db.refresh(scan)

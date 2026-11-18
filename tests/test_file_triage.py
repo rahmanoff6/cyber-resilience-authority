@@ -492,6 +492,14 @@ def test_yara_broken_rule_reports_error(tmp_path):
     assert section.checks[0]["status"] == "error"
 
 
+def test_backup_product_wording_is_not_a_ransom_note():
+    text = b"With SecureSync, your files are encrypted and synced to the cloud automatically.\n" * 3
+    result = analyze_file_static(text, "readme.txt")
+    assert "strings_ransom_note" not in finding_ids(result)
+    assert result["is_ransomware"] is False
+    assert any("describe ransomware" in item for item in result["limitations"])
+
+
 def test_empty_file_does_not_crash():
     result = analyze_file_static(b"", "empty.txt")
     assert_contract(result)

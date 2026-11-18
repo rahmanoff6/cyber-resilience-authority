@@ -72,6 +72,9 @@ async def health():
         "threat_intelligence": {"providers": providers,
                                 "configured": any(p["configured"] for p in providers)},
         "capabilities": {"yara": native_status["yara"]["available"], "native": native_status},
+        # The UI reads these so that its checks and labels always match the server's configuration.
+        "limits": {"max_image_bytes": settings.max_image_bytes, "max_video_bytes": settings.max_video_bytes,
+                   "max_sample_bytes": settings.max_ransomware_file_bytes},
     }
 
 
