@@ -1,4 +1,4 @@
-# CyberShield 4.0.1
+# CyberShield 4.0.2
 
 **An AI-assisted, local-first platform for cyber-threat triage with explainable results.**
 Under the ICTI (International Cybersecurity and Technology Institute) initiative.
@@ -48,7 +48,7 @@ builds. An organisation's **App Control for Business** policy blocks any file it
 not allow, whatever its reputation. Python then reports
 `ImportError: DLL load failed while importing … An Application Control policy has blocked this file`.
 
-How CyberShield 4.0.1 handles this:
+How CyberShield handles this (since 4.0.1):
 
 | Library | Needed for | If blocked |
 |---|---|---|
@@ -127,7 +127,7 @@ Every analysis returns the same structure (`schema_version: "4.0"`):
 | `findings[]` | `{id, title, severity, category, source, evidence, detail, verified, span?}` — `source` is `heuristic`, `ai`, `provenance`, `static`, `yara` or `threat_intel` |
 | `checks[]` | detection breakdown: `pass` / `flag` / `info` / `not_performed` / `error` |
 | `ai` | `{used, status, model, error, attempts}` — status `completed`, `unavailable`, `invalid_response`, `not_used`, `partial` |
-| `analysis_status` | `completed` or `degraded` (AI requested but unavailable) |
+| `analysis_status` | `completed`, `degraded` (AI requested but unavailable) or `partial` (a static-triage module failed) |
 | `limitations[]` | method-specific caveats |
 | `indicators[]`, `evidence[]` | legacy fields, derived from `findings` |
 
@@ -135,18 +135,24 @@ Every analysis returns the same structure (`schema_version: "4.0"`):
 each module states its thresholds in the result. **AI grounding:** the model must quote
 evidence; quotes are verified against the submitted input. Unfound quotes are shown as
 "AI · unverified" and never scored; quotes that repeat a heuristic finding corroborate it
-without double-counting. The model can raise risk only through grounded findings and can
-never lower the deterministic result. A model failure never yields a "safe" result.
+without double-counting. In URL, email and ransomware-text analysis the model can raise risk
+only through grounded findings (its own risk label and verdict are shown, never merged), and it
+can never lower the deterministic result. The deepfake module is the documented exception: a
+vision model's observations cannot be quoted, so its risk is used but capped at MEDIUM. A model
+failure never yields a "safe" result.
 
 ## Modules
 
 ### URL analysis — `POST /api/url/check` `{url, use_ai}`
 ✅ WHATWG-style normalization (defanged input, backslashes, missing scheme, IDNA) ·
-registered domain via the offline Public Suffix List · IP literals and decimal/hex/octal
-obfuscated IPs · user-info · punycode decoding, mixed-script labels and confusable
-skeletons against ~35 brands · typosquatting (edit distance ≥ 6-letter brands, digit
-substitution) · brand tokens outside official domains and official domains embedded in
-subdomains (`paypal.com.evil.top`) · brand domains in paths · abuse-weighted TLDs ·
+registered domain via the offline Public Suffix List · IP literals and decimal/hex/octal/shorthand
+obfuscated IPs (`3232235777`, `0xC0A80101`, `127.1`) · user-info · punycode decoding, mixed-script
+labels (ordinary Japanese, Korean and Chinese script combinations allowed; Latin mixed with another
+script flagged) and confusable skeletons against ~35 brands · typosquatting (edit distance ≥
+6-letter brands, digit substitution) · brand tokens outside official domains (in the registered
+name: high; only in a subdomain: medium; brand-named tenants of shared platforms such as
+`*.ngrok.io` are not official) and official domains embedded in subdomains
+(`paypal.com.evil.top`) · brand domains in paths (whole host names) · abuse-weighted TLDs ·
 shared-hosting suffixes · shorteners · URLs embedded in redirect parameters · executable
 and double-extension downloads · port, length, encoding, hyphenation, cleartext credential pages.
 ⏳ WHOIS/domain age, DNS, redirect-chain following, TLS inspection. The URL is never fetched.
@@ -155,8 +161,9 @@ and double-extension downloads · port, length, encoding, hyphenation, cleartext
 ✅ Severity-weighted rules (English + Russian): urgency, account threats, credential
 requests, verification lures, click pressure, payment/prize lures, BEC (bank-detail
 changes, secrecy, executive requests), attachment and enable-macro lures, generic
-greetings, organization mentions · sender checks from pasted headers: display-name
-spoofing, look-alike sender domains, Reply-To mismatch, recorded SPF/DKIM/DMARC failures ·
+greetings, organization mentions · sender checks from pasted headers (folded header lines
+are unfolded): display-name spoofing, look-alike sender domains, Reply-To mismatch, recorded
+SPF/DKIM/DMARC failures from `Authentication-Results` and `Received-SPF` ·
 every link analysed by the URL engine · character spans for in-context highlighting.
 ⏳ .eml/MIME parsing, HTML link-text mismatch, other languages (AI review only).
 
@@ -199,7 +206,8 @@ drawer, delete. `GET /api/history/{id}`.
 
 ### Evaluation — `GET /api/evaluation/`
 ✅ Pipeline: `python -m backend.evaluation …` (see `evaluation/README.md`). Reports include
-confusion matrix, metrics with 95 % Wilson intervals, coverage, dataset hash and
+confusion matrix, accuracy/precision/recall with 95 % Wilson intervals (F1, specificity, FPR,
+FNR and MCC as point estimates), coverage, dataset hash and
 provenance, configuration and versions. **No benchmark has been run yet** because no
 labelled dataset was reachable from the build environment; every panel shows
 **NOT YET MEASURED** until you run one.
@@ -224,8 +232,8 @@ CyberShield has **no user accounts** and is designed for a single user on their 
 ## Testing
 
 ```bash
-pip install -r requirements-dev.txt
-python -m pytest            # whole suite; no network, no real model
+pip install -r requirements-dev.txt -r requirements-optional.txt
+python -m pytest            # whole suite (328 tests); no network, no real model
 python scripts/smoke_test.py --base http://127.0.0.1:8000   # against a running server
 ```
 
@@ -239,4 +247,8 @@ URL, provider keys cleared) so it never touches your data or calls a real model.
 * No measured accuracy yet (see Evaluation).
 * Threat-intelligence providers verified only against mocked responses.
 * Rule coverage for messages: English and Russian; UI translations are partial (navigation and headings).
+* Text and files that *describe* ransomware (training material, incident reports) contain the same phrases
+  as ransom notes and can be reported as ransomware-associated.
+* A brand-named site on a shared platform (e.g. `<brand>.github.io`) is reported as impersonation unless it
+  is listed as an official domain in `backend/services/url_intel.py`.
 * Not suitable for exposure beyond localhost without adding authentication and TLS.

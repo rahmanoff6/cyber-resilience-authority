@@ -187,7 +187,7 @@
       <input type="file" id="df-file" accept=".jpg,.jpeg,.png,.webp,.bmp,.mp4,.avi,.mov,.mkv,.webm" hidden />
       <div class="dropzone-body" id="df-drop-body">
         <strong>Drop an image or video, or click to choose</strong>
-        <span class="muted small">JPG · PNG · WEBP · BMP up to 25 MB · MP4 · MOV · AVI · MKV · WEBM up to 100 MB. Content is validated, not just the extension.</span>
+        <span class="muted small">JPG · PNG · WEBP · BMP up to <span data-limit="max_image_bytes">25 MB</span> · MP4 · MOV · AVI · MKV · WEBM up to <span data-limit="max_video_bytes">100 MB</span>. Content is validated, not just the extension.</span>
       </div>
     </div>
     <div class="input-foot">
@@ -230,7 +230,7 @@
         <input type="file" id="rw-file-input" hidden />
         <div class="dropzone-body" id="rw-drop-body">
           <strong>Drop a suspicious file, or click to choose</strong>
-          <span class="muted small">Any type up to 25 MB. The sample is parsed in memory and never executed or extracted.</span>
+          <span class="muted small">Any type up to <span data-limit="max_sample_bytes">25 MB</span>. The sample is parsed in memory and never executed or extracted.</span>
         </div>
       </div>
       <div class="input-foot">

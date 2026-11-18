@@ -29,7 +29,11 @@ def _compile(*patterns: str) -> tuple[re.Pattern[str], ...]:
 
 _FILES = r"(?:files|documents|data|photos|pictures|databases|backups|network|servers?|computers?|systems?)"
 _BENIGN_ENCRYPTION_CONTEXT = (r"(?!\s+(?:at\s+rest|in\s+transit|by\s+default|end[- ]to[- ]end|using|with|via|"
-                              r"before|when|during|automatically|on\s+(?:disk|the\s+server)))")
+                              r"before|when|during|automatically|on\s+(?:disk|the\s+server)|"
+                              r"in\s+(?:the\s+|our\s+)?cloud|so\s+(?:that|only)|for\s+(?:your\s+)?(?:security|privacy|protection)))"
+                              # product wording: "your files are encrypted and synced / backed up / stored safely"
+                              r"(?![\s,]+and\s+(?:synced|synchroni[sz]ed|backed\s+up|stored|kept|protected|safe|secure|"
+                              r"uploaded|saved|replicated|private))")
 
 RANSOM_NOTE = RuleGroup(
     "ransom_note", "Ransom-note phrase", "high", "ransom_note",

@@ -27,9 +27,17 @@ def main() -> None:
         print(json.dumps(client.get("/api/health").json()["ai"], indent=2))
         for path, payload in CASES:
             r = client.post(path, json=payload)
-            body = r.json()
-            print(f"{r.status_code} {path:24} risk={body.get('risk_level'):8} status={body.get('analysis_status'):9} "
-                  f"ai={body.get('ai', {}).get('status')}  {list(payload.values())[0][:60]!r}")
+            try:
+                body = r.json()
+            except ValueError:
+                body = {}
+            if not isinstance(body, dict):
+                body = {}
+            # Failed requests (422/429/500) have no risk_level; print them instead of crashing.
+            detail = "" if r.is_success else f"  detail={str(body.get('detail', r.text))[:120]!r}"
+            print(f"{r.status_code} {path:24} risk={str(body.get('risk_level')):8} "
+                  f"status={str(body.get('analysis_status')):9} ai={(body.get('ai') or {}).get('status')}  "
+                  f"{list(payload.values())[0][:60]!r}{detail}")
 
 
 if __name__ == "__main__":

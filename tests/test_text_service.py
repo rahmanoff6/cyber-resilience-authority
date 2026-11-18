@@ -110,6 +110,45 @@ def test_ai_unavailable_is_degraded_not_safe():
     assert result["indicators"], "legacy indicators must still be present"
 
 
+def test_folded_authentication_results_are_read():
+    # Mail clients show raw headers folded over several lines.
+    text = ("From: Billing <billing@example.com>\n"
+            "Authentication-Results: mx.google.com;\n"
+            "       dkim=pass header.i=@example.com;\n"
+            "       spf=fail (google.com: domain of x does not designate) smtp.mailfrom=example.com;\n"
+            "       dmarc=fail (p=REJECT) header.from=example.com\n\nPlease review the invoice.")
+    result = fallback_phishing_detection(text)
+    assert "text.auth_failure" in finding_ids(text)
+    assert result["sender"]["authentication_results"] == ["dmarc=fail", "spf=fail"]
+
+
+def test_received_spf_failure_is_read():
+    text = "From: Billing <billing@example.com>\nReceived-SPF: Fail (domain of x does not designate 1.2.3.4)\n\nHello."
+    assert fallback_phishing_detection(text)["sender"]["authentication_results"] == ["spf=fail"]
+    passing = "From: Billing <billing@example.com>\nReceived-SPF: pass (domain of x designates 1.2.3.4)\n\nHello."
+    assert "text.auth_failure" not in finding_ids(passing)
+
+
+def test_sender_on_common_word_domain_is_not_a_lookalike():
+    text = "From: Billing <billing@finance-corp.com>\n\nYour statement is ready."
+    assert "text.sender_lookalike" not in finding_ids(text)
+
+
+def test_link_that_used_to_crash_the_url_engine():
+    result = fallback_phishing_detection("Big sale at https://shop.example.com/100%-50%-20%-10%-5%-1% today")
+    assert result["links"][0]["registered_domain"] == "example.com"
+
+
+def test_evidence_spans_index_the_original_text():
+    from backend.services.analysis_utils import locate_evidence
+    text = "Hello… we noticed\nunusual activity on your account."
+    start, end = locate_evidence("we noticed unusual activity", text)
+    assert text[start:end] == "we noticed\nunusual activity"
+    text = "İstanbul office: please verify your password"
+    start, end = locate_evidence("verify your password", text)
+    assert text[start:end] == "verify your password"
+
+
 def test_prompt_delimiters_are_neutralized(monkeypatch):
     captured = {}
 

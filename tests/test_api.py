@@ -148,3 +148,47 @@ def test_remote_clients_refused_by_default():
 def test_reserved_addresses_are_never_sent(client):
     body = client.post("/api/threat-intel/lookup", json={"indicator": "203.0.113.7"}).json()
     assert body["lookup_status"] == "not_applicable" and body["scan_id"] is None
+
+
+# ── 4.0.2 regressions ──────────────────────────────────────────────────────────
+def test_percent_sign_url_returns_a_result_not_500(client):
+    url = "https://example.com/100%-50%-20%-10%-5%-1%"
+    assert client.post("/api/url/check", json={"url": url, "use_ai": False}).status_code == 200
+    text = client.post("/api/text/check", json={"text": f"Big sale at {url} today", "use_ai": False})
+    assert text.status_code == 200 and text.json()["links"]
+
+
+def test_health_reports_configured_upload_limits(client):
+    limits = client.get("/api/health").json()["limits"]
+    assert limits == {"max_image_bytes": settings.max_image_bytes, "max_video_bytes": settings.max_video_bytes,
+                      "max_sample_bytes": settings.max_ransomware_file_bytes}
+
+
+def test_sample_size_message_uses_configured_limit(client, monkeypatch):
+    import dataclasses
+    from backend.routers import ransomware_router
+    monkeypatch.setattr(ransomware_router, "settings",
+                        dataclasses.replace(ransomware_router.settings, max_ransomware_file_bytes=1024 * 1024))
+    response = client.post("/api/ransomware/file-check", files={"file": ("big.bin", b"\x00" * (1024 * 1024 + 1))})
+    assert response.status_code == 413 and "1 MB" in response.json()["detail"]
+
+
+def test_ransomware_results_are_stored_through_the_shared_history_path(client):
+    body = client.post("/api/ransomware/check", json={"text": "Your files have been encrypted. Pay 1 BTC to decrypt."}).json()
+    stored = client.get(f"/api/history/{body['scan_id']}").json()
+    assert stored["scan_type"] == "ransomware" and stored["risk_level"] == body["risk_level"]
+
+
+def test_testserver_host_is_not_allowed_by_default():
+    import os
+    import subprocess
+    import sys
+    from pathlib import Path
+    root = Path(__file__).resolve().parent.parent
+    if (root / ".env").exists():
+        import pytest
+        pytest.skip("a local .env may set CYBERSHIELD_ALLOWED_HOSTS")
+    env = {k: v for k, v in os.environ.items() if k != "CYBERSHIELD_ALLOWED_HOSTS"}
+    out = subprocess.run([sys.executable, "-c", "from backend.config import settings; print(','.join(settings.allowed_hosts))"],
+                         cwd=root, env=env, capture_output=True, text=True, timeout=60)
+    assert out.stdout.strip() == "localhost,127.0.0.1,[::1]", out.stderr

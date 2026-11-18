@@ -60,8 +60,8 @@ python -m backend.evaluation --detector text --dataset evaluation/datasets/mails
 * Every run is archived in `evaluation/results/archive/`.
 
 Each report records: dataset file name, SHA-256 and provenance; split parameters; sample
-and class counts; confusion matrix; accuracy/precision/recall/F1/specificity/FPR/MCC with
-Wilson 95 % confidence intervals; two alternative operating points (risk ≥ medium,
+and class counts; confusion matrix; accuracy, precision and recall with Wilson 95 % confidence
+intervals; F1, specificity, FPR, FNR and MCC as point estimates; two alternative operating points (risk ≥ medium,
 risk ≥ high); coverage (decided / abstained / errors / degraded); up to 25 misclassified
 examples; detector thresholds and rule IDs; Python and package versions; git commit; the
 exact command line.

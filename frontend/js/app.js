@@ -18,7 +18,11 @@ const RISK_LABEL = { high: 'High', medium: 'Medium', low: 'Low', unknown: 'Uncla
 const MODULE_LABEL = { url: 'URL', text: 'Email / text', deepfake: 'Deepfake', ransomware: 'Ransomware text',
   ransomware_file: 'Static file', ioc: 'IOC lookup' };
 
+const MB = 1024 * 1024;
+const fmtMB = bytes => `${Number.isInteger(bytes / MB) ? bytes / MB : (bytes / MB).toFixed(1)} MB`;
 const state = {
+  // Upload limits: defaults match the server defaults and are replaced by /api/health (server .env).
+  limits: { max_image_bytes: 25 * MB, max_video_bytes: 100 * MB, max_sample_bytes: 25 * MB },
   section: 'dashboard', lang: 'en', files: { deepfake: null, ransomware: null },
   history: { type: 'all', risk: 'all', offset: 0, pageSize: 40 }, detailId: null,
   providers: [], evaluations: null, geo: null, lastInputs: {}, map: null, countryLayer: null,
@@ -262,6 +266,7 @@ function verdictFor(kind, d) {
       synthetic_declared_in_metadata: ['Synthetic media declared in metadata', 'The file itself states it was AI-generated.'],
       possible_manipulation_model_observation: ['Possible manipulation (model observation)', 'Preliminary — confirm with forensic tools.'],
       no_visible_indicators_model_observation: ['No visible manipulation indicators', 'Model observation only; good deepfakes often show none.'],
+      some_frames_flagged_model_observation: ['Some frames flagged (model observation)', 'Not a majority of the sampled frames — review the flagged frames; this is neither a manipulation verdict nor proof the video is genuine.'],
       unclassified: ['Unclassified', 'The vision model was unavailable and no provenance evidence exists. This is not a "genuine" verdict.'],
     })[d.classification] || (d.is_deepfake ? ['Manipulation indicators reported', ''] : ['No manipulation indicators reported', '']);
     case 'ransomware':
@@ -463,15 +468,16 @@ const ACTION_HANDLERS = {
   'run-deepfake': () => {
     const file = state.files.deepfake;
     if (!file) return toast('Choose an image or video first.', 'error');
-    const limit = /^video\//.test(file.type) || /\.(mp4|avi|mov|mkv|webm)$/i.test(file.name) ? 100 : 25;
-    if (file.size > limit * 1024 * 1024) return toast(`File exceeds the ${limit} MB limit.`, 'error');
+    const isVideo = /^video\//.test(file.type) || /\.(mp4|avi|mov|mkv|webm)$/i.test(file.name);
+    const limit = isVideo ? state.limits.max_video_bytes : state.limits.max_image_bytes;
+    if (file.size > limit) return toast(`File exceeds the ${fmtMB(limit)} limit.`, 'error');
     const form = new FormData(); form.append('file', file);
     runAnalysis('deepfake', 'deepfake', () => api('/deepfake/check', { method: 'POST', body: form }));
   },
   'run-ransomware-file': () => {
     const file = state.files.ransomware;
     if (!file) return toast('Choose a file first.', 'error');
-    if (file.size > 25 * 1024 * 1024) return toast('File exceeds the 25 MB limit.', 'error');
+    if (file.size > state.limits.max_sample_bytes) return toast(`File exceeds the ${fmtMB(state.limits.max_sample_bytes)} limit.`, 'error');
     const form = new FormData(); form.append('file', file);
     runAnalysis('ransomware-file', 'ransomware_file', () => api('/ransomware/file-check', { method: 'POST', body: form }));
   },
@@ -849,6 +855,7 @@ async function loadHealth() {
       : ai.available ? `AI · ${ai.configured_model} not installed` : 'AI offline · heuristics only';
     chipAi.title = ai.available ? `Ollama at ${ai.base_url}` : 'Ollama is not reachable; analyses run in degraded heuristic mode.';
     renderNativeStatus(h.capabilities?.native || {});
+    renderLimits(h.limits);
     const providers = h.threat_intelligence?.providers || [], configured = providers.filter(p => p.configured).length;
     const chipTi = $('#chip-ti');
     chipTi.className = `status-chip ${configured ? 'ok' : ''}`;
@@ -856,6 +863,15 @@ async function loadHealth() {
   } catch (_) {
     $('#chip-ai').className = 'status-chip off'; $('span', $('#chip-ai')).textContent = 'Backend unreachable';
   }
+}
+
+/* Upload limits configured on the server (CYBERSHIELD_MAX_*); older servers send none. */
+function renderLimits(limits) {
+  if (!limits || typeof limits !== 'object') return;
+  for (const key of Object.keys(state.limits)) {
+    if (Number.isFinite(limits[key]) && limits[key] > 0) state.limits[key] = limits[key];
+  }
+  $$('[data-limit]').forEach(el => { const v = state.limits[el.dataset.limit]; if (v) el.textContent = fmtMB(v); });
 }
 
 /* Optional native components (blocked or missing libraries disable one feature, never the app). */

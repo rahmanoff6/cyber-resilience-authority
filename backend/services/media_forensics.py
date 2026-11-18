@@ -27,10 +27,11 @@ if TYPE_CHECKING:  # annotations only; never imported at runtime here
 
 SUPPORTED_IMAGE_FORMATS = {"JPEG", "PNG", "WEBP", "BMP"}
 
+# Whole words only: "imagen" must not match the retouching plugin "Imagenomic", "veo" not "Veoh".
 GENERATOR_NAMES = re.compile(
-    r"(stable[ -]?diffusion|midjourney|dall[·\-\s]?e|adobe firefly|firefly|imagen|novelai|comfyui|automatic1111|"
-    r"invokeai|leonardo\.ai|ideogram|flux\.1|sdxl|runway|sora|veo|kling|pika)", re.IGNORECASE)
-EDITOR_NAMES = re.compile(r"(photoshop|lightroom|gimp|affinity|pixelmator|snapseed|facetune|picsart|canva|faceapp)",
+    r"\b(stable[ -]?diffusion|midjourney|dall[·\-\s]?e|adobe firefly|firefly|imagen|novelai|comfyui|automatic1111|"
+    r"invokeai|leonardo\.ai|ideogram|flux\.1|sdxl|runwayml|runway|sora|veo|kling|pika)\b", re.IGNORECASE)
+EDITOR_NAMES = re.compile(r"\b(photoshop|lightroom|gimp|affinity|pixelmator|snapseed|facetune|picsart|canva|faceapp)\b",
                           re.IGNORECASE)
 IPTC_AI_SOURCE = re.compile(rb"(compositeWithTrainedAlgorithmicMedia|trainedAlgorithmicMedia|algorithmicMedia)")
 

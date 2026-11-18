@@ -14,7 +14,7 @@ from typing import Any
 from backend.config import settings
 from backend.services.analysis_utils import (
     ai_meta, check, evidence_from_findings, finalize_result, finding, indicators_from_findings, locate_evidence,
-    max_risk, risk_from_findings, score_findings, validate_ai_indicator_objects)
+    risk_from_findings, score_findings, validate_ai_indicator_objects)
 from backend.services.file_triage import analyze_file_static
 from backend.services.file_triage.ransom_patterns import TEXT_RULE_GROUPS, find_families, first_match
 from backend.services.ollama_service import (
@@ -47,6 +47,8 @@ TEXT_LIMITATIONS = [
     "AI-reported indicators count only when their quoted evidence is found verbatim in the submitted text; "
     "unverified claims are shown but excluded from scoring.",
     "Rule-based matching can miss paraphrased, translated or obfuscated ransom notes.",
+    "Text that describes ransomware (training material, incident reports) can contain ransom-note phrases and be "
+    "flagged; the rules cannot tell a description from a real note.",
 ]
 
 
@@ -191,12 +193,13 @@ def _merge(heuristic: dict[str, Any], review: dict[str, Any], text: str) -> dict
     base = heuristic["findings"]
     ai_items = ground_ai_indicators(review["indicators"], text, base)
     findings = base + ai_items
-    # The model's own risk/verdict is used only when backed by grounded new AI evidence or a heuristic hit.
-    supported = any(_counts(item) for item in ai_items) or any(item["severity"] != "info" for item in base)
+    # Same rule as URL and email analysis: the model influences the result only through findings
+    # whose quoted evidence was located in the text and that add something new. Its self-reported
+    # risk_level and verdict are shown, never merged. Adding findings can only raise the score, so
+    # the model can never lower the deterministic result.
+    supported = any(_counts(item) for item in ai_items)
     risk = _text_risk(findings)
-    if supported:
-        risk = max_risk(risk, review["risk_level"])
-    is_ransomware = _is_ransomware(findings) or (review["is_ransomware"] and supported)
+    is_ransomware = _is_ransomware(findings)
     family = heuristic["ransomware_family"]
     if family == "unknown":
         family = _ai_family(review.get("ransomware_family"), text) or "unknown"
@@ -223,9 +226,11 @@ def _ai_check(review: dict[str, Any], supported: bool, grounded: int, unverified
     verdict = f"model verdict is_ransomware={review['is_ransomware']}, risk={review['risk_level']}"
     if review["is_ransomware"] and not supported:
         return check("ai_review", "AI-assisted review", "info",
-                     f"{verdict}; not supported by grounded or heuristic evidence, so it was not used ({counts}).")
+                     f"{verdict}; the model added no new evidence located in the text, so its verdict was not "
+                     f"used ({counts}).")
     status = "flag" if review["is_ransomware"] else "pass"
-    return check("ai_review", "AI-assisted review", status, f"{verdict} ({counts}).")
+    return check("ai_review", "AI-assisted review", status,
+                 f"{verdict} ({counts}); only grounded findings are scored, the verdict itself is not merged.")
 
 
 def _degraded(heuristic: dict[str, Any], exc: BaseException) -> dict[str, Any]:

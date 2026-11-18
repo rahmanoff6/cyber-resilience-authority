@@ -141,3 +141,110 @@ def test_ai_invalid_schema_is_degraded(monkeypatch):
     monkeypatch.setattr(url_service, "analyze_text_with_ollama", fake_ollama({"is_phishing": "yes"}))
     result = asyncio.run(analyze_url("https://example.com"))
     assert result["analysis_status"] == "degraded" and result["ai"]["status"] == "invalid_response"
+
+
+# ── 4.0.2 regressions (found in the 2026-11-18 code review) ────────────────────
+def test_literal_percent_signs_do_not_crash():
+    # Six '%' without a valid %XX escape used to raise AttributeError (HTTP 500).
+    result = run_heuristics("https://example.com/100%-50%-20%-10%-5%-1%")
+    encoding = next(f for f in result["findings"] if f["id"] == "url.encoding")
+    assert encoding["evidence"] == "%"
+
+
+def test_engine_raises_only_value_error_on_odd_input():
+    import random
+    corpus = ["%" * 12, "https://%%%%%%%%", "http://[::1", "https://a..b", "https://-a-.com", "http://0x/", "http://1.2.3.4.5/",
+              "https://xn--zz.com", "https://example.com:99999", "http://[fe80::1%25eth0]/", "https://ß.de", "http:\\\\\\\\",
+              "https://例え.テスト/%E0%A4%A", "hxxps://a[.]b[.]c/%%25%25", "https://a.b/" + "%" * 300, "https://@", "https://:@a.b"]
+    rng = random.Random(7)
+    alphabet = "abcxyz019.-_:/?#[]@!$&'()*+,;=%\\ ~^`{}|<>\"аерあア中‮"
+    corpus += ["https://" + "".join(rng.choice(alphabet) for _ in range(rng.randint(1, 40))) for _ in range(1500)]
+    for value in corpus:
+        try:
+            result = run_heuristics(value)
+        except ValueError:
+            continue
+        assert result["risk_level"] in {"low", "medium", "high"}, value
+        json.dumps(result)
+
+
+def test_backslash_directly_after_scheme_is_followed_like_a_browser():
+    result = run_heuristics("http:\\\\evil.com\\login")
+    assert result["url"]["hostname"] == "evil.com"
+    assert "url.backslash" in {f["id"] for f in result["findings"]}
+
+
+@pytest.mark.parametrize("url", ["https://日本レジストリサービス.jp/", "https://ドメイン名例.jp/", "https://한국인터넷정보센터.한국/"])
+def test_cjk_labels_are_not_mixed_script(url):
+    result = run_heuristics(url)
+    assert "url.mixed_script" not in {f["id"] for f in result["findings"]}
+    assert result["risk_level"] == "low", result["findings"]
+
+
+def test_latin_mixed_with_other_scripts_is_still_mixed():
+    assert "url.mixed_script" in ids("https://paypal中国.com/")
+    assert "url.mixed_script" in ids("https://xn--pypal-4ve.com/")
+
+
+@pytest.mark.parametrize("url", ["https://my-cloud.net/", "https://cloud.com/", "https://finance-news.com/",
+                                 "https://finance.ua/"])
+def test_common_words_near_brands_are_not_typosquats(url):
+    assert "url.typosquatting" not in ids(url)
+    assert run_heuristics(url)["is_phishing"] is False
+
+
+@pytest.mark.parametrize("url,brand", [("https://icl0ud-verify.com/", "icloud"), ("https://binanse.com/", "binance")])
+def test_real_typosquats_of_those_brands_still_detected(url, brand):
+    finding = next(f for f in run_heuristics(url)["findings"] if f["id"] == "url.typosquatting")
+    assert brand in finding["title"]
+
+
+@pytest.mark.parametrize("url", ["https://microsoft.ngrok.io/login", "https://paypal.com.de/webscr"])
+def test_brand_named_hosts_on_shared_platforms_are_not_official(url):
+    # The country-code rule (google.de) used to accept any suffix ending in two letters.
+    result = run_heuristics(url)
+    assert "url.brand_impersonation" in {f["id"] for f in result["findings"]}
+    assert result["risk_level"] == "high" and result["is_phishing"] is True
+
+
+@pytest.mark.parametrize("url", ["https://google.co.uk/", "https://amazon.de/", "https://www.amazon.co.jp/",
+                                 "https://google.github.io/styleguide/", "https://github.blog/", "https://amazon.jobs/",
+                                 "https://outlook.office365.com/mail", "https://www.virustotal.com/gui/domain/example.com",
+                                 "https://example.com/img.compressed/logo.png", "https://example.org/about.me",
+                                 "https://@example.com/", "https://bücher.de/"])
+def test_more_legitimate_urls_are_low_risk(url):
+    result = run_heuristics(url)
+    assert result["risk_level"] == "low" and result["is_phishing"] is False, (url, result["findings"])
+
+
+def test_brand_only_in_subdomain_is_medium_evidence():
+    result = run_heuristics("https://apple.stackexchange.com/questions")
+    finding = next(f for f in result["findings"] if f["id"] == "url.brand_in_subdomain")
+    assert finding["severity"] == "medium" and result["is_phishing"] is False
+    # Combined with other phishing signals it still reaches high.
+    assert run_heuristics("https://paypal.secure-login.top/")["risk_level"] == "high"
+
+
+def test_dot_com_path_is_executable_only_as_double_extension():
+    assert "url.executable_download" not in ids("https://web.archive.org/web/2020/https://example.com")
+    double = next(f for f in run_heuristics("https://example.com/invoice.pdf.com")["findings"]
+                  if f["id"] == "url.executable_download")
+    assert double["severity"] == "high"
+
+
+def test_brand_domain_in_path_needs_whole_host_name():
+    assert "url.brand_in_path" in ids("https://example.org/www.paypal.com/login")
+    assert "url.brand_in_path" not in ids("https://example.com/blog/chat.messages")
+
+
+def test_userinfo_evidence_is_the_userinfo():
+    finding = next(f for f in run_heuristics("https://paypal.com@evil.com/")["findings"] if f["id"] == "url.userinfo")
+    assert finding["evidence"] == "paypal.com@"
+
+
+@pytest.mark.parametrize("url,address", [("http://127.1/", "127.0.0.1"), ("http://10.1.257/", "10.1.1.1"),
+                                         ("http://3232235777/", "192.168.1.1")])
+def test_shorthand_ipv4_hosts_are_recognised(url, address):
+    finding = next(f for f in run_heuristics(url)["findings"] if f["id"] == "url.obfuscated_ip")
+    assert address in finding["detail"]
+    assert "url.obfuscated_ip" not in ids("http://1.2.3.4/")

@@ -21,7 +21,7 @@ from backend import native
 from backend.config import settings
 from backend.services import media_forensics as mf
 from backend.services.analysis_utils import (
-    ai_meta, check, finalize_result, finding, validate_ai_indicator_objects,
+    SEVERITY_RANK, ai_meta, check, finalize_result, finding, max_risk, validate_ai_indicator_objects,
 )
 from backend.services.ollama_service import (
     OllamaError, ai_status_from_exception, analyze_image_with_ollama, verdict_schema,
@@ -46,7 +46,8 @@ LIMITATIONS = [
 
 
 def _cap(risk: str) -> str:
-    return "medium" if risk == "high" else risk
+    """Limit a model-reported risk to MODEL_RISK_CAP (an unvalidated detector cannot reach HIGH)."""
+    return MODEL_RISK_CAP if SEVERITY_RANK.get(risk, -1) > SEVERITY_RANK[MODEL_RISK_CAP] else risk
 
 
 def _model_findings(ai: dict, frame: int | None = None) -> list[dict]:
@@ -57,16 +58,22 @@ def _model_findings(ai: dict, frame: int | None = None) -> list[dict]:
             for item in ai["indicators"]]
 
 
-def _classify(provenance: list[dict], model_risk: str | None, model_flag: bool | None) -> tuple[str, bool, str]:
-    """Return (risk_level, is_deepfake, classification)."""
+def _classify(provenance: list[dict], model_risk: str | None, model_flag: bool | None,
+              some_frames_flagged: bool = False) -> tuple[str, bool, str]:
+    """Return (risk_level, is_deepfake, classification).
+
+    ``some_frames_flagged``: video only — the model flagged at least one sampled frame, but not
+    a majority, so the media is not called manipulated and not called clean either.
+    """
     if any(f["severity"] == "high" and f["category"] == "provenance" for f in provenance):
         return "high", True, "synthetic_declared_in_metadata"
     if model_risk is None:
         return "unknown", False, "unclassified"
-    risk = _cap(model_risk)
     if model_flag:
-        return risk if risk != "low" else "medium", True, "possible_manipulation_model_observation"
-    return risk, False, "no_visible_indicators_model_observation"
+        return _cap(max_risk(model_risk, "medium")), True, "possible_manipulation_model_observation"
+    if some_frames_flagged:
+        return _cap(max_risk(model_risk, "medium")), False, "some_frames_flagged_model_observation"
+    return _cap(model_risk), False, "no_visible_indicators_model_observation"
 
 
 def _explanation(classification: str, model_text: str | None) -> str:
@@ -78,6 +85,9 @@ def _explanation(classification: str, model_text: str | None) -> str:
                                                    "manipulation. Treat as preliminary; confirm with forensic tools.",
         "no_visible_indicators_model_observation": "The vision model did not report visible manipulation artifacts. "
                                                    "High-quality deepfakes frequently show none.",
+        "some_frames_flagged_model_observation": "The vision model flagged some sampled frames, but not a majority. "
+                                                 "Inspect the flagged frames; this is neither a manipulation verdict "
+                                                 "nor evidence that the video is genuine.",
     }[classification]
     return base + (f" Model notes: {model_text}" if model_text else "")
 
@@ -206,7 +216,8 @@ async def analyze_video_bytes(data: bytes, filename: str, suffix: str) -> dict:
         checks.append(check("vision_model", "Vision-model frame review", "error", "Model unavailable"))
     checks += [check("temporal", "Temporal consistency analysis", "not_performed", "No temporal forensic model installed"),
                check("av_sync", "Audio-visual synchronisation", "not_performed", "Not implemented")]
-    risk, is_deepfake, classification = _classify(provenance, model_risk, model_flag)
+    risk, is_deepfake, classification = _classify(provenance, model_risk, model_flag,
+                                                  some_frames_flagged=bool(results) and flagged > 0)
     note = f"Reviewed {len(results)} of {len(frames)} sampled frames; {flagged} flagged." if results else None
     result = {
         "is_deepfake": is_deepfake, "risk_level": risk, "classification": classification,
