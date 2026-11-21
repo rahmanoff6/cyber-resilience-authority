@@ -491,10 +491,8 @@ def _explain(result: dict) -> str:
     domain = result["url"]["registered_domain"]
     findings = [f for f in findings if f["severity"] != "info"]
     if not findings:
-        fetched = ("The page and its registration record were checked (deep scan)" if result.get("deep_scan")
-                   else "The URL was not fetched")
-        return (f"No phishing indicators were found for '{domain}'. {fetched} and no reputation lookup was "
-                "performed, so this does not establish that it is safe.")
+        checked = " The page and its domain registration were checked too." if result.get("deep_scan") else ""
+        return f"No phishing indicators were found for '{domain}'.{checked}"
     order = {"high": 0, "medium": 1, "low": 2, "info": 3}
     top = sorted(findings, key=lambda f: order[f["severity"]])[:3]
     parts = "; ".join(f"{f['title']} ({f['severity']})" for f in top)

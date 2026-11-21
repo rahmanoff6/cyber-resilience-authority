@@ -257,12 +257,7 @@ function renderMeta(data, extra = []) {
     ['Qualitative confidence', `${data.confidence || '-'}${data.confidence_basis ? ` (${data.confidence_basis})` : ''}`], ...extra,
   ];
   return `<div class="report-section"><h3>Methodology</h3><div class="meta-grid">${items.map(([k, v]) =>
-    `<div class="meta-item"><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('')}</div>
-    <p class="muted small" style="margin-top:8px">${esc(data.confidence_note || 'Confidence is qualitative, not a calibrated probability.')} ${esc(data.disclaimer || '')}</p></div>`;
-}
-function renderLimitations(list) {
-  if (!Array.isArray(list) || !list.length) return '';
-  return `<div class="report-section"><h3>Limitations</h3><ul class="limitations">${list.map(l => `<li>${esc(l)}</li>`).join('')}</ul></div>`;
+    `<div class="meta-item"><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('')}</div></div>`;
 }
 function kvTable(rows) {
   return `<table class="kv">${rows.filter(([, v]) => v !== undefined && v !== null && v !== '').map(([k, v, raw]) =>
@@ -295,27 +290,27 @@ function verdictFor(kind, d) {
       return d.is_phishing ? ['Phishing indicators detected', 'Treat as malicious until verified through another channel.']
         : r === 'medium' ? ['Suspicious characteristics', 'Some indicators present; review the evidence.']
         : r === 'unknown' ? ['Unclassified', 'Insufficient evidence to classify.']
-        : ['No strong phishing indicators', 'Not proof of safety, only that the implemented checks found nothing strong.'];
+        : ['No strong phishing indicators', 'This is not a guarantee of safety.'];
     case 'deepfake': return ({
       synthetic_declared_in_metadata: ['Synthetic media declared in metadata', 'The file itself states it was AI-generated.'],
       possible_manipulation_model_observation: ['Possible manipulation (model observation)', 'Preliminary. Confirm with forensic tools.'],
-      no_visible_indicators_model_observation: ['No visible manipulation indicators', 'Model observation only; good deepfakes often show none.'],
-      some_frames_flagged_model_observation: ['Some frames flagged (model observation)', 'Not a majority of the sampled frames. Review the flagged frames; this is neither a manipulation verdict nor proof the video is genuine.'],
-      possible_synthetic_face_ml_classifier: ['Possible GAN-generated face (DeepEye)', 'The face classifier scored the face as synthetic. Preliminary, capped at medium.'],
-      no_synthetic_face_indicators_ml_classifier: ['Unclassified: DeepEye found no GAN indicators', 'DeepEye misses many current generators, so this is not a "genuine" verdict. Face swaps and edits are outside what it detects.'],
-      weak_synthetic_face_signal_ml_classifier: ['Weak synthetic-face signal (DeepEye)', 'Below the alert threshold. Inspect the image; this is not a manipulation verdict.'],
-      unclassified: ['Unclassified', 'The vision model was unavailable and no provenance evidence exists. This is not a "genuine" verdict.'],
+      no_visible_indicators_model_observation: ['No visible manipulation indicators', 'Good deepfakes can still pass this check.'],
+      some_frames_flagged_model_observation: ['Some frames flagged (model observation)', 'A minority of the sampled frames was flagged. Review those frames.'],
+      possible_synthetic_face_ml_classifier: ['Possible GAN-generated face (DeepEye)', 'The face classifier scored this face as AI-generated.'],
+      no_synthetic_face_indicators_ml_classifier: ['Unclassified: DeepEye found no GAN indicators', 'Not proof that the image is genuine.'],
+      weak_synthetic_face_signal_ml_classifier: ['Weak synthetic-face signal (DeepEye)', 'Below the alert threshold. Inspect the image.'],
+      unclassified: ['Unclassified', 'Not enough evidence either way.'],
     })[d.classification] || (d.is_deepfake ? ['Manipulation indicators reported', ''] : ['No manipulation indicators reported', '']);
     case 'ransomware':
       return d.is_ransomware ? [`Ransomware indicators detected${d.ransomware_family && d.ransomware_family !== 'unknown' ? ` · ${d.ransomware_family}` : ''}`,
-        'Text triage, not confirmation that a host is compromised.'] : ['No strong ransomware indicators', 'A family-name mention alone is not evidence of infection.'];
+        'Based on the text only.'] : ['No strong ransomware indicators', 'No ransom-note patterns were found.'];
     case 'memory':
-      return d.is_malware ? [`Malware detected in ${d.malware_rows} of ${d.rows_analyzed} memory dump(s)`, 'MemGuard model verdict on VolMemLyzer features: triage, not proof.']
-        : ['No malware detected in the memory features', 'Model scores below the malware threshold; dataset-specific model.'];
+      return d.is_malware ? [`Malware detected in ${d.malware_rows} of ${d.rows_analyzed} memory dump(s)`, 'MemGuard verdict on the memory features.']
+        : ['No malware detected in the memory features', 'Every dump scored below the malware threshold.'];
     case 'ransomware_file':
-      return d.is_ransomware ? ['Ransomware-associated static indicators', 'Static triage only. The sample was not executed.']
-        : r === 'high' || r === 'medium' ? ['Suspicious static indicators', 'Review the findings; static analysis cannot observe behaviour.']
-        : ['No strong static indicators', 'Static triage cannot rule out malicious behaviour.'];
+      return d.is_ransomware ? ['Ransomware-associated static indicators', 'The file was inspected without running it.']
+        : r === 'high' || r === 'medium' ? ['Suspicious static indicators', 'Review the findings below.']
+        : ['No strong static indicators', 'The file was inspected without running it.'];
     case 'ioc': {
       const c = d.correlation || {};
       if (d.lookup_status === 'not_configured') return ['No provider configured', d.message || 'Add an API key to enable enrichment.'];
@@ -343,7 +338,6 @@ function renderReport(kind, d, opts = {}) {
   if (kind !== 'ioc') html += `<div class="report-section"><h3>Findings &amp; evidence</h3>${renderFindings(d.findings, d.indicators)}</div>`;
   html += renderChecks(d.checks);
   if (kind !== 'ioc') html += renderMeta(d, METAEXTRA[kind] ? METAEXTRA[kind](d) : []);
-  html += renderLimitations(d.limitations);
   const actions = ACTIONS[kind] ? ACTIONS[kind](d) : '';
   if (actions) html += `<div class="report-actions">${actions}</div>`;
   return html + '</div>';
@@ -386,8 +380,7 @@ function contribBars(items, positiveLabel, negativeLabel) {
       <span class="contrib-name">${esc(i.feature)}${i.value !== null && i.value !== undefined ? ` <small class="muted">= ${esc(i.value)}</small>` : ' <small class="muted">· not measured</small>'}</span>
       <span class="contrib-track"><span class="contrib-bar ${pos ? 'pos' : 'neg'}" style="width:${w}%;${pos ? 'left:50%' : `right:50%`}"></span></span>
       <span class="contrib-dir ${pos ? 't-high' : 't-low'}">${esc(pos ? positiveLabel : negativeLabel)}</span></div>`;
-  }).join('')}</div><p class="muted small">Contribution of each feature to the model's log-odds for this prediction (tree-path attribution, XGBoost approx_contribs).
-    ${items.some(i => i.value === null || i.value === undefined) ? 'A feature marked “not measured” was unknown, so the trees took their learned default branch for missing values; that branch still moves the score.' : ''}</p>`;
+  }).join('')}</div><p class="muted small">Each bar shows how much a feature pushed this score up or down${items.some(i => i.value === null || i.value === undefined) ? '; "not measured" means the value was unknown' : ''}.</p>`;
 }
 function reportedMetrics(m, source) {
   if (!m) return '';
@@ -404,9 +397,8 @@ function urlML(d) {
     <td>${esc(f.meaning)}</td><td><span class="reading ${esc(f.reading)}">${esc(f.value == null ? 'unknown' : `${f.value} · ${f.reading}`)}</span></td></tr>`).join('');
   return `<div class="report-section ml-section"><h3>${icon('i-ai')} PhishGuard ML model</h3>
     <div class="ml-head">${gauge(ml.probability, 'phishing score')}
-      <div class="ml-facts">${kvTable([['Model', ml.model], ['Mode', ml.mode === 'deep_scan' ? 'Deep scan (URL + page + RDAP)' : 'URL only (enable the deep scan for page and registration features)'],
-        ['Features known', `${ml.features_known} of ${ml.features_total}`], ['Influence on risk', ml.mode === 'deep_scan' ? 'capped at medium (≥ 80% score)' : 'capped at low (≥ 80% score)']])}
-      <p class="muted small">A model score is not a confidence. The model was trained on the 2015-era UCI dataset and leans heavily on HTTPS.</p></div></div>
+      <div class="ml-facts">${kvTable([['Model', ml.model], ['Mode', ml.mode === 'deep_scan' ? 'Deep scan (URL, page and registration)' : 'URL only (turn on the deep scan for more)'],
+        ['Features known', `${ml.features_known} of ${ml.features_total}`]])}</div></div>
     <h4>Why the model scored it this way</h4>${contribBars(ml.top_contributions, 'phishing', 'legitimate')}
     <details><summary>All 30 model features</summary><div class="table-wrap"><table class="data-table"><thead><tr><th>Feature</th><th>Source</th><th>Meaning of −1</th><th>Value</th></tr></thead><tbody>${rows}</tbody></table></div></details>
     ${reportedMetrics(ml.reported_metrics, ml.card_source)}</div>`;
@@ -474,7 +466,7 @@ const EXTRAS = {
       </tbody></table></div></div>`;
     if (d.ai_assessment) html += `<div class="report-section"><h3>Model review</h3><p class="explanation">${esc(d.ai_assessment.explanation)}</p>
       <p class="muted small">${esc(d.ai_assessment.grounded_indicators)} grounded / ${esc(d.ai_assessment.ungrounded_indicators ?? 0)} unverified model indicator(s).</p></div>`;
-    html += mlScoreSection(d.ml, 'TextShield ML model', 'spam_score', 'spam score', [['Model', d.ml?.model], ['Influence on risk', 'capped at low (spam is not phishing)']]);
+    html += mlScoreSection(d.ml, 'TextShield ML model', 'spam_score', 'spam score', [['Model', d.ml?.model]]);
     return html;
   },
   deepfake(d) {
@@ -488,24 +480,22 @@ const EXTRAS = {
     let html = `<div class="report-section"><h3>Media</h3>${kvTable([['File', d.filename], ['Size', m.size_bytes && `${fmtInt(m.size_bytes)} bytes`], ...rows])}</div>`;
     if (d.ela) {
       const img = d.ela.ela_image_png_base64 ? `<img alt="Error Level Analysis visualisation" src="data:image/png;base64,${esc(d.ela.ela_image_png_base64)}" />` : '<span class="muted small">ELA image is not stored in history.</span>';
-      html += `<div class="report-section"><h3>Error Level Analysis · heuristic aid</h3><div class="ela-figure">${img}
+      html += `<div class="report-section"><h3>Error Level Analysis</h3><div class="ela-figure">${img}
         ${kvTable([['Re-save quality', d.ela.quality], ['Mean error', d.ela.mean_error], ['99th-percentile error', d.ela.p99_error], ['Max error', d.ela.max_error]])}</div>
-        <p class="muted small">Bright regions recompress differently from their surroundings. Editing can cause this, but so can resaving, resizing and overlays. Not used for scoring.</p></div>`;
+        <p class="muted small">Bright areas recompressed differently from the rest of the image.</p></div>`;
     }
-    if (d.model_assessment) html += `<p class="muted small">Model raw risk: ${esc(d.model_assessment.risk_level)} → shown as ${esc(d.model_assessment.capped_risk)} (cap for an unvalidated detector).</p>`;
     if (d.ml && d.ml.fake_score != null) {
       html += mlScoreSection(d.ml, 'DeepEye face classifier', 'fake_score', 'synthetic-face score', [['Model', d.ml.model],
         ['Scored', d.ml.scope || (d.ml.frames ? `${d.ml.frames.length} frame(s) with a face` : null)],
         ['Face detector', d.ml.face?.detector ? `${d.ml.face.detector} (${d.ml.face.faces} face(s))` : null],
-        ['Influence on risk', 'capped at medium (≥ 80% score)'],
-        ['Scope', 'GAN-generated faces (StyleGAN-like); not face swaps or edits']]);
+      ]);
     }
     return html;
   },
   memory: d => memoryReport(d),
   ransomware(d) {
     return d.ransomware_family && d.ransomware_family !== 'unknown'
-      ? `<p class="muted small">Family reference: <b>${esc(d.ransomware_family)}</b>. A name alone does not establish infection.</p>` : '';
+      ? `<p class="muted small">Family named in the text: <b>${esc(d.ransomware_family)}</b></p>` : '';
   },
   ransomware_file(d) {
     const f = d.file || {};

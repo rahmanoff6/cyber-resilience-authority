@@ -145,11 +145,8 @@ def analyze_csv(data: bytes, filename: str) -> dict[str, Any]:
             category="memory_forensics", source="ml",
             evidence=(f"malware score {top:.3f}; {family} score {family_score:.2f}; "
                       f"rows {', '.join(str(p['row']) for p in rows_of[:8])}"),
-            detail="XGBoost models trained on CIC-MalMem-2022 VolMemLyzer features. "
-                   + ("Binary and multi-class models agree on malware." if agree else
-                      "The binary and multi-class models disagree for some rows; treat as uncertain. ")
-                   + (" The family category is uncertain (score below 0.6); the malware/benign decision is the "
-                      "stronger signal." if family_score < 0.6 else "")))
+            detail=("Both models agree that this is malware." if agree else "The two models disagree on some rows.")
+                   + (" The family label is uncertain (score below 0.6)." if family_score < 0.6 else "")))
     disagreements = [p["row"] for p in predictions if not p["models_agree"]]
     checks.append(check("memguard_binary", "Malware vs benign (binary model)", "flag" if malicious else "pass",
                         f"{len(malicious)} of {len(rows)} row(s) at or above {MALWARE_THRESHOLD}; "
@@ -171,10 +168,8 @@ def analyze_csv(data: bytes, filename: str) -> dict[str, Any]:
         risk = "low"
     card = model_card()
     explanation = (f"{len(malicious)} of {len(rows)} memory dump(s) were classified as malware "
-                   f"({', '.join(f'{k} {v}' for k, v in counts.items() if v)}). " if malicious else
-                   f"None of the {len(rows)} memory dump(s) reached the malware threshold. ")
-    explanation += ("Scores come from XGBoost models trained on the CIC-MalMem-2022 dataset; they are triage "
-                    "signals, not proof, and do not transfer reliably to other environments.")
+                   f"({', '.join(f'{k} {v}' for k, v in counts.items() if v)})." if malicious else
+                   f"None of the {len(rows)} memory dump(s) reached the malware threshold.")
     result = {
         "is_malware": bool(malicious), "risk_level": risk, "rows_analyzed": len(rows),
         "malware_rows": len(malicious), "family_counts": counts, "predictions": predictions[:200],

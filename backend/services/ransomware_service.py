@@ -98,15 +98,13 @@ def _text_risk(findings: list[dict[str, Any]]) -> str:
 def _heuristic_explanation(findings: list[dict[str, Any]], is_ransomware: bool, families: list[str]) -> str:
     titles = list(dict.fromkeys(item["title"] for item in findings
                                 if item["severity"] != "info" and item.get("verified", True)))[:5]
-    mention = (f" Family name(s) mentioned: {', '.join(families)} (a mention alone is not proof of infection)."
-               if families else "")
+    mention = f" Family name(s) mentioned: {', '.join(families)}." if families else ""
     if is_ransomware:
-        return (f"The text contains ransomware indicators: {'; '.join(titles)}.{mention} "
-                "This is text triage only; it does not confirm that a host is infected.")
+        return f"The text contains ransomware indicators: {'; '.join(titles)}.{mention}"
     if titles:
         return (f"Some ransomware-associated wording was found ({'; '.join(titles)}), but not enough for a "
                 f"ransomware verdict.{mention}")
-    return f"No ransomware indicators were found by the local rules.{mention} This does not prove the text is benign."
+    return f"No ransomware indicators were found in this text.{mention}"
 
 
 def fallback_ransomware_detection(text: str) -> dict[str, Any]:

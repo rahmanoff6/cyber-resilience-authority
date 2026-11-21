@@ -4,7 +4,7 @@ chcp 65001 >nul
 cd /d "%~dp0"
 echo.
 echo  ================================================
-echo   CyberShield 4.2.0 - Security Intelligence Workspace
+echo   CyberShield 4.2.1 - Security Intelligence Workspace
 echo  ================================================
 echo.
 
