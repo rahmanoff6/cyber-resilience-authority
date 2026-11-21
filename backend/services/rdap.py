@@ -13,6 +13,7 @@ from typing import Any
 
 import httpx
 
+from backend.http_client import async_client
 from backend.services.threat_intel.indicators import local_name_reason
 
 BOOTSTRAP_URL = "https://data.iana.org/rdap/dns.json"
@@ -79,7 +80,7 @@ async def lookup_domain(domain: str, *, client: httpx.AsyncClient | None = None)
         return {"status": "refused", "domain": domain, "error": "Local-only names are never sent to RDAP servers."}
     tld = domain.rsplit(".", 1)[-1]
     own = client is None
-    http = client or httpx.AsyncClient(timeout=httpx.Timeout(TIMEOUT_SECONDS), follow_redirects=True,
+    http = client or async_client(timeout=httpx.Timeout(TIMEOUT_SECONDS), follow_redirects=True,
                                        headers={"User-Agent": USER_AGENT, "Accept": "application/rdap+json"})
     try:
         server = await _server_for(tld, http)

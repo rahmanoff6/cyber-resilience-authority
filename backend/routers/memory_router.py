@@ -1,4 +1,5 @@
 """Memory forensics (MemGuard), mounted at ``/api/memory``."""
+import asyncio
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
@@ -24,7 +25,8 @@ async def check_memory(file: UploadFile = File(...), db: Session = Depends(get_d
     if len(content) > limit:
         raise HTTPException(status_code=413, detail=f"File exceeds the configured {limit // (1024 * 1024)} MB limit")
     try:
-        result = memguard.analyze_csv(content, filename)
+        # Scoring every row with both tree models is CPU work: keep it off the event loop.
+        result = await asyncio.to_thread(memguard.analyze_csv, content, filename)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     result["scan_id"] = record_scan(db, "memory", filename, result)
@@ -48,7 +50,7 @@ async def get_sample(name: str):
 
 
 @router.get("/model")
-async def model_info():
+def model_info():
     binary, multi = memguard.models()
     return {"binary": binary.describe(), "multiclass": multi.describe(), "features": memguard.feature_names(),
             "classes": list(memguard.CLASSES), "card": memguard.model_card()}

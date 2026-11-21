@@ -85,10 +85,11 @@ def test_registered_domain_uses_public_suffix_list():
     assert split_host("foo.github.io")[1] == "foo.github.io"
 
 
-def test_check_breakdown_includes_not_performed_items():
-    checks = {c["id"]: c["status"] for c in run_heuristics("https://example.com")["checks"]}
-    for item in ("dns", "whois", "redirect_chain", "tls", "reputation"):
-        assert checks[item] == "not_performed"
+def test_quick_scan_lists_only_checks_it_ran():
+    checks = run_heuristics("https://example.com")["checks"]
+    assert checks and all(c["status"] != "not_performed" for c in checks)
+    # Network checks appear only when the opt-in deep scan actually runs them.
+    assert not {c["id"] for c in checks} & {"dns", "whois", "redirect_chain", "tls", "reputation"}
 
 
 # ── Algorithms ────────────────────────────────────────────────────────────────

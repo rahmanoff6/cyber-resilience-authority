@@ -21,6 +21,7 @@ from typing import Any
 import httpx
 
 from backend.config import settings
+from backend.http_client import async_client
 
 logger = logging.getLogger("cybershield.ai")
 
@@ -74,7 +75,7 @@ def _extract_json(content: str) -> dict[str, Any]:
 
 async def _chat(payload: dict, timeout: float | None = None) -> dict[str, Any]:
     try:
-        async with httpx.AsyncClient(timeout=timeout or settings.ollama_timeout) as client:
+        async with async_client(timeout=timeout or settings.ollama_timeout) as client:
             response = await client.post(f"{settings.ollama_base_url}/api/chat", json=payload)
             response.raise_for_status()
             body = response.json()
@@ -170,7 +171,7 @@ def verdict_schema(verdict_key: str, *, extra: dict[str, Any] | None = None) -> 
 
 async def check_ollama_status() -> dict[str, Any]:
     try:
-        async with httpx.AsyncClient(timeout=4.0) as client:
+        async with async_client(timeout=4.0) as client:
             response = await client.get(f"{settings.ollama_base_url}/api/tags")
             response.raise_for_status()
             models = response.json().get("models", [])

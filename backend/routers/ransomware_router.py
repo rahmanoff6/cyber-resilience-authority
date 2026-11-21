@@ -1,4 +1,6 @@
+import asyncio
 from pathlib import Path
+
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
@@ -35,6 +37,6 @@ async def check_file(file: UploadFile = File(...), db: Session = Depends(get_db)
         raise HTTPException(status_code=400, detail="Uploaded file is empty")
     if len(content) > limit:
         raise HTTPException(status_code=413, detail=f"Sample exceeds the configured {limit // (1024 * 1024)} MB limit")
-    result = analyze_file_static(content, filename)
+    result = await asyncio.to_thread(analyze_file_static, content, filename)  # YARA and parsing are CPU work
     result["scan_id"] = record_scan(db, "ransomware_file", filename[:200], result)
     return result

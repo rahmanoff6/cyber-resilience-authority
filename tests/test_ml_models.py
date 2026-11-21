@@ -175,6 +175,7 @@ def test_memguard_samples_are_scored(name):
     else:
         assert result["is_malware"] and result["risk_level"] in {"medium", "high"}
         assert all(f["source"] == "ml" for f in result["findings"])
+    assert all(c["status"] != "not_performed" for c in result["checks"])  # no placeholder rows
     json.dumps(result)
 
 
@@ -268,11 +269,11 @@ def test_deepeye_failure_never_breaks_media_analysis(monkeypatch):
 
 
 # ── TextShield (optional) ─────────────────────────────────────────────────────
-def test_textshield_unavailable_is_reported_not_hidden(monkeypatch):
+def test_textshield_not_installed_adds_no_report_row(monkeypatch):
     monkeypatch.setattr(text_service.textshield, "status", lambda: {"available": False, "reason": "not installed"})
     result = asyncio.run(text_service.analyze_text("URGENT: verify your password now or lose access", use_ai=False))
-    row = next(c for c in result["checks"] if c["id"] == "ml_textshield")
-    assert row["status"] == "not_performed" and "ml" not in result
+    assert not any(c["id"] == "ml_textshield" for c in result["checks"]) and "ml" not in result
+    assert "+textshield" not in result["analysis_method"]
 
 
 def test_textshield_score_is_capped_at_low(monkeypatch):

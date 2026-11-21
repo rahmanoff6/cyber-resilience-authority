@@ -7,7 +7,7 @@ Optional and heavy: it needs PyTorch and sentence-transformers (several hundred 
 libraries) plus the trained ``NLP.pth``, which the hackathon repository did not include. The
 encoder is loaded with ``local_files_only=True`` so nothing is downloaded during an analysis;
 ``scripts/setup_textshield.py`` downloads it once, on request. Until all parts are present the
-email module reports this check as "not performed" with the reason.
+email module skips this check, and the AI Models page shows what is missing.
 """
 from __future__ import annotations
 

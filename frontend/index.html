@@ -6,7 +6,7 @@
   <meta name="color-scheme" content="dark" />
   <title>CyberShield | Security Intelligence Workspace</title>
   <link rel="stylesheet" href="/static/vendor/leaflet/leaflet.css" />
-  <link rel="stylesheet" href="/static/css/style.css" />
+  <link rel="stylesheet" href="/static/css/style.css?v=__ASSET_VERSION__" />
 </head>
 <body>
 <!-- Icon sprite (inline SVG: works offline and under the strict CSP) -->
@@ -98,7 +98,7 @@
     <div class="panel-head">
       <div>
         <h2><svg class="ico"><use href="#i-radar"/></svg> <span data-i18n="map_title">Global Threat Map</span></h2>
-        <p class="muted" data-i18n="map_sub">Real layers: attack sources reported by SANS DShield sensors, criminal networks listed by Spamhaus, and your own lookups. The animated arcs are a simulation weighted by the real feed.</p>
+        <p class="muted" data-i18n="map_sub">Real layers: attack sources reported by SANS DShield sensors, criminal networks listed by Spamhaus, and your own lookups. The animated arcs are a random simulation.</p>
       </div>
       <div class="map-tools">
         <span class="pill-label" id="map-basis">GEOGRAPHY</span>
@@ -110,7 +110,7 @@
       <label class="layer-toggle"><input type="checkbox" data-layer="dshield" checked /> <svg class="ico"><use href="#i-target"/></svg> Attack sources (DShield)</label>
       <label class="layer-toggle"><input type="checkbox" data-layer="spamhaus" checked /> <svg class="ico"><use href="#i-network"/></svg> Criminal networks (Spamhaus)</label>
       <label class="layer-toggle"><input type="checkbox" data-layer="lookups" checked /> <svg class="ico"><use href="#i-radar"/></svg> Your lookups</label>
-      <span class="layer-target" id="sim-targets">Simulated targets: the 10 countries with the most internet users</span>
+      <span class="layer-target" id="sim-targets"><b data-i18n="sim_targets_label">Simulated targets</b> <span data-i18n="sim_targets_value">random, any country online</span></span>
       <button type="button" class="btn btn-ghost btn-sm" data-action="sim-toggle" id="sim-toggle" aria-pressed="false"><svg class="ico"><use href="#i-pause"/></svg> Pause</button>
     </div>
     <div class="map-layout">
@@ -394,6 +394,7 @@
     <div class="loading" id="ioc-loading" hidden><span class="spinner"></span><span>Querying providers…</span></div>
   </div>
   <div id="ioc-result" class="report" hidden></div>
+  <div class="capabilities" data-module="threat-intel"></div>
 </section>
 
 <!-- ═════════════ AI MODELS ═════════════ -->
@@ -453,6 +454,6 @@
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
 <script src="/static/vendor/leaflet/leaflet.js"></script>
-<script src="/static/js/app.js"></script>
+<script src="/static/js/app.js?v=__ASSET_VERSION__"></script>
 </body>
 </html>

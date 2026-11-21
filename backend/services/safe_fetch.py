@@ -26,6 +26,7 @@ from urllib.parse import urljoin, urlsplit
 
 import httpx
 
+from backend.http_client import async_client
 from backend.services.threat_intel.indicators import ip_not_applicable_reason, local_name_reason
 
 MAX_BYTES = 2 * 1024 * 1024
@@ -109,7 +110,7 @@ async def fetch_page(url: str, *, client: httpx.AsyncClient | None = None, timeo
     """Download one HTML page under the rules in the module docstring. Never raises for network errors."""
     result = FetchResult(requested_url=url)
     own = client is None
-    http = client or httpx.AsyncClient(timeout=httpx.Timeout(timeout), follow_redirects=False,
+    http = client or async_client(timeout=httpx.Timeout(timeout), follow_redirects=False,
                                        headers={"User-Agent": USER_AGENT, "Accept": "text/html,*/*;q=0.5"})
     current = url
     try:

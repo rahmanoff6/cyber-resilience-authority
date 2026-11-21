@@ -1,3 +1,5 @@
+import asyncio
+import hashlib
 import logging
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -5,12 +7,13 @@ from pathlib import Path
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 
 from backend import native
 from backend.config import settings
 from backend.database import create_tables
+from backend.http_client import ssl_context
 from backend.routers import (deepfake_router, evaluation_router, history_router, memory_router, ml_router,
                              ransomware_router, system_router, text_router, threat_intel_router, url_router)
 from backend.security import SecurityMiddleware
@@ -19,11 +22,40 @@ from backend.version import APP_VERSION
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
+# index.html links these with "?v=<token>"; the token changes whenever either file changes.
+VERSIONED_ASSETS = ("js/app.js", "css/style.css")
+ASSET_VERSION_PLACEHOLDER = "__ASSET_VERSION__"
+
+
+class RevalidatedStaticFiles(StaticFiles):
+    """Static files that the browser must revalidate before reuse (a cheap 304 when unchanged).
+
+    Without a Cache-Control header browsers cache these files heuristically, so after an update a
+    normal reload could run the new index.html with an old app.js and style.css.
+    """
+
+    def file_response(self, *args, **kwargs):
+        response = super().file_response(*args, **kwargs)
+        response.headers["Cache-Control"] = "no-cache"
+        return response
+
+
+def asset_version() -> str:
+    digest = hashlib.sha256(APP_VERSION.encode())
+    for name in VERSIONED_ASSETS:
+        try:
+            info = (FRONTEND_DIR / name).stat()
+        except OSError:
+            continue
+        digest.update(f"|{name}:{info.st_size}:{info.st_mtime_ns}".encode())
+    return digest.hexdigest()[:12]
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     create_tables()
+    # Build the shared TLS context in a worker thread now, so the first status check does not wait for it.
+    asyncio.get_running_loop().run_in_executor(None, ssl_context)
     yield
 
 
@@ -81,9 +113,11 @@ async def health():
     }
 
 
-app.mount("/static", StaticFiles(directory=FRONTEND_DIR), name="static")
+app.mount("/static", RevalidatedStaticFiles(directory=FRONTEND_DIR), name="static")
 
 
 @app.get("/", include_in_schema=False)
-async def serve_index():
-    return FileResponse(FRONTEND_DIR / "index.html", headers={"Cache-Control": "no-cache"})
+def serve_index():
+    html = (FRONTEND_DIR / "index.html").read_text(encoding="utf-8")
+    return HTMLResponse(html.replace(ASSET_VERSION_PLACEHOLDER, asset_version()),
+                        headers={"Cache-Control": "no-cache"})

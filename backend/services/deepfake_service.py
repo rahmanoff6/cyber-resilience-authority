@@ -10,9 +10,12 @@ If the model is unavailable and no provenance evidence exists, the result is
 UNCLASSIFIED (risk ``unknown``), never a "genuine" verdict.
 
 OpenCV is imported lazily; if the OS blocks it, only video analysis is unavailable.
+Decoding, ELA, frame sampling and DeepEye are CPU work, so they run in worker threads
+(``asyncio.to_thread``) and never pause other requests.
 """
 from __future__ import annotations
 
+import asyncio
 import base64
 import io
 import os
@@ -47,7 +50,7 @@ LIMITATIONS = [
     "Error Level Analysis is a visual aid; resaving, resizing and overlays produce similar patterns.",
     "DeepEye (MobileNetV2) was trained on StyleGAN-generated faces vs FFHQ photos. It scores the largest detected "
     "face only and does not detect face swaps, edits or diffusion-model images; its influence is capped at MEDIUM.",
-    "No temporal-consistency or audio-visual sync model is installed.",
+    "Videos are judged from sampled still frames; motion and audio are not analysed.",
 ]
 ML_FAKE_ALERT = 0.8      # DeepEye fake score at which it flags the media (medium)
 ML_FAKE_NOTE = 0.5       # reported as a low-severity observation
@@ -143,16 +146,21 @@ def _explanation(classification: str, model_text: str | None) -> str:
     return base + (f" Model notes: {model_text}" if model_text else "")
 
 
-async def analyze_image_bytes(data: bytes, filename: str) -> dict:
+def _image_evidence(data: bytes):
     image = mf.load_image(data)
     provenance, meta = mf.provenance_findings(data, image)
     ela_stats, ela_check = mf.error_level_analysis(image)
+    return image, provenance, meta, ela_stats, ela_check, mf.prepare_for_model(image)
+
+
+async def analyze_image_bytes(data: bytes, filename: str) -> dict:
+    image, provenance, meta, ela_stats, ela_check, model_input = await asyncio.to_thread(_image_evidence, data)
     checks = [check("validation", "Content validation", "pass", f"{image.format} {image.width}×{image.height}"),
               mf.provenance_check(provenance), ela_check]
     findings = list(provenance)
     ai_info, model_risk, model_flag, model_text, status = None, None, None, None, "completed"
     try:
-        raw = await analyze_image_with_ollama(VISION_PROMPT, mf.prepare_for_model(image),
+        raw = await analyze_image_with_ollama(VISION_PROMPT, model_input,
                                               system=VISION_SYSTEM_PROMPT, schema=verdict_schema("is_deepfake"))
         ai = validate_ai_indicator_objects(raw, "is_deepfake")
         findings += _model_findings(ai)
@@ -165,12 +173,10 @@ async def analyze_image_bytes(data: bytes, filename: str) -> dict:
         ai_info = ai_meta(used=False, status=ai_status_from_exception(exc), model=settings.ollama_model,
                           error=type(exc).__name__)
         checks.append(check("vision_model", "Vision-model review", "error", f"Unavailable: {type(exc).__name__}"))
-    ml_finding, ml_row, ml_info = _deepeye_section(image)
+    ml_finding, ml_row, ml_info = await asyncio.to_thread(_deepeye_section, image)
     checks.append(ml_row)
     if ml_finding:
         findings.append(ml_finding)
-    checks.append(check("face_forensics", "Face-swap / face-edit detection", "not_performed",
-                        "No model for face swaps or local edits is installed."))
     ml_fake = ml_info.get("fake_score") if ml_info and "fake_score" in ml_info else None
     risk, is_deepfake, classification = _classify(provenance, model_risk, model_flag, ml_fake=ml_fake)
     result = {
@@ -260,11 +266,7 @@ def _deepeye_frames(frames: list[str]) -> tuple[dict | None, dict, dict | None]:
     return item, row, {"model": "DeepEye (MobileNetV2)", "fake_score": mean, "frames": per_frame}
 
 
-async def analyze_video_bytes(data: bytes, filename: str, suffix: str) -> dict:
-    container = mf.detect_video_container(data)
-    if container is None:
-        raise ValueError("File content is not a recognised MP4/MOV, AVI or MKV/WebM container")
-    native.require("media_video")  # fail before writing a temporary file
+def _sample_video(data: bytes, suffix: str):
     tmp_path = None
     try:
         with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as tmp:
@@ -275,6 +277,15 @@ async def analyze_video_bytes(data: bytes, filename: str, suffix: str) -> dict:
         if tmp_path and os.path.exists(tmp_path):
             os.unlink(tmp_path)
     provenance, _ = mf.provenance_findings(data, None)
+    return frames, info, provenance
+
+
+async def analyze_video_bytes(data: bytes, filename: str, suffix: str) -> dict:
+    container = mf.detect_video_container(data)
+    if container is None:
+        raise ValueError("File content is not a recognised MP4/MOV, AVI or MKV/WebM container")
+    native.require("media_video")  # fail before writing a temporary file
+    frames, info, provenance = await asyncio.to_thread(_sample_video, data, suffix)
     findings = list(provenance)
     checks = [check("validation", "Content validation", "pass", f"{container} container, {len(frames)} frames sampled"),
               mf.provenance_check(provenance)]
@@ -304,12 +315,10 @@ async def analyze_video_bytes(data: bytes, filename: str, suffix: str) -> dict:
         ai_info = ai_meta(used=False, status=ai_status_from_exception(last_error) if last_error else "error",
                           model=settings.ollama_model, error=type(last_error).__name__ if last_error else None)
         checks.append(check("vision_model", "Vision-model frame review", "error", "Model unavailable"))
-    ml_finding, ml_row, ml_info = _deepeye_frames(frames)
+    ml_finding, ml_row, ml_info = await asyncio.to_thread(_deepeye_frames, frames)
     checks.append(ml_row)
     if ml_finding:
         findings.append(ml_finding)
-    checks += [check("temporal", "Temporal consistency analysis", "not_performed", "No temporal forensic model installed"),
-               check("av_sync", "Audio-visual synchronisation", "not_performed", "Not implemented")]
     ml_fake = ml_info.get("fake_score") if ml_info else None
     risk, is_deepfake, classification = _classify(provenance, model_risk, model_flag,
                                                   some_frames_flagged=bool(results) and flagged > 0, ml_fake=ml_fake)
@@ -328,5 +337,5 @@ async def analyze_video_bytes(data: bytes, filename: str, suffix: str) -> dict:
               + ("+ollama-video-frames" if results else ""))
     return finalize_result(result, method=method,
                            model=settings.ollama_model if results else None, status=status, confidence="low",
-                           confidence_basis="sampled frames; no temporal forensic model", ai=ai_info,
+                           confidence_basis="based on sampled frames", ai=ai_info,
                            limitations=LIMITATIONS)
