@@ -3,14 +3,14 @@
 CyberShield binds to 127.0.0.1 and has no user accounts. The realistic attacks against
 such a service come from *web pages the user visits*, not from the network:
 
-* DNS rebinding – a hostile page rebinds its hostname to 127.0.0.1 and then reads the
+* DNS rebinding: a hostile page rebinds its hostname to 127.0.0.1 and then reads the
   API as same-origin. Mitigated by a strict Host-header allowlist.
-* Cross-site request forgery – multipart uploads are "simple" requests that skip CORS
+* Cross-site request forgery: multipart uploads are "simple" requests that skip CORS
   preflight. Mitigated by rejecting state-changing requests whose Origin /
   Sec-Fetch-Site show they came from another site.
-* Accidental exposure – if someone starts Uvicorn on 0.0.0.0, requests from non-loopback
+* Accidental exposure: if someone starts Uvicorn on 0.0.0.0, requests from non-loopback
   clients are refused unless CYBERSHIELD_ALLOW_REMOTE=1 is set deliberately.
-* Resource exhaustion – request bodies are capped before multipart parsing spools them
+* Resource exhaustion: request bodies are capped before multipart parsing spools them
   to disk, and analysis endpoints are rate-limited per client.
 
 All middleware here is pure ASGI so it also covers streaming bodies.

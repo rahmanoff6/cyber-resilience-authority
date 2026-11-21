@@ -15,7 +15,7 @@ responses in this project, not against the live service):
 Verdict mapping:
 
 * ``abuseConfidenceScore >= 75`` => malicious; ``>= 25`` => suspicious.
-* ``isWhitelisted`` (and score < 25) => harmless — AbuseIPDB's own allow-list of known
+* ``isWhitelisted`` (and score < 25) => harmless: AbuseIPDB's own allow-list of known
   good infrastructure.
 * Everything else, including ``totalReports == 0``, => **unknown**. AbuseIPDB is a
   report-driven abuse database: the absence of (or very few) reports in the last 90

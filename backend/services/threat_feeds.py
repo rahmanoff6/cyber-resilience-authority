@@ -1,13 +1,13 @@
 """Public threat feeds for the Global Security Map and Command Center (real data, refreshed on request).
 
-Sources (no API keys; downloads only — nothing about the user or their scans is sent):
+Sources (no API keys; downloads only, nothing about the user or their scans is sent):
 
-* SANS Internet Storm Center / DShield — the top attack-source IPs reported by DShield's
+* SANS Internet Storm Center / DShield: the top attack-source IPs reported by DShield's
   worldwide sensors (https://isc.sans.edu/api/). Data licence CC BY-NC-SA. Countries come from
   the offline DB-IP database (``geoip``).
-* Spamhaus ASN-DROP — autonomous systems controlled by spammers or cyber-criminals, with their
+* Spamhaus ASN-DROP: autonomous systems controlled by spammers or cyber-criminals, with their
   registered country (https://www.spamhaus.org/drop/). Free to use under the Spamhaus DROP terms.
-* CISA Known Exploited Vulnerabilities catalog — vulnerabilities exploited in the wild
+* CISA Known Exploited Vulnerabilities catalog: vulnerabilities exploited in the wild
   (https://www.cisa.gov/known-exploited-vulnerabilities-catalog). US government work, public domain.
 
 Each refresh stores one summary per source in ``feed_snapshots``. A snapshot taken when this
@@ -37,9 +37,9 @@ DSHIELD_URL = "https://isc.sans.edu/api/sources/attacks/500?json"
 SPAMHAUS_URL = "https://www.spamhaus.org/drop/asndrop.json"
 KEV_URL = "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"
 SOURCES = {
-    "dshield": {"name": "SANS ISC DShield — top attack sources", "url": "https://isc.sans.edu/",
+    "dshield": {"name": "SANS ISC DShield: top attack sources", "url": "https://isc.sans.edu/",
                 "licence": "CC BY-NC-SA (SANS Internet Storm Center)"},
-    "spamhaus_asndrop": {"name": "Spamhaus ASN-DROP — criminal networks", "url": "https://www.spamhaus.org/drop/",
+    "spamhaus_asndrop": {"name": "Spamhaus ASN-DROP: criminal networks", "url": "https://www.spamhaus.org/drop/",
                          "licence": "Spamhaus DROP terms (free use)"},
     "cisa_kev": {"name": "CISA Known Exploited Vulnerabilities", "url":
                  "https://www.cisa.gov/known-exploited-vulnerabilities-catalog", "licence": "Public domain (US Government)"},

@@ -2,8 +2,8 @@
 
 ``lookup_indicator`` normalizes the indicator, refuses non-applicable (private/local)
 indicators without any network traffic, queries every selected, configured provider
-that supports the indicator type concurrently (``asyncio.gather``) — each with its own
-timeout and exception isolation — reuses cached results (10-minute TTL, keyed by
+that supports the indicator type concurrently (``asyncio.gather``), each with its own
+timeout and exception isolation, reuses cached results (10-minute TTL, keyed by
 provider + normalized indicator), and correlates the results.
 
 lookup_status:

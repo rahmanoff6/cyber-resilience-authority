@@ -1,6 +1,26 @@
 # Changelog
 
-## 4.1.0 — Machine-learning models, live threat feeds and the Command Center (2026-11-18)
+## 4.1.1: Colab links, ten simulated targets, cleaner Command Center (2026-11-21)
+
+- **Google Colab notebook buttons** on the URL Check, Email Analysis, Deepfake Detection, Ransomware
+  Detection and Memory Forensics pages, and on every AI Models card. Each opens the notebook where
+  that model was trained, in a new tab. The ransomware page links MemGuard, the model that classifies
+  ransomware from memory dumps (used on the Memory Forensics page). A test checks that every button
+  matches its model card.
+- **Simulation targets:** attacks no longer converge on one chosen country. Targets rotate evenly
+  among the ten countries with the most internet users (World Bank), listed under the map's layer
+  switches; the "Protected region" picker is gone.
+- **Removed:** the "Intel" status chip (provider status stays on the Threat Intelligence page) and
+  the dashboard's Refresh button.
+- **This computer (live)** now spans the full width with gauges, figures and the program list side by
+  side, adds CPU cores and network traffic, and labels the PID column "Process ID".
+- **TextShield** shows "Not active in this build" with a plain explanation instead of an error-styled
+  notice; model tags read "not active" instead of "not installed".
+- **House style:** every em dash and en dash was removed from the interface, messages, code comments
+  and documents (a test now keeps them out; the third-party YuNet licence is kept verbatim).
+- 4 new tests (411 in total).
+
+## 4.1.0: Machine-learning models, live threat feeds and the Command Center (2026-11-18)
 
 Everything the CYBER SHIELD hackathon project had and CyberShield did not, ported and checked,
 except the Uzbek translation. Additive only: one new table (`feed_snapshots`), no change to
@@ -78,7 +98,7 @@ and are labelled as such everywhere)
 - New tests: `test_ml_models.py`, `test_deep_scan.py`, `test_threat_feeds.py`, and degradation
   tests for blocked psutil and blocked PyTorch. The suite is now 407 tests.
 
-## 4.0.2 — Fixes from the full code review (2026-11-18)
+## 4.0.2: Fixes from the full code review (2026-11-18)
 
 Every problem below was reproduced against the 4.0.1 code before it was fixed, and each fix has a
 regression test (58 new tests; the suite is now 328 tests). No database schema change.
@@ -141,7 +161,7 @@ regression test (58 new tests; the suite is now 328 tests). No database schema c
 - New limitation stated in text and file triage: documents that *describe* ransomware contain the same
   phrases as ransom notes and can be flagged.
 
-## 4.0.1 — Windows start-up fix (Application Control)
+## 4.0.1: Windows start-up fix (Application Control)
 
 **Fixed:** on Windows with Smart App Control, start-up crashed with
 `ImportError: DLL load failed while importing _result_cy: An Application Control policy has
@@ -176,7 +196,7 @@ Cython modules have no pure-Python fallback.
   Application Control blocks on OpenCV, NumPy, Pillow, YARA, all four together, and on
   SQLAlchemy's extension; plus preflight exit codes and message classification.
 
-## 4.0.0 — Explainable detection, intelligence layer, hardened local service
+## 4.0.0: Explainable detection, intelligence layer, hardened local service
 
 ### Platform
 - Shared result contract (`schema_version 4.0`): structured `findings` with exact evidence, source and verification state; `checks` breakdown (pass / flag / info / not performed / error); `ai` metadata; `limitations`. Legacy `indicators` / `evidence` still produced.

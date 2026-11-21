@@ -5,7 +5,7 @@ A provider:
 * declares ``name`` (stable key used in API requests and the database),
   ``display_name``, ``supported_types`` (indicator types), optionally
   ``supported_hash_types``, a ``privacy_note`` and a ``documentation_url``;
-* reads its API key through ``api_key()`` — by default from ``backend.config.settings``
+* reads its API key through ``api_key()``, by default from ``backend.config.settings``
   via ``key_setting``, or from a constructor argument (a string or a zero-argument
   callable) so tests can inject keys without touching the frozen settings object;
 * implements ``_lookup(indicator, client, api_key)`` using the *injected*

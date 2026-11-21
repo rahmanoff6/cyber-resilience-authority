@@ -1,7 +1,7 @@
 """Threat-intelligence layer tests.
 
 All provider behaviour is exercised against ``httpx.MockTransport`` responses modelled
-on the documented provider APIs — no real provider is contacted.
+on the documented provider APIs; no real provider is contacted.
 """
 import asyncio
 import json

@@ -264,7 +264,7 @@ def _explain(findings: list[dict], risk: str, score: int) -> str:
         return "No phishing or social-engineering pattern was detected by the local rules. This does not establish that the message is safe."
     order = {"high": 0, "medium": 1, "low": 2}
     top = sorted(counted, key=lambda f: order[f["severity"]])[:4]
-    parts = "; ".join(f"{f['title']} — “{(f['evidence'] or '')[:60]}”" for f in top)
+    parts = "; ".join(f"{f['title']}: “{(f['evidence'] or '')[:60]}”" for f in top)
     return (f"{len(counted)} indicator(s) found ({risk} risk, score {score}; high ≥ {HIGH_RISK_SCORE}, "
             f"medium ≥ {MEDIUM_RISK_SCORE}): {parts}.")
 

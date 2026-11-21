@@ -28,8 +28,8 @@ sha1|sha256>``, header ``Auth-Key``):
 
 Verdicts: both services only list malicious content, so a listed URL, payload or sample
 is ``malicious``. A listed *host* is also ``malicious`` unless Spamhaus DBL (as reported
-by URLhaus) classifies it as ``abused_legit_*`` — a legitimate site abused to host
-malware — which is reported as ``suspicious`` to avoid labelling e.g. a large shared
+by URLhaus) classifies it as ``abused_legit_*`` (a legitimate site abused to host
+malware), which is reported as ``suspicious`` to avoid labelling e.g. a large shared
 hosting or code-hosting domain as malicious outright.
 
 ``country_code`` is never set by these providers: MalwareBazaar's ``origin_country`` is

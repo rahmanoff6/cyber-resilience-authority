@@ -1,4 +1,4 @@
-"""Scan history, aggregate statistics and trends — all computed from recorded scans only."""
+"""Scan history, aggregate statistics and trends, all computed from recorded scans only."""
 import json
 from datetime import date, datetime, time, timedelta
 

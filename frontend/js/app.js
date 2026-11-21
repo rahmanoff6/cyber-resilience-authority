@@ -2,7 +2,7 @@
  * Rules this file follows:
  *  - every value that came from the API or the user is rendered through esc();
  *  - no inline event handlers (the page runs under a strict CSP without 'unsafe-inline' scripts);
- *  - every number displayed comes from an API response — nothing is simulated.
+ *  - every number comes from an API response, except the attack simulation, which is labelled SIMULATED.
  */
 'use strict';
 (() => {
@@ -11,8 +11,8 @@ const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
 const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 const fmtInt = n => Number(n || 0).toLocaleString();
-const pct = (n, total) => total ? `${Math.round((n / total) * 1000) / 10}%` : '—';
-const fmtTime = iso => { if (!iso) return '—'; const d = new Date(iso); return isNaN(d) ? '—' : d.toLocaleString(); };
+const pct = (n, total) => total ? `${Math.round((n / total) * 1000) / 10}%` : '-';
+const fmtTime = iso => { if (!iso) return '-'; const d = new Date(iso); return isNaN(d) ? '-' : d.toLocaleString(); };
 const RISKS = ['high', 'medium', 'low', 'unknown'];
 const RISK_LABEL = { high: 'High', medium: 'Medium', low: 'Low', unknown: 'Unclassified', info: 'Info' };
 const MODULE_LABEL = { url: 'URL', text: 'Email / text', deepfake: 'Deepfake', ransomware: 'Ransomware text',
@@ -31,7 +31,7 @@ const state = {
   providers: [], evaluations: null, geo: null, lastInputs: {}, map: null, countryLayer: null,
   markerLayer: null, geoFeatures: null, selectedCountry: null, trendTable: false,
   feeds: null, countryStats: null, mlModels: null, layers: {}, hostTimer: null,
-  sim: { running: true, timer: null, events: [], total: 0, startedAt: Date.now(), byType: {}, critical: 0, target: 'UZ' },
+  sim: { running: true, timer: null, events: [], total: 0, startedAt: Date.now(), byType: {}, critical: 0, targets: [] },
 };
 
 /* ─────────────── i18n (static labels; analysis output is English) ─────────────── */
@@ -40,9 +40,9 @@ const I18N = {
     brand_tag: 'Платформа анализа угроз', nav_dashboard: 'Командный центр', nav_url: 'Проверка URL', nav_text: 'Анализ писем',
     nav_deepfake: 'Дипфейки', nav_ransomware: 'Вымогатели', nav_memory: 'Анализ памяти', nav_ti: 'Разведка угроз',
     nav_models: 'AI-модели', nav_history: 'История',
-    dash_title: 'Обзор безопасности', dash_sub: 'Ваши анализы, публичные фиды угроз и состояние этого компьютера — у каждого источника есть подпись. Анимация атак — симуляция и помечена как таковая.',
+    dash_title: 'Обзор безопасности', dash_sub: 'Ваши анализы, публичные фиды угроз и состояние этого компьютера. У каждого источника есть подпись, а анимация атак помечена как симуляция.',
     kpi_total: 'Всего проверок', kpi_high: 'Высокий риск', kpi_medium: 'Средний риск', kpi_low: 'Низкий риск', kpi_unknown: 'Не классифицировано',
-    map_title: 'Глобальная карта угроз', map_sub: 'Реальные слои: источники атак по данным сенсоров SANS DShield, преступные сети по Spamhaus и ваши собственные запросы. Анимированные дуги — симуляция, взвешенная по реальному фиду.',
+    map_title: 'Глобальная карта угроз', map_sub: 'Реальные слои: источники атак по данным сенсоров SANS DShield, преступные сети по Spamhaus и ваши собственные запросы. Анимированные дуги показывают симуляцию, взвешенную по реальному фиду.',
     chart_risk: 'Распределение рисков', chart_modules: 'Проверки по модулям', chart_trend: 'Активность обнаружения',
     recent_title: 'Последние события', eval_title: 'Точность AI-моделей',
     url_title: 'Анализ URL', url_sub: 'Структурные проверки, ML-модель PhishGuard и локальная проверка ИИ. URL открывается только при глубоком сканировании.',
@@ -121,7 +121,7 @@ const CAPS = {
   url: {
     on: [
       ['URL normalization', 'Browser-style parsing: defanged input, missing schemes, backslashes, IDNA.'],
-      ['Registered-domain extraction', 'Public Suffix List (offline) — handles co.uk, github.io, s3.amazonaws.com.'],
+      ['Registered-domain extraction', 'Public Suffix List (offline); handles co.uk, github.io, s3.amazonaws.com.'],
       ['IP & obfuscated IP hosts', 'IPv4/IPv6 literals plus decimal, hex and octal encodings.'],
       ['Homograph detection', 'Punycode decoding, mixed-script labels and confusable skeletons vs. brands.'],
       ['Typosquatting', 'Edit distance and digit/letter substitution against a brand catalogue.'],
@@ -245,8 +245,8 @@ function renderMeta(data, extra = []) {
   const aiText = ai.used ? `${ai.model || data.model || 'model'} · ${ai.status}` : ai.status === 'not_used' ? 'Not requested'
     : ai.status ? `Not used (${ai.status}${ai.error ? `: ${ai.error}` : ''})` : (data.model || 'Not reported');
   const items = [
-    ['Analysis status', data.analysis_status || 'legacy'], ['Method', data.analysis_method || '—'], ['AI model', aiText],
-    ['Qualitative confidence', `${data.confidence || '—'}${data.confidence_basis ? ` — ${data.confidence_basis}` : ''}`], ...extra,
+    ['Analysis status', data.analysis_status || 'legacy'], ['Method', data.analysis_method || '-'], ['AI model', aiText],
+    ['Qualitative confidence', `${data.confidence || '-'}${data.confidence_basis ? ` (${data.confidence_basis})` : ''}`], ...extra,
   ];
   return `<div class="report-section"><h3>Methodology</h3><div class="meta-grid">${items.map(([k, v]) =>
     `<div class="meta-item"><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('')}</div>
@@ -261,7 +261,7 @@ function kvTable(rows) {
     `<tr><th>${esc(k)}</th><td>${raw ? v : esc(v)}</td></tr>`).join('')}</table>`;
 }
 function genericTable(obj, depth = 0) {
-  if (obj === null || obj === undefined) return '<span class="muted">—</span>';
+  if (obj === null || obj === undefined) return '<span class="muted">-</span>';
   if (Array.isArray(obj)) {
     if (!obj.length) return '<span class="muted">none</span>';
     if (obj.every(x => x && typeof x === 'object' && !Array.isArray(x))) {
@@ -287,25 +287,25 @@ function verdictFor(kind, d) {
       return d.is_phishing ? ['Phishing indicators detected', 'Treat as malicious until verified through another channel.']
         : r === 'medium' ? ['Suspicious characteristics', 'Some indicators present; review the evidence.']
         : r === 'unknown' ? ['Unclassified', 'Insufficient evidence to classify.']
-        : ['No strong phishing indicators', 'Not proof of safety — only that the implemented checks found nothing strong.'];
+        : ['No strong phishing indicators', 'Not proof of safety, only that the implemented checks found nothing strong.'];
     case 'deepfake': return ({
       synthetic_declared_in_metadata: ['Synthetic media declared in metadata', 'The file itself states it was AI-generated.'],
-      possible_manipulation_model_observation: ['Possible manipulation (model observation)', 'Preliminary — confirm with forensic tools.'],
+      possible_manipulation_model_observation: ['Possible manipulation (model observation)', 'Preliminary. Confirm with forensic tools.'],
       no_visible_indicators_model_observation: ['No visible manipulation indicators', 'Model observation only; good deepfakes often show none.'],
-      some_frames_flagged_model_observation: ['Some frames flagged (model observation)', 'Not a majority of the sampled frames — review the flagged frames; this is neither a manipulation verdict nor proof the video is genuine.'],
-      possible_synthetic_face_ml_classifier: ['Possible GAN-generated face (DeepEye)', 'The face classifier scored the face as synthetic. Preliminary — capped at medium.'],
-      no_synthetic_face_indicators_ml_classifier: ['Unclassified — DeepEye found no GAN indicators', 'DeepEye misses many current generators, so this is not a "genuine" verdict. Face swaps and edits are outside what it detects.'],
-      weak_synthetic_face_signal_ml_classifier: ['Weak synthetic-face signal (DeepEye)', 'Below the alert threshold — inspect the image; not a manipulation verdict.'],
+      some_frames_flagged_model_observation: ['Some frames flagged (model observation)', 'Not a majority of the sampled frames. Review the flagged frames; this is neither a manipulation verdict nor proof the video is genuine.'],
+      possible_synthetic_face_ml_classifier: ['Possible GAN-generated face (DeepEye)', 'The face classifier scored the face as synthetic. Preliminary, capped at medium.'],
+      no_synthetic_face_indicators_ml_classifier: ['Unclassified: DeepEye found no GAN indicators', 'DeepEye misses many current generators, so this is not a "genuine" verdict. Face swaps and edits are outside what it detects.'],
+      weak_synthetic_face_signal_ml_classifier: ['Weak synthetic-face signal (DeepEye)', 'Below the alert threshold. Inspect the image; this is not a manipulation verdict.'],
       unclassified: ['Unclassified', 'The vision model was unavailable and no provenance evidence exists. This is not a "genuine" verdict.'],
     })[d.classification] || (d.is_deepfake ? ['Manipulation indicators reported', ''] : ['No manipulation indicators reported', '']);
     case 'ransomware':
       return d.is_ransomware ? [`Ransomware indicators detected${d.ransomware_family && d.ransomware_family !== 'unknown' ? ` · ${d.ransomware_family}` : ''}`,
-        'Text triage — not confirmation that a host is compromised.'] : ['No strong ransomware indicators', 'A family-name mention alone is not evidence of infection.'];
+        'Text triage, not confirmation that a host is compromised.'] : ['No strong ransomware indicators', 'A family-name mention alone is not evidence of infection.'];
     case 'memory':
-      return d.is_malware ? [`Malware detected in ${d.malware_rows} of ${d.rows_analyzed} memory dump(s)`, 'MemGuard model verdict on VolMemLyzer features — triage, not proof.']
+      return d.is_malware ? [`Malware detected in ${d.malware_rows} of ${d.rows_analyzed} memory dump(s)`, 'MemGuard model verdict on VolMemLyzer features: triage, not proof.']
         : ['No malware detected in the memory features', 'Model scores below the malware threshold; dataset-specific model.'];
     case 'ransomware_file':
-      return d.is_ransomware ? ['Ransomware-associated static indicators', 'Static triage only — the sample was not executed.']
+      return d.is_ransomware ? ['Ransomware-associated static indicators', 'Static triage only. The sample was not executed.']
         : r === 'high' || r === 'medium' ? ['Suspicious static indicators', 'Review the findings; static analysis cannot observe behaviour.']
         : ['No strong static indicators', 'Static triage cannot rule out malicious behaviour.'];
     case 'ioc': {
@@ -396,7 +396,7 @@ function urlML(d) {
     <td>${esc(f.meaning)}</td><td><span class="reading ${esc(f.reading)}">${esc(f.value == null ? 'unknown' : `${f.value} · ${f.reading}`)}</span></td></tr>`).join('');
   return `<div class="report-section ml-section"><h3>${icon('i-ai')} PhishGuard ML model</h3>
     <div class="ml-head">${gauge(ml.probability, 'phishing score')}
-      <div class="ml-facts">${kvTable([['Model', ml.model], ['Mode', ml.mode === 'deep_scan' ? 'Deep scan (URL + page + RDAP)' : 'URL only — enable deep scan for page and registration features'],
+      <div class="ml-facts">${kvTable([['Model', ml.model], ['Mode', ml.mode === 'deep_scan' ? 'Deep scan (URL + page + RDAP)' : 'URL only (enable the deep scan for page and registration features)'],
         ['Features known', `${ml.features_known} of ${ml.features_total}`], ['Influence on risk', ml.mode === 'deep_scan' ? 'capped at medium (≥ 80% score)' : 'capped at low (≥ 80% score)']])}
       <p class="muted small">A model score is not a confidence. The model was trained on the 2015-era UCI dataset and leans heavily on HTTPS.</p></div></div>
     <h4>Why the model scored it this way</h4>${contribBars(ml.top_contributions, 'phishing', 'legitimate')}
@@ -437,8 +437,8 @@ function memoryReport(d) {
 }
 
 const METAEXTRA = {
-  url: d => [['Heuristic score', `${d.heuristic_score ?? '—'}${d.combined_score != null ? ` (with AI: ${d.combined_score})` : ''}`]],
-  text: d => [['Heuristic score', `${d.heuristic_score ?? '—'}${d.combined_score != null ? ` (with AI: ${d.combined_score})` : ''}`]],
+  url: d => [['Heuristic score', `${d.heuristic_score ?? '-'}${d.combined_score != null ? ` (with AI: ${d.combined_score})` : ''}`]],
+  text: d => [['Heuristic score', `${d.heuristic_score ?? '-'}${d.combined_score != null ? ` (with AI: ${d.combined_score})` : ''}`]],
 };
 const EXTRAS = {
   url(d) {
@@ -462,7 +462,7 @@ const EXTRAS = {
       ['Recorded authentication failures', (d.sender.authentication_results || []).join(', ')]])}</div>`;
     if (Array.isArray(d.links) && d.links.length) html += `<div class="report-section"><h3>Links in message (structural analysis)</h3>
       <div class="table-wrap"><table class="data-table"><thead><tr><th>URL</th><th>Registered domain</th><th>Risk</th><th>Indicators</th></tr></thead><tbody>
-      ${d.links.map(l => `<tr><td class="mono">${esc(l.url)}</td><td>${esc(l.registered_domain)}</td><td>${riskBadge(l.risk_level)}</td><td>${esc((l.indicators || []).join('; ') || '—')}</td></tr>`).join('')}
+      ${d.links.map(l => `<tr><td class="mono">${esc(l.url)}</td><td>${esc(l.registered_domain)}</td><td>${riskBadge(l.risk_level)}</td><td>${esc((l.indicators || []).join('; ') || '-')}</td></tr>`).join('')}
       </tbody></table></div></div>`;
     if (d.ai_assessment) html += `<div class="report-section"><h3>Model review</h3><p class="explanation">${esc(d.ai_assessment.explanation)}</p>
       <p class="muted small">${esc(d.ai_assessment.grounded_indicators)} grounded / ${esc(d.ai_assessment.ungrounded_indicators ?? 0)} unverified model indicator(s).</p></div>`;
@@ -497,7 +497,7 @@ const EXTRAS = {
   memory: d => memoryReport(d),
   ransomware(d) {
     return d.ransomware_family && d.ransomware_family !== 'unknown'
-      ? `<p class="muted small">Family reference: <b>${esc(d.ransomware_family)}</b> — a name alone does not establish infection.</p>` : '';
+      ? `<p class="muted small">Family reference: <b>${esc(d.ransomware_family)}</b>. A name alone does not establish infection.</p>` : '';
   },
   ransomware_file(d) {
     const f = d.file || {};
@@ -651,7 +651,6 @@ const ACTION_HANDLERS = {
   copy: el => {
     navigator.clipboard?.writeText(el.dataset.value || '').then(() => toast('Copied to clipboard.', 'success'), () => toast('Copy failed.', 'error'));
   },
-  'refresh-dashboard': () => { state.geo = null; state.evaluations = null; loadDashboard(); },
   'map-reset': () => resetMap(),
   'toggle-trend-table': el => {
     state.trendTable = !state.trendTable;
@@ -682,9 +681,9 @@ function bindFilePicker(dropId, inputId, bodyId, labelId, key, preview) {
     const body = $(bodyId);
     if (preview && file.type.startsWith('image/')) {
       const url = URL.createObjectURL(file);
-      body.innerHTML = `<img alt="Selected image preview" src="${esc(url)}" /><span class="muted small">${esc(file.name)} — click to change</span>`;
+      body.innerHTML = `<img alt="Selected image preview" src="${esc(url)}" /><span class="muted small">${esc(file.name)} (click to change)</span>`;
     } else {
-      body.innerHTML = `<strong>${esc(file.name)}</strong><span class="muted small">${esc((file.size / 1048576).toFixed(2))} MB — click to change</span>`;
+      body.innerHTML = `<strong>${esc(file.name)}</strong><span class="muted small">${esc((file.size / 1048576).toFixed(2))} MB (click to change)</span>`;
     }
   };
   (state.choosers ||= {})[key] = choose;
@@ -717,7 +716,7 @@ function renderStats(s) {
   $('#kpi-range').textContent = total ? `since ${new Date(s.first_scan_at).toLocaleDateString()}` : 'no scans recorded yet';
   for (const [key, value] of [['high', s.high_risk], ['medium', s.medium_risk], ['low', s.low_risk], ['unknown', s.unclassified]]) {
     $(`#kpi-${key}`).textContent = fmtInt(value);
-    $(`#kpi-${key}-pct`).textContent = total ? `${pct(value, total)} of scans` : '—';
+    $(`#kpi-${key}-pct`).textContent = total ? `${pct(value, total)} of scans` : '-';
   }
   hbars('#chart-risk', [
     { label: 'High', value: s.high_risk, color: 'var(--high)', dot: 'high' }, { label: 'Medium', value: s.medium_risk, color: 'var(--medium)', dot: 'medium' },
@@ -789,7 +788,7 @@ function renderRecent(items) {
   if (!items.length) { host.innerHTML = '<li class="chart-empty">No analyses recorded yet.</li>'; return; }
   host.innerHTML = items.map(i => `<li class="event" data-action="open-scan" data-id="${esc(i.id)}" tabindex="0" role="button">
     <span class="type-tag">${icon(MODULE_ICON[i.scan_type] || 'i-shield')} ${esc(MODULE_LABEL[i.scan_type] || i.scan_type)}</span>
-    <span class="event-main"><b>${esc(i.input_data || '—')}</b><span>${esc(i.headline || (i.analysis_status === 'degraded' ? 'degraded analysis' : 'no indicators'))} · ${esc(fmtTime(i.created_at))}</span></span>
+    <span class="event-main"><b>${esc(i.input_data || '-')}</b><span>${esc(i.headline || (i.analysis_status === 'degraded' ? 'degraded analysis' : 'no indicators'))} · ${esc(fmtTime(i.created_at))}</span></span>
     ${riskBadge(i.risk_level)}</li>`).join('');
 }
 
@@ -816,13 +815,13 @@ function renderEvalOverview(ev) {
   $('#eval-overview').innerHTML = rows.join('');
 }
 function confusionMatrix(cm) {
-  const cell = (label, value, cls) => `<div class="cell ${cm ? cls : 'empty'}"><b>${label}</b><strong>${cm ? esc(fmtInt(value)) : '—'}</strong></div>`;
+  const cell = (label, value, cls) => `<div class="cell ${cm ? cls : 'empty'}"><b>${label}</b><strong>${cm ? esc(fmtInt(value)) : '-'}</strong></div>`;
   return `<div class="cm" role="table" aria-label="Confusion matrix">
     <div></div><div class="axis">Predicted malicious</div><div class="axis">Predicted benign</div>
     <div class="axis">Actual malicious</div>${cell('TP', cm?.tp, 'good')}${cell('FN', cm?.fn, 'bad')}
     <div class="axis">Actual benign</div>${cell('FP', cm?.fp, 'bad')}${cell('TN', cm?.tn, 'good')}</div>`;
 }
-const metricBox = (label, value, ci) => `<div class="metric"><span>${esc(label)}</span><b>${value == null ? '—' : esc((value * 100).toFixed(1)) + '%'}</b>${ci ? `<small>95% CI ${esc((ci[0] * 100).toFixed(1))}–${esc((ci[1] * 100).toFixed(1))}%</small>` : ''}</div>`;
+const metricBox = (label, value, ci) => `<div class="metric"><span>${esc(label)}</span><b>${value == null ? '-' : esc((value * 100).toFixed(1)) + '%'}</b>${ci ? `<small>95% CI ${esc((ci[0] * 100).toFixed(1))} to ${esc((ci[1] * 100).toFixed(1))}%</small>` : ''}</div>`;
 async function renderEvaluationPanels() {
   let ev;
   try { ev = await loadEvaluations(); } catch (_) { return; }
@@ -844,8 +843,8 @@ async function renderEvaluationPanels() {
         <div class="eval-body">${confusionMatrix(r.confusion_matrix)}<div>
           <div class="metric-list">${metricBox('Accuracy', m.accuracy, m.accuracy_ci95)}${metricBox('Precision', m.precision, m.precision_ci95)}
           ${metricBox('Recall', m.recall, m.recall_ci95)}${metricBox('F1-score', m.f1)}${metricBox('False-positive rate', m.false_positive_rate)}${metricBox('Specificity', m.specificity)}</div>
-          ${kvTable([['Dataset', `${ds.name || ds.file}${ds.source ? ` — ${ds.source}` : ''}`], ['License', ds.license], ['Split / samples', `${ds.split} · n=${ds.samples_evaluated} (${ds.positives} malicious, ${ds.negatives} benign)`],
-            ['Independent of development', ds.independent_of_development ? 'yes' : 'no — rules may have been tuned on this data'],
+          ${kvTable([['Dataset', `${ds.name || ds.file}${ds.source ? ` (${ds.source})` : ''}`], ['License', ds.license], ['Split / samples', `${ds.split} · n=${ds.samples_evaluated} (${ds.positives} malicious, ${ds.negatives} benign)`],
+            ['Independent of development', ds.independent_of_development ? 'yes' : 'no (rules may have been tuned on this data)'],
             ['Coverage', r.coverage ? `${r.coverage.decided} decided, ${r.coverage.abstained} abstained, ${r.coverage.errors} errors` : null],
             ['Dataset SHA-256', ds.sha256 ? ds.sha256.slice(0, 16) + '…' : null], ['Run', `${fmtTime(r.created_at)}${r.model ? ` · ${r.model}` : ''}`]])}
         </div></div></div>`;
@@ -916,7 +915,6 @@ async function initMap() {
   } catch (_) {
     $('#map-side').innerHTML = '<div class="map-side-empty"><strong>Country boundaries could not be loaded</strong><span>The bundled file frontend/assets/geo/countries-50m.geojson is missing or unreadable.</span></div>';
   }
-  fillTargetSelect();
   setTimeout(() => map.invalidateSize(), 120);
   window.addEventListener('resize', () => map.invalidateSize());
 }
@@ -934,7 +932,6 @@ function countryStyle(feature) {
     Object.assign(style, { fillColor: `rgb(${mix(13, 178)}, ${mix(26, 36)}, ${mix(39, 118)})`, color: '#5a2448' });
   }
   if (layerOn('lookups') && g && VERDICT_COLOR[g.max_verdict]) Object.assign(style, { color: VERDICT_COLOR[g.max_verdict], weight: 1.4 });
-  if (code && code === state.sim.target) Object.assign(style, { color: '#5ef2c2', weight: 1.6 });
   return style;
 }
 function tooltipFor(feature) {
@@ -1000,7 +997,7 @@ async function selectCountry(codeOrName, fetchObs = true) {
     <div class="side-section"><h3>Country</h3>${s ? kvTable([['Capital', s.capital], ['Region', s.region_wb || p.subregion], ['Income level', s.income_level],
       ['Population', s.population ? `${fmtInt(s.population)} (${s.population_year})` : null],
       ['Internet users', s.internet_users_pct != null ? `${s.internet_users_pct}% of population (${s.internet_users_year})` : null]])
-      + `<p class="muted small">Source: ${esc(src.population?.provider || 'World Bank')} (${esc(src.population?.indicator || 'SP.POP.TOTL')}; updated ${esc(src.population?.last_updated || '—')}).</p>`
+      + `<p class="muted small">Source: ${esc(src.population?.provider || 'World Bank')} (${esc(src.population?.indicator || 'SP.POP.TOTL')}; updated ${esc(src.population?.last_updated || '-')}).</p>`
       : `${kvTable([['Continent', p.continent], ['Subregion', p.subregion]])}<p class="muted small">No World Bank figures for this territory.</p>`}</div>
     <div class="side-section"><h3>Threat feeds <span class="real-badge">REAL</span></h3>${f ? kvTable([['DShield attack sources', f.attack_sources], ['Attacks reported by DShield', f.attacks != null ? fmtInt(f.attacks) : null],
       ['Spamhaus criminal networks', f.criminal_asns]]) : '<p class="muted small">This country does not appear in the current DShield top-500 or Spamhaus ASN-DROP lists.</p>'}
@@ -1021,25 +1018,30 @@ async function selectCountry(codeOrName, fetchObs = true) {
 }
 
 /* ─────────────── Attack simulation (synthetic, always labelled) ─────────────── */
-function fillTargetSelect() {
-  const select = $('#sim-target');
-  if (!select || !state.featureByCode) return;
-  try { state.sim.target = localStorage.getItem('cs-sim-target') || state.sim.target; } catch (_) { /* ignore */ }
-  const options = Object.values(state.featureByCode).map(f => [f.properties.iso_a2, countryName(f.properties)]).sort((a, b) => a[1].localeCompare(b[1]));
-  select.innerHTML = options.map(([code, name]) => `<option value="${esc(code)}" ${code === state.sim.target ? 'selected' : ''}>${esc(name)}</option>`).join('');
+const SIM_TARGET_COUNT = 10;
+function onlineUsers(code) {
+  const s = statsFor(code);
+  return s?.population && s?.internet_users_pct ? s.population * s.internet_users_pct / 100 : 0;
 }
 function computeSimWeights() {
   // Origins: real DShield attack counts where available, plus a small share for every connected country
-  // (population × internet users, World Bank) so that the synthetic stream is not limited to the top list.
+  // (population x internet users, World Bank) so that the synthetic stream is not limited to the top list.
   const weights = [];
   for (const code of Object.keys(state.featureByCode || {})) {
-    const s = statsFor(code), f = feedFor(code);
-    const online = s?.population && s?.internet_users_pct ? s.population * s.internet_users_pct / 100 : 0;
-    const w = (f?.attacks || 0) / 50 + online / 2e7;
+    const w = (feedFor(code)?.attacks || 0) / 50 + onlineUsers(code) / 2e7;
     if (w > 0) weights.push([code, w]);
   }
   state.sim.weights = weights;
   state.sim.weightTotal = weights.reduce((t, [, w]) => t + w, 0);
+  // Targets: the ten countries with the most internet users, picked evenly, so that no single
+  // country is presented as the one under attack.
+  state.sim.targets = Object.keys(state.featureByCode || {}).map(code => [code, onlineUsers(code)])
+    .filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]).slice(0, SIM_TARGET_COUNT).map(([code]) => code);
+  const note = $('#sim-targets');
+  if (note && state.sim.targets.length) {
+    note.innerHTML = `<b>Simulated targets</b> ${state.sim.targets.map(code => esc(shortName(code))).join(' · ')}`;
+    note.title = 'The ten countries with the most internet users (World Bank). Each simulated attack picks one of them at random.';
+  }
 }
 function pickWeighted(list, total) {
   let r = Math.random() * total;
@@ -1062,8 +1064,8 @@ function arcPoints(a, b, steps = 28) {
 function simTick() {
   if (!state.sim.running || state.section !== 'dashboard' || document.hidden || !state.map || !state.sim.weights?.length) return;
   const origin = pickWeighted(state.sim.weights, state.sim.weightTotal);
-  let target = Math.random() < 0.7 ? state.sim.target : pickWeighted(state.sim.weights, state.sim.weightTotal);
-  if (!origin || !target || origin === target) target = origin === state.sim.target ? pickWeighted(state.sim.weights, state.sim.weightTotal) : state.sim.target;
+  const targets = (state.sim.targets || []).filter(code => code !== origin);
+  const target = targets[Math.floor(Math.random() * targets.length)];
   const fo = featureFor(origin), ft = featureFor(target);
   if (!fo || !ft || origin === target) return;
   const type = pickWeighted(ATTACK_TYPES.map(t => [t, t.weight]), ATTACK_TYPES.reduce((s, t) => s + t.weight, 0));
@@ -1121,8 +1123,8 @@ function renderFeeds() {
     const rows = Object.entries(dsum.countries || {}).map(([code, v]) => ({ label: shortName(code), value: v.attacks, color: 'var(--high)' }))
       .sort((a, b) => b.value - a.value).slice(0, 7);
     hbars('#dshield-countries', rows, dsum.total_attacks || 1, 'No data');
-    $('#dshield-ips').innerHTML = (dsum.top || []).slice(0, 8).map(r => `<tr><td class="mono">${esc(r.ip)}</td><td>${esc(r.country ? shortName(r.country) : '—')}</td>
-      <td>${esc(fmtInt(r.attacks))}</td><td class="muted nowrap">${esc(r.last_seen || '—')}</td></tr>`).join('');
+    $('#dshield-ips').innerHTML = (dsum.top || []).slice(0, 8).map(r => `<tr><td class="mono">${esc(r.ip)}</td><td>${esc(r.country ? shortName(r.country) : '-')}</td>
+      <td>${esc(fmtInt(r.attacks))}</td><td class="muted nowrap">${esc(r.last_seen || '-')}</td></tr>`).join('');
     $('#dshield-basis').textContent = `${dsum.basis} ${dsum.geolocation}.`;
   }
   const ssum = sp?.summary;
@@ -1143,6 +1145,7 @@ function renderFeeds() {
 }
 
 /* ─────────────── Live host monitor (real, psutil) ─────────────── */
+const fmtGB = bytes => `${(bytes / 1073741824).toFixed(1)} GB`;
 function fmtUptime(seconds) {
   const d = Math.floor(seconds / 86400), h = Math.floor((seconds % 86400) / 3600), m = Math.floor((seconds % 3600) / 60);
   return d ? `${d}d ${h}h` : h ? `${h}h ${m}m` : `${m}m`;
@@ -1155,11 +1158,16 @@ async function pollHost() {
     $('span', chip).textContent = `Host · CPU ${Math.round(h.cpu_percent)}% · RAM ${Math.round(h.memory.percent)}% · up ${fmtUptime(h.uptime_seconds)}`;
     const panel = $('#host-panel');
     if (!panel) return;
-    panel.innerHTML = `<div class="host-gauges">${gauge(h.cpu_percent / 100, 'CPU')}${gauge(h.memory.percent / 100, 'Memory')}${h.disk ? gauge(h.disk.percent / 100, 'Disk') : ''}</div>
-      ${kvTable([['Memory', `${h.memory.used_gb} / ${h.memory.total_gb} GB`], ['Processes', fmtInt(h.process_count)], ['Uptime', fmtUptime(h.uptime_seconds)],
-        ['Resource pressure', h.resource_pressure]])}
-      <div class="table-wrap"><table class="data-table"><thead><tr><th>Process</th><th>PID</th><th>Memory</th></tr></thead><tbody>
-      ${(h.top_processes || []).slice(0, 5).map(p => `<tr><td>${esc(p.name)}</td><td class="mono muted">${esc(p.pid)}</td><td>${esc(p.rss_mb)} MB</td></tr>`).join('')}</tbody></table></div>
+    const net = h.network ? `${fmtGB(h.network.bytes_sent)} sent · ${fmtGB(h.network.bytes_recv)} received` : null;
+    panel.innerHTML = `<div class="host-layout">
+      <div class="host-gauges">${gauge(h.cpu_percent / 100, 'CPU')}${gauge(h.memory.percent / 100, 'Memory')}${h.disk ? gauge(h.disk.percent / 100, 'Disk') : ''}</div>
+      <div class="host-stats">${kvTable([['Memory in use', `${h.memory.used_gb} of ${h.memory.total_gb} GB`], ['CPU cores', h.cpu_count],
+        ['Running processes', fmtInt(h.process_count)], ['Uptime', fmtUptime(h.uptime_seconds)], ['Network since start-up', net],
+        ['Resource pressure', h.resource_pressure]])}</div>
+      <div class="host-procs"><h3>Largest programs in memory</h3><div class="table-wrap"><table class="data-table"><thead><tr><th>Program</th>
+        <th title="Process ID: the number the operating system gives each running program">Process ID</th><th>Memory</th></tr></thead><tbody>
+      ${(h.top_processes || []).slice(0, 6).map(p => `<tr><td>${esc(p.name)}</td><td class="mono muted">${esc(p.pid)}</td><td>${esc(p.rss_mb)} MB</td></tr>`).join('')}</tbody></table></div></div>
+      </div>
       <p class="muted small">${esc(h.data_basis)}</p>`;
   } catch (err) {
     const panel = $('#host-panel');
@@ -1184,12 +1192,22 @@ function renderMLOverview(data) {
     const ok = m.status?.available;
     return `<div class="ml-card ${ok ? '' : 'off'}" data-nav="models" role="button" tabindex="0">
       <div class="ml-card-head">${icon({ phishguard: 'i-link', textshield: 'i-mail', deepeye: 'i-face', memguard: 'i-chip' }[m.id] || 'i-ai')}<b>${esc(m.name)}</b>
-        <span class="cap-tag ${ok ? 'on' : 'off'}">${ok ? 'active' : 'not installed'}</span></div>
-      <strong class="ml-acc">${r.accuracy != null ? esc((r.accuracy * 100).toFixed(1)) + '%' : '—'}</strong><span class="muted small">reported test accuracy · F1 ${r.f1 != null ? esc(r.f1.toFixed(2)) : '—'}</span></div>`;
+        <span class="cap-tag ${ok ? 'on' : 'off'}">${ok ? 'active' : 'not active'}</span></div>
+      <strong class="ml-acc">${r.accuracy != null ? esc((r.accuracy * 100).toFixed(1)) + '%' : '-'}</strong><span class="muted small">reported test accuracy · F1 ${r.f1 != null ? esc(r.f1.toFixed(2)) : '-'}</span></div>`;
   }).join('');
 }
 function cmFromCard(r) {
   return r?.confusion_matrix && ['tp', 'fp', 'fn', 'tn'].every(k => Number.isInteger(r.confusion_matrix[k])) ? r.confusion_matrix : null;
+}
+function colabButton(url, caption) {
+  return `<a class="btn btn-colab" href="${esc(url)}" target="_blank" rel="noopener noreferrer" title="Open the Google Colab notebook (new tab)">${icon('i-notebook')}
+    <span class="colab-text"><b>Google Colab notebook</b><small>${esc(caption)}</small></span>${icon('i-external', 'ico ext')}</a>`;
+}
+function inactiveNotice(m, st) {
+  const why = m.id === 'textshield'
+    ? 'TextShield needs three optional extras that are not part of this build: PyTorch, sentence-transformers and its trained weights file (NLP.pth). Email analysis still works; it just runs without this one model.'
+    : 'This model cannot run on this computer right now; the module it belongs to says what was skipped.';
+  return `<div class="model-inactive"><b>Not active in this build.</b> ${esc(why)}<small>Technical detail: ${esc(st.reason || 'unavailable')}</small></div>`;
 }
 async function renderModelsSection() {
   const host = $('#models-list');
@@ -1209,9 +1227,9 @@ async function renderModelsSection() {
       <p class="muted small">${esc(m.runtime_verification.description)}</p></div>` : '');
     return `<article class="panel model-card glow-panel">
       <div class="model-head">${icon({ phishguard: 'i-link', textshield: 'i-mail', deepeye: 'i-face', memguard: 'i-chip' }[m.id] || 'i-ai', 'ico big')}
-        <div><h2>${esc(m.name)} <span class="cap-tag ${st.available ? 'on' : 'off'}">${st.available ? 'active' : 'not installed'}</span></h2>
+        <div><h2>${esc(m.name)} <span class="cap-tag ${st.available ? 'on' : 'off'}">${st.available ? 'active' : 'not active'}</span></h2>
         <p class="muted">${esc(m.task)} · ${esc(m.architecture)}</p></div></div>
-      ${st.available ? '' : `<p class="native-notice">${esc(st.reason || 'Unavailable')}</p>`}
+      ${st.available ? '' : inactiveNotice(m, st)}
       <div class="model-body">
         <div>
           <div class="metric-list big">${['accuracy', 'f1', 'roc_auc'].filter(k => r[k] != null).map(k => `<div class="metric glow-metric"><span>${esc({ accuracy: 'Accuracy', f1: 'F1-score', roc_auc: 'ROC-AUC' }[k])}</span><b>${esc((r[k] * 100).toFixed(1))}%</b></div>`).join('')}
@@ -1228,7 +1246,7 @@ async function renderModelsSection() {
           ${spot}
           ${kvTable([['Dataset', m.dataset?.name], ['Size', m.dataset?.size ? fmtInt(m.dataset.size) : null], ['Collected', m.dataset?.collected], ['Licence', m.dataset?.license],
             ['Runtime', st.runtime], ['Origin', m.origin]])}
-          ${m.training_notebook ? `<a class="small" href="${esc(m.training_notebook)}" target="_blank" rel="noopener noreferrer">Training notebook (Google Colab) ↗</a>` : ''}
+          ${m.training_notebook ? colabButton(m.training_notebook, `${m.name} model training`) : ''}
         </div>
       </div>
       <div class="report-section"><h3>Limitations</h3><ul class="limitations">${(m.caveats || []).map(c => `<li>${esc(c)}</li>`).join('')}</ul></div>
@@ -1261,7 +1279,7 @@ async function loadProviders() {
     const configured = state.providers.filter(p => p.configured);
     $('#provider-picks').innerHTML = configured.length
       ? configured.map(p => `<label class="toggle"><input type="checkbox" value="${esc(p.name)}" checked /> <span>${esc(p.display_name || p.name)}</span></label>`).join('')
-      : '<span class="muted small">No provider is configured, so a lookup will only classify and validate the indicator — nothing is sent externally.</span>';
+      : '<span class="muted small">No provider is configured, so a lookup will only classify and validate the indicator. Nothing is sent externally.</span>';
   } catch (err) { toast(err.message, 'error'); }
 }
 
@@ -1273,8 +1291,8 @@ async function loadHistory(reset) {
     const items = await api(`/history/?limit=${h.pageSize}&offset=${h.offset}&scan_type=${h.type}&risk_level=${h.risk}&include_result=false`);
     const rows = items.map(i => `<div class="history-row" role="listitem" data-action="open-scan" data-id="${esc(i.id)}" tabindex="0">
       <span><span class="type-tag">${esc(MODULE_LABEL[i.scan_type] || i.scan_type)}</span></span>
-      <span class="history-input" title="${esc(i.input_data)}">${esc(i.input_data || '—')}</span>
-      <span class="muted small hide-md hide-sm">${esc(i.headline || '—')}</span>
+      <span class="history-input" title="${esc(i.input_data)}">${esc(i.input_data || '-')}</span>
+      <span class="muted small hide-md hide-sm">${esc(i.headline || '-')}</span>
       <span>${riskBadge(i.risk_level)}</span>
       <span class="muted small hide-sm">${esc(fmtTime(i.created_at))}${i.analysis_status === 'degraded' ? ' · degraded' : ''}</span>
       <button type="button" class="btn btn-ghost btn-sm btn-danger-ghost hide-sm" data-action="delete-scan" data-id="${esc(i.id)}">Delete</button></div>`).join('');
@@ -1317,10 +1335,6 @@ async function loadHealth() {
     chipAi.title = ai.available ? `Ollama at ${ai.base_url}` : 'Ollama is not reachable; analyses run in degraded heuristic mode.';
     renderNativeStatus(h.capabilities?.native || {});
     renderLimits(h.limits);
-    const providers = h.threat_intelligence?.providers || [], configured = providers.filter(p => p.configured).length;
-    const chipTi = $('#chip-ti');
-    chipTi.className = `status-chip ${configured ? 'ok' : ''}`;
-    $('span', chipTi).textContent = configured ? `Intel · ${configured}/${providers.length} providers` : 'Intel · not configured';
   } catch (_) {
     $('#chip-ai').className = 'status-chip off'; $('span', $('#chip-ai')).textContent = 'Backend unreachable';
   }
@@ -1396,11 +1410,6 @@ document.addEventListener('DOMContentLoaded', () => {
     if (box.dataset.layer === 'simulation' && !box.checked && state.layers.simulation) state.layers.simulation.clearLayers();
     renderMapLayers();
   }));
-  $('#sim-target').addEventListener('change', e => {
-    state.sim.target = e.target.value;
-    try { localStorage.setItem('cs-sim-target', state.sim.target); } catch (_) { /* ignore */ }
-    renderMapLayers();
-  });
   document.addEventListener('keydown', e => {
     if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.ml-card[data-nav]')) { e.preventDefault(); navigate(e.target.dataset.nav); }
   });

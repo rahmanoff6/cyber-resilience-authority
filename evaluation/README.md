@@ -13,9 +13,9 @@ https://paypal.com.secure-login.xyz/webscr,phishing
 https://www.wikipedia.org/,benign
 ```
 
-* `input` — the sample (URL, message text, or for `deepfake` / `ransomware_file` a file path
+* `input`: the sample (URL, message text, or for `deepfake` / `ransomware_file` a file path
   relative to the CSV).
-* `label` — accepted positive values: `1, malicious, phishing, spam, ransomware, fake,
+* `label`: accepted positive values: `1, malicious, phishing, spam, ransomware, fake,
   synthetic …`; negative: `0, benign, legitimate, ham, safe, real, genuine …`.
   Use `--positive-values` / `--negative-values` when a dataset uses its own convention
   (always read the dataset's documentation for which value means malicious).
@@ -48,7 +48,7 @@ python -m backend.evaluation --detector text --dataset evaluation/datasets/mails
 * Detectors: `url`, `text`, `ransomware`, `ransomware_file`, `deepfake`.
 * `--mode heuristic` (default) evaluates the deterministic engine; `--mode ai` runs the full
   pipeline through Ollama, one sample at a time. If the model is unavailable for any sample
-  the run is saved as **invalid** — the metrics would describe the fallback, not the AI.
+  the run is saved as **invalid**, because the metrics would describe the fallback, not the AI.
 * `--split` uses a deterministic hash of each sample (salted, default 30 % test). The
   same file always splits the same way regardless of row order. Tune rules on `--split dev`
   only; report `--split test`.

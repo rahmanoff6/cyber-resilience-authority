@@ -243,7 +243,7 @@ def finding_for(probability: float, mode: str, known: int) -> dict | None:
     else:
         severity = "low" if probability >= 0.8 else "info"
     title = (f"ML model: {pct}% phishing score (PhishGuard)" if severity != "info"
-             else f"ML model: {pct}% phishing score — below the alert threshold")
+             else f"ML model: {pct}% phishing score, below the alert threshold")
     return finding(
         "url.ml_phishguard", title, severity, category="ml_model", source="ml",
         evidence=f"score {probability:.3f} from {known}/30 features ({mode.replace('_', ' ')})",
