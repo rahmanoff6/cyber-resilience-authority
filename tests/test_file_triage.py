@@ -1,7 +1,7 @@
 """Static file triage tests.
 
 All samples are synthetic and built in memory: a structurally valid but inert PE (no
-code is ever run — sections hold zero bytes or random filler), ZIP/OOXML packages built
+code is ever run: sections hold zero bytes or random filler), ZIP/OOXML packages built
 with ``zipfile``, and short text files. Nothing here is malware.
 """
 import io

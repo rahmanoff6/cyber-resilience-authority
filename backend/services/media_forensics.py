@@ -1,10 +1,10 @@
 """Deterministic media checks: content validation, provenance metadata and Error Level Analysis.
 
 These checks do not need the AI model. They distinguish
-  * provenance findings – facts read from the file (metadata declaring AI generation,
+  * provenance findings: facts read from the file (metadata declaring AI generation,
     C2PA manifests, editing software). Presence is meaningful; absence proves nothing
     because most platforms strip metadata.
-  * heuristic aids – Error Level Analysis statistics and an ELA visualisation.
+  * heuristic aids: Error Level Analysis statistics and an ELA visualisation.
 
 NumPy and Pillow are imported lazily (see backend.native) so that an operating-system
 policy blocking their compiled modules disables media analysis only, not the application.

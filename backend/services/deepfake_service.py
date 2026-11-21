@@ -1,13 +1,13 @@
 """Synthetic / manipulated media triage.
 
 Evidence tiers (kept separate in the result so the UI can show them distinctly):
-  1. provenance  – facts read from the file (AI-generation declarations, C2PA presence)
-  2. heuristic   – Error Level Analysis statistics (visual aid, not scored)
-  3. model       – observations from a general-purpose vision model (Gemma 3). These are
+  1. provenance:  facts read from the file (AI-generation declarations, C2PA presence)
+  2. heuristic:   Error Level Analysis statistics (visual aid, not scored)
+  3. model:       observations from a general-purpose vision model (Gemma 3). These are
                    unverifiable, and the model is not a validated deepfake detector, so its
                    contribution to the risk level is capped at MEDIUM.
 If the model is unavailable and no provenance evidence exists, the result is
-UNCLASSIFIED (risk ``unknown``) — never a "genuine" verdict.
+UNCLASSIFIED (risk ``unknown``), never a "genuine" verdict.
 
 OpenCV is imported lazily; if the OS blocks it, only video analysis is unavailable.
 """
@@ -99,7 +99,7 @@ def _classify(provenance: list[dict], model_risk: str | None, model_flag: bool |
               some_frames_flagged: bool = False, ml_fake: float | None = None) -> tuple[str, bool, str]:
     """Return (risk_level, is_deepfake, classification).
 
-    ``some_frames_flagged``: video only — the model flagged at least one sampled frame, but not
+    ``some_frames_flagged``: video only; the model flagged at least one sampled frame, but not
     a majority, so the media is not called manipulated and not called clean either.
     ``ml_fake``: DeepEye synthetic-face score on the largest face (None when not run). Like the
     vision model, it can raise the risk to MEDIUM at most.

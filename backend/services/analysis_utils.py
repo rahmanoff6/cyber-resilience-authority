@@ -3,13 +3,13 @@
 Every analyzer returns a JSON object built from the helpers in this module so the
 API, the database and the frontend can rely on one structure:
 
-    findings  – structured evidence items (what was detected, by which method, with
+    findings:  structured evidence items (what was detected, by which method, with
                 the exact supporting evidence and whether it was verified against
                 the submitted input)
-    checks    – the detection breakdown (which checks ran and whether they passed,
+    checks:    the detection breakdown (which checks ran and whether they passed,
                 flagged something, or were not performed)
-    ai        – whether a language/vision model was used and what happened
-    limitations – method-specific caveats shown to the user
+    ai:        whether a language/vision model was used and what happened
+    limitations: method-specific caveats shown to the user
 
 Legacy fields (``indicators`` as strings, ``evidence`` as {indicator, evidence}) are
 derived from ``findings`` so older history records and clients keep working.

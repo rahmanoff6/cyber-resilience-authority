@@ -1,4 +1,4 @@
-# CyberShield 4.1.0
+# CyberShield 4.1.1
 
 **An AI-assisted, local-first platform for cyber-threat triage with explainable results.**
 Under the ICTI (International Cybersecurity and Technology Institute) initiative.
@@ -145,9 +145,9 @@ Every analysis returns the same structure (`schema_version: "4.0"`):
 | Field | Meaning |
 |---|---|
 | `risk_level` | `high` / `medium` / `low` / `unknown` (**unknown = unclassified, never "safe"**) |
-| `findings[]` | `{id, title, severity, category, source, evidence, detail, verified, span?}` — `source` is `heuristic`, `ai`, `ml`, `provenance`, `static`, `yara` or `threat_intel` |
+| `findings[]` | `{id, title, severity, category, source, evidence, detail, verified, span?}`; `source` is `heuristic`, `ai`, `ml`, `provenance`, `static`, `yara` or `threat_intel` |
 | `checks[]` | detection breakdown: `pass` / `flag` / `info` / `not_performed` / `error` |
-| `ai` | `{used, status, model, error, attempts}` — status `completed`, `unavailable`, `invalid_response`, `not_used`, `partial` |
+| `ai` | `{used, status, model, error, attempts}`; status `completed`, `unavailable`, `invalid_response`, `not_used`, `partial` |
 | `analysis_status` | `completed`, `degraded` (AI requested but unavailable) or `partial` (a static-triage module failed) |
 | `limitations[]` | method-specific caveats |
 | `indicators[]`, `evidence[]` | legacy fields, derived from `findings` |
@@ -166,7 +166,7 @@ whose recall is known to be poor (DeepEye) can raise risk but never lower it.
 
 ## Modules
 
-### URL analysis — `POST /api/url/check` `{url, use_ai, deep_scan}`
+### URL analysis: `POST /api/url/check` `{url, use_ai, deep_scan}`
 ✅ WHATWG-style normalization (defanged input, backslashes, missing scheme, IDNA) ·
 registered domain via the offline Public Suffix List · IP literals and decimal/hex/octal/shorthand
 obfuscated IPs (`3232235777`, `0xC0A80101`, `127.1`) · user-info · punycode decoding, mixed-script
@@ -188,7 +188,7 @@ registry (`url.new_domain` < 30 days = medium, `url.young_domain` < 6 months = l
 the redirect chain; PhishGuard then knows up to 26 features and is capped at MEDIUM.
 ⏳ TLS certificate inspection. Without the deep scan the URL is never contacted.
 
-### Email / message analysis — `POST /api/text/check` `{text, use_ai}`
+### Email / message analysis: `POST /api/text/check` `{text, use_ai}`
 ✅ Severity-weighted rules (English + Russian): urgency, account threats, credential
 requests, verification lures, click pressure, payment/prize lures, BEC (bank-detail
 changes, secrecy, executive requests), attachment and enable-macro lures, generic
@@ -200,7 +200,7 @@ every link analysed by the URL engine · character spans for in-context highligh
 spam is not phishing; reported as "not performed" when PyTorch or its weights are missing.
 ⏳ .eml/MIME parsing, HTML link-text mismatch, other languages (AI review only).
 
-### Deepfake / synthetic media — `POST /api/deepfake/check` (multipart `file`)
+### Deepfake / synthetic media: `POST /api/deepfake/check` (multipart `file`)
 ✅ Content validation (images decoded; videos checked by container signature;
 decompression-bomb limit) · provenance: C2PA manifest presence, IPTC
 `trainedAlgorithmicMedia`, Stable Diffusion / ComfyUI parameters, generator/editor
@@ -213,7 +213,7 @@ StyleGAN generator in CyberShield's spot check, so it is a one-way signal.
 Without the vision model and without provenance or DeepEye evidence the result is **UNCLASSIFIED**.
 ⏳ Face-swap and diffusion-image classifier, C2PA signature validation, temporal and A/V-sync analysis.
 
-### Ransomware — `POST /api/ransomware/check` `{text}` · `POST /api/ransomware/file-check` (multipart)
+### Ransomware: `POST /api/ransomware/check` `{text}` · `POST /api/ransomware/file-check` (multipart)
 ✅ Text: ransom-note phrases, shadow-copy/backup destruction commands, payment-for-decryption,
 Tor contacts, extortion threats, extensions; family names are informational only.
 ✅ Static file triage (never executed, never extracted): hashes, magic-byte identification,
@@ -222,7 +222,7 @@ packer hints, imphash, Authenticode *presence*, imports grouped by capability), 
 Office macro indicators, ASCII/UTF-16 strings, optional YARA with bundled rules.
 ⏳ Sandboxed behavioural analysis, file-system/process monitoring.
 
-### Memory forensics — `POST /api/memory/check` (multipart CSV)
+### Memory forensics: `POST /api/memory/check` (multipart CSV)
 ✅ **MemGuard**: two XGBoost models on the 55 VolMemLyzer features of the CIC-MalMem-2022 dataset
 (one row per memory dump, up to 1,000 rows): malware vs benign, and the Ransomware / Spyware /
 Trojan category. Each row gets a malware score, family scores and whether both models agree;
@@ -231,7 +231,7 @@ both models agreeing; otherwise MEDIUM. Four sample files can be run from the pa
 (`GET /api/memory/samples`). CyberShield does not capture or parse memory itself: export the
 features with VolMemLyzer from a Volatility analysis.
 
-### Threat intelligence — `/api/threat-intel/*`
+### Threat intelligence: `/api/threat-intel/*`
 🧪 VirusTotal v3, AbuseIPDB v2, URLhaus and MalwareBazaar, queried concurrently with
 per-provider isolation, a 10-minute cache and cross-provider correlation. Defanged input is
 accepted; private, reserved and local indicators are **never sent**. Lookups happen only on
@@ -246,15 +246,16 @@ keeps its last good data and shows the error. A snapshot from 2026-11-18 is bund
 
 ### Command Center, map and history
 ✅ KPIs, risk distribution, module distribution and a 30-day trend come from
-`/api/history/stats` and `/api/history/timeline` — empty databases show empty states.
+`/api/history/stats` and `/api/history/timeline`; empty databases show empty states.
 ✅ The **Global Threat Map** is a tile-less Leaflet map over bundled Natural Earth boundaries
 (zoom, pan, hover, click-to-zoom, works offline) with switchable layers:
 * **Attack sources (DShield)**, real: glowing markers sized by attacks per country.
 * **Criminal networks (Spamhaus)**, real: countries shaded by listed networks (log scale).
 * **Your lookups**, real: provider-reported countries of indicators you looked up.
-* **Simulated attacks**, *synthetic*: animated arcs towards a region you choose. Origins are
-  weighted by the real DShield distribution and by internet users per country; attack types and
-  severities are random. The layer, its counters and its feed table are always labelled
+* **Simulated attacks**, *synthetic*: animated arcs. Origins are weighted by the real DShield
+  distribution and by internet users per country; targets rotate evenly among the ten countries
+  with the most internet users (World Bank), so no single country is shown as the one under
+  attack; attack types and severities are random. The layer, its counters and its feed table are always labelled
   **SIMULATED**, and the map carries a "synthetic events, not real attack telemetry" banner.
   It exists to demonstrate the interface, not to report attacks.
 
@@ -262,15 +263,18 @@ The country panel shows World Bank 2025 population, internet users (% of populat
 year per country), capital, region, income level, feed figures and your observations.
 ✅ **Exploited vulnerabilities** (latest CISA KEV entries, ransomware use), **top attack
 sources** and **criminal networks by country** panels, each with its source and date.
-✅ **This computer (live)**: CPU, memory, disk, uptime and the largest processes, read by
+✅ **This computer (live)**, a full-width panel: CPU, memory and disk gauges, cores, uptime,
+network traffic and the programs using the most memory (with their process IDs), read by
 `psutil` every 3 s (`GET /api/system/live`). Resource monitoring, not malware detection.
 ✅ **AI model accuracy** cards on the dashboard, and an **AI Models** page per model: reported
 accuracy / F1 / ROC-AUC, confusion matrix, per-class precision and recall, the features each
 XGBoost model relies on (computed from its trees), dataset, licence, caveats and spot checks.
+✅ **Google Colab notebook** buttons on the URL, Email, Deepfake, Ransomware and Memory pages and
+on every model card open the notebook in which that model was trained (new tab).
 ✅ History: filters by module and risk, pagination, full stored report in a detail
 drawer, delete. `GET /api/history/{id}`.
 
-### Evaluation — `GET /api/evaluation/`
+### Evaluation: `GET /api/evaluation/`
 ✅ Pipeline: `python -m backend.evaluation …` (see `evaluation/README.md`). Reports include
 confusion matrix, accuracy/precision/recall with 95 % Wilson intervals (F1, specificity, FPR,
 FNR and MCC as point estimates), coverage, dataset hash and
@@ -326,7 +330,7 @@ CyberShield has **no user accounts** and is designed for a single user on their 
 * Binds to `127.0.0.1`; requests from non-loopback clients are refused unless
   `CYBERSHIELD_ALLOW_REMOTE=1`. Do not enable that on an untrusted network.
 * **DNS rebinding:** strict `Host` allowlist. **CSRF:** state-changing requests with a
-  foreign `Origin`, `Origin: null` or `Sec-Fetch-Site: cross-site` are refused — this also
+  foreign `Origin`, `Origin: null` or `Sec-Fetch-Site: cross-site` are refused. This also
   covers multipart uploads, which skip CORS preflight.
 * Request bodies are capped before multipart parsing; uploads are validated by content;
   analysis POSTs are rate-limited per client.
@@ -343,7 +347,7 @@ CyberShield has **no user accounts** and is designed for a single user on their 
 
 ```bash
 pip install -r requirements-dev.txt -r requirements-optional.txt
-python -m pytest            # whole suite (407 tests); no network, no real model server
+python -m pytest            # whole suite (411 tests); no network, no real model server
 python scripts/smoke_test.py --base http://127.0.0.1:8000   # against a running server
 ```
 

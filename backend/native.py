@@ -1,7 +1,7 @@
 """Optional native (compiled) components and graceful degradation when they cannot load.
 
 Some features depend on compiled libraries (NumPy, Pillow, OpenCV, YARA). An operating
-system security policy — on Windows, Smart App Control or App Control for Business — may
+system security policy (on Windows, Smart App Control or App Control for Business) may
 refuse to load them. Such a refusal must disable only the feature that needs the library,
 never the whole application. Pillow and OpenCV are imported only when a media analysis
 runs; NumPy (file-triage fast path) and YARA are imported at start-up inside guards. Each

@@ -6,7 +6,7 @@ The URL engine never contacts a submitted URL on its own. Only when the user ena
 * http/https only; at most ``MAX_REDIRECTS`` redirects, each hop re-validated;
 * the host must resolve only to public, globally routable addresses (loopback, private,
   link-local, multicast and reserved ranges are refused), and local-only names such as
-  ``localhost`` or ``*.internal`` are never contacted — the same privacy rule as threat
+  ``localhost`` or ``*.internal`` are never contacted, following the same privacy rule as threat
   intelligence lookups;
 * no cookies, no JavaScript, no sub-resources: only the HTML text is read, capped at
   ``MAX_BYTES``, with a short timeout;

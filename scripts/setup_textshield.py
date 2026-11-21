@@ -4,7 +4,7 @@
     venv\\Scripts\\python.exe scripts\\setup_textshield.py
 
 1. Checks that PyTorch and sentence-transformers are installed.
-2. Downloads the multilingual encoder (about 470 MB) from Hugging Face into its local cache —
+2. Downloads the multilingual encoder (about 470 MB) from Hugging Face into its local cache;
    this is the only time TextShield touches the network.
 3. Checks that the trained classifier weights backend/ml/models/NLP.pth are present (copy
    them from the training notebook; they were not part of the hackathon repository).

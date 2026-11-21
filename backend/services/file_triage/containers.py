@@ -1,4 +1,4 @@
-"""ZIP inspection from the central directory only — nothing is extracted or written to disk.
+"""ZIP inspection from the central directory only: nothing is extracted or written to disk.
 
 The only member data ever read is a small, bounded prefix (``SNIFF_BYTES``) of a few
 unencrypted members, used to recognise executables hidden under harmless names.
