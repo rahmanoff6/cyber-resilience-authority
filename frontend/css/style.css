@@ -163,17 +163,14 @@ main { max-width: 1520px; margin: 0 auto; padding: 0 clamp(16px, 3vw, 40px) 70px
 .btn-ghost { background: rgba(255, 255, 255, .02); color: var(--ink-2); border-color: var(--line-strong); }
 .btn-ghost:hover { color: var(--ink); border-color: rgba(94, 242, 194, .5); box-shadow: 0 0 18px rgba(94, 242, 194, .15); }
 .btn-sm { padding: 7px 12px; font-size: 12.5px; border-radius: 9px; }
-.btn-colab { gap: 13px; padding: 14px 22px 14px 18px; border-radius: 14px; text-align: left; color: #03170d;
-  background: linear-gradient(135deg, #48ff9a 0%, #5ef2c2 55%, #38d9ff 100%); border-color: rgba(190, 255, 225, .7);
-  box-shadow: 0 0 0 1px rgba(72, 255, 154, .35), 0 0 26px rgba(72, 255, 154, .45), 0 0 60px rgba(94, 242, 194, .18);
-  animation: colab-glow 3.2s ease-in-out infinite; }
-.btn-colab:hover { transform: translateY(-2px); box-shadow: 0 0 0 1px rgba(72, 255, 154, .5), 0 0 36px rgba(72, 255, 154, .65), 0 0 80px rgba(94, 242, 194, .28); }
-.btn-colab .ico { width: 30px; height: 30px; stroke-width: 2; }
-.btn-colab .ico.ext { width: 18px; height: 18px; opacity: .75; }
-.colab-text { display: grid; gap: 2px; line-height: 1.15; }
-.colab-text b { font: 800 14.5px var(--mono); letter-spacing: .1em; text-transform: uppercase; }
-.colab-text small { font: 600 12.5px var(--sans); opacity: .8; }
-@keyframes colab-glow { 50% { box-shadow: 0 0 0 1px rgba(72, 255, 154, .45), 0 0 34px rgba(72, 255, 154, .6), 0 0 70px rgba(94, 242, 194, .24); } }
+.btn-colab { gap: 10px; padding: 8px 14px 8px 11px; border-radius: 11px; text-align: left; color: var(--accent);
+  background: rgba(94, 242, 194, .06); border-color: rgba(94, 242, 194, .3); }
+.btn-colab:hover { background: rgba(94, 242, 194, .12); border-color: rgba(94, 242, 194, .55); box-shadow: 0 0 16px rgba(94, 242, 194, .14); }
+.btn-colab .ico { width: 20px; height: 20px; }
+.btn-colab .ico.ext { width: 14px; height: 14px; opacity: .65; }
+.colab-text { display: grid; line-height: 1.2; }
+.colab-text b { font: 650 13px var(--sans); color: var(--ink); }
+.colab-text small { font: 500 11.5px var(--sans); color: var(--muted); }
 .model-body .btn-colab { margin-top: 14px; }
 .btn-danger-ghost:hover { color: var(--high-ink); border-color: var(--high); box-shadow: 0 0 16px rgba(255, 77, 94, .2); }
 .input-panel { background: linear-gradient(180deg, rgba(24, 37, 54, .85), rgba(12, 18, 28, .85)); }
@@ -207,24 +204,35 @@ textarea.field { resize: vertical; min-height: 160px; line-height: 1.55; }
 .tab { background: transparent; border: 0; border-bottom: 2px solid transparent; color: var(--muted); font: 700 13.5px var(--sans); padding: 11px 15px; cursor: pointer; margin-bottom: -1px; }
 .tab.active { color: var(--ink); border-bottom-color: var(--accent); text-shadow: 0 0 12px rgba(94, 242, 194, .4); }
 
-/* ── Capability panels ────────────────────────────────── */
-.capabilities { margin-bottom: 20px; }
-.cap-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 10px; }
-.cap-head span { color: var(--accent); font-size: 11.5px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; }
-.cap-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 9px; }
-.cap { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 11px 13px; transition: border-color .2s, transform .2s; }
-.cap:hover { border-color: rgba(94, 242, 194, .3); transform: translateY(-1px); }
-.cap b { display: flex; align-items: center; gap: 7px; font-size: 13px; margin-bottom: 3px; }
-.cap p { color: var(--muted); font-size: 12px; line-height: 1.45; }
-.cap.planned { border-style: dashed; background: transparent; }
-.cap.planned b { color: var(--ink-2); }
-.cap-tag { font-size: 9.5px; font-weight: 800; letter-spacing: .09em; padding: 2px 7px; border-radius: 5px; text-transform: uppercase; }
-.cap-tag.on { color: var(--accent); background: var(--accent-dim); box-shadow: 0 0 10px rgba(94, 242, 194, .15); }
-.cap-tag.opt { color: var(--primary-ink); background: rgba(76, 155, 255, .14); }
-.cap-tag.off { color: var(--muted); background: rgba(139, 152, 168, .13); }
-details.cap-planned { margin-top: 9px; }
-details.cap-planned summary { cursor: pointer; color: var(--muted); font-size: 12.5px; }
-details.cap-planned .cap-grid { margin-top: 9px; }
+/* ── How each module checks (four steps) ───────────────── */
+.how { margin: 28px 0 22px; }
+.how-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
+.how-head h2 { font-size: 16px; }
+.how-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; }
+.how-step { position: relative; padding: 16px 16px 18px; border-radius: 15px; border: 1px solid var(--line); --tone: var(--accent);
+  background: linear-gradient(180deg, rgba(20, 31, 46, .72), rgba(11, 17, 26, .78)); }
+.how-step:nth-child(2) { --tone: #4c9bff; }
+.how-step:nth-child(3) { --tone: #a78bfa; }
+.how-step:nth-child(4) { --tone: #ff4dd2; }
+.how-step::before { content: ""; position: absolute; left: 16px; right: 16px; top: -1px; height: 2px; border-radius: 2px;
+  background: linear-gradient(90deg, var(--tone), transparent); opacity: .9; }
+.how-step:not(:last-child)::after { content: ""; position: absolute; top: 27px; right: -13px; width: 8px; height: 8px;
+  border-top: 2px solid var(--line-strong); border-right: 2px solid var(--line-strong); transform: rotate(45deg); }
+.how-top { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.how-top b { font-size: 14.5px; }
+.how-num { display: grid; place-items: center; width: 28px; height: 28px; flex: 0 0 auto; border-radius: 50%; font: 800 12.5px var(--mono);
+  color: var(--tone); border: 1px solid var(--tone); box-shadow: 0 0 14px color-mix(in srgb, var(--tone) 35%, transparent); }
+.how-ico { color: var(--tone); }
+.how-chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 7px; }
+.how-chip { position: relative; display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; font-size: 12.5px;
+  color: var(--ink-2); background: rgba(255, 255, 255, .035); border: 1px solid var(--line-strong); cursor: help; outline: none;
+  transition: border-color .15s, color .15s; }
+.how-chip:hover, .how-chip:focus-visible { color: var(--ink); border-color: var(--tone); }
+.how-chip.opt { border-style: dashed; }
+.how-chip small { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+.how-chip:hover::after, .how-chip:focus-visible::after { content: attr(data-desc); position: absolute; z-index: 20; left: 0; top: calc(100% + 8px);
+  width: max-content; max-width: 250px; padding: 9px 11px; border-radius: 10px; font-size: 12px; line-height: 1.45; color: var(--ink);
+  background: var(--panel-solid); border: 1px solid var(--line-strong); box-shadow: 0 12px 30px rgba(0, 0, 0, .5); white-space: normal; }
 
 /* ── Reports ──────────────────────────────────────────── */
 .report { background: linear-gradient(180deg, rgba(18, 28, 42, .9), rgba(10, 15, 23, .92)); border: 1px solid var(--line-strong); border-radius: var(--radius);
@@ -342,6 +350,10 @@ details > summary { cursor: pointer; color: var(--ink-2); font-size: 13px; margi
 .ml-card-head .cap-tag { margin-left: auto; }
 .ml-acc { font-size: 30px; font-weight: 820; letter-spacing: -.02em; color: #fff; text-shadow: 0 0 20px rgba(255, 77, 210, .5); }
 .models-list { display: grid; gap: 8px; }
+.cap-tag { font-size: 9.5px; font-weight: 800; letter-spacing: .09em; padding: 2px 7px; border-radius: 5px; text-transform: uppercase; vertical-align: 2px; }
+.cap-tag.on { color: var(--accent); background: var(--accent-dim); box-shadow: 0 0 10px rgba(94, 242, 194, .15); }
+.cap-tag.opt { color: var(--primary-ink); background: rgba(76, 155, 255, .14); }
+.cap-tag.off { color: var(--muted); background: rgba(139, 152, 168, .13); }
 .model-inactive { display: grid; gap: 4px; margin-bottom: 14px; padding: 12px 14px; border-radius: 11px; font-size: 13px; color: var(--ink-2);
   background: rgba(76, 155, 255, .07); border: 1px solid rgba(76, 155, 255, .28); }
 .model-inactive b { color: var(--primary-ink); }
@@ -360,14 +372,6 @@ details > summary { cursor: pointer; color: var(--ink-2); font-size: 13px; margi
 .spot-chip { font-size: 12px; padding: 3px 9px; border-radius: 999px; background: var(--panel-3); border: 1px solid var(--line-strong); }
 
 /* ── Evaluation (confusion matrix) ───────────────────── */
-.evaluation { margin-bottom: 20px; }
-.eval-card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 20px; }
-.eval-head { display: flex; justify-content: space-between; gap: 12px; align-items: center; margin-bottom: 8px; flex-wrap: wrap; }
-.eval-status { font: 800 10.5px var(--sans); letter-spacing: .1em; padding: 4px 10px; border-radius: 999px; text-transform: uppercase; }
-.eval-status.none { color: var(--medium-ink); border: 1px solid rgba(255, 176, 32, .4); background: var(--medium-bg); }
-.eval-status.measured { color: var(--accent); border: 1px solid rgba(94, 242, 194, .4); background: var(--accent-dim); }
-.eval-status.caveat { color: var(--primary-ink); border: 1px solid rgba(76, 155, 255, .4); background: rgba(76, 155, 255, .1); }
-.eval-body { display: grid; grid-template-columns: minmax(250px, 360px) 1fr; gap: 20px; align-items: start; margin-top: 10px; }
 .cm { display: grid; grid-template-columns: 82px 1fr 1fr; gap: 5px; font-size: 11.5px; }
 .cm .axis { color: var(--muted); display: flex; align-items: center; justify-content: center; text-align: center; padding: 4px; }
 .cm .cell { border-radius: 10px; padding: 14px 8px; text-align: center; border: 1px solid var(--line); background: var(--panel-2); }
@@ -383,10 +387,6 @@ details > summary { cursor: pointer; color: var(--ink-2); font-size: 13px; margi
 .metric span { display: block; color: var(--muted); font-size: 11.5px; }
 .metric b { font-size: 20px; font-variant-numeric: tabular-nums; }
 .metric small { display: block; color: var(--muted); font-size: 10.5px; }
-.eval-overview { display: grid; gap: 6px; margin-bottom: 10px; }
-.eval-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 11px; background: var(--panel-2);
-  border: 1px solid var(--line); border-radius: 9px; font-size: 13px; }
-
 /* ── Map & command center ─────────────────────────────── */
 .map-tools { display: flex; gap: 8px; align-items: center; }
 .pill-label { font: 800 10.5px var(--sans); letter-spacing: .12em; color: var(--accent); border: 1px solid rgba(94, 242, 194, .45);
@@ -540,7 +540,9 @@ dialog.drawer::backdrop { background: rgba(2, 4, 8, .65); backdrop-filter: blur(
   .kpi-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .map-layout { grid-template-columns: 1fr; }
   .map-side { max-height: none; }
-  .eval-body, .model-body { grid-template-columns: 1fr; }
+  .model-body { grid-template-columns: 1fr; }
+  .how-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .how-step::after { display: none; }
   .history-row { grid-template-columns: 120px minmax(0, 1fr) 110px 150px; }
   .history-row .hide-md { display: none; }
   .host-layout { grid-template-columns: auto 1fr; }
@@ -569,11 +571,12 @@ dialog.drawer::backdrop { background: rgba(2, 4, 8, .65); backdrop-filter: blur(
   .cm { grid-template-columns: 60px 1fr 1fr; }
   .contrib-row { grid-template-columns: 110px 1fr 70px; }
   .ml-overview { grid-template-columns: 1fr; }
+  .how-steps { grid-template-columns: 1fr; }
+  .how-chip:hover::after, .how-chip:focus-visible::after { max-width: 220px; }
   .host-layout { grid-template-columns: 1fr; gap: 16px; }
   .host-layout .host-gauges { flex-wrap: wrap; justify-content: space-around; }
   .cc-grid > .cc-host { grid-column: auto; }
-  .section-head .head-actions { width: 100%; }
-  .btn-colab { width: 100%; justify-content: flex-start; }
+
   .sim-watermark { font-size: 9px; letter-spacing: .08em; }
   .map-legend { display: none; }
 }
@@ -581,7 +584,6 @@ dialog.drawer::backdrop { background: rgba(2, 4, 8, .65); backdrop-filter: blur(
   *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
   html { scroll-behavior: auto; }
   .sim-arc { animation: none !important; opacity: .9; }
-  .btn-colab { animation: none !important; }
 }
 @media (forced-colors: active) {
   .sev-dot, .hbar-fill { forced-color-adjust: none; }

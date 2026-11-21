@@ -1,5 +1,34 @@
 # Changelog
 
+## 4.2.0: Tajik interface, simpler pages, English training notebooks (2026-11-21)
+
+- **Tajik** joins English and Russian (TJ button). It covers the same labels as Russian plus the
+  Command Center panel titles and the Colab buttons; map country names use the Russian names.
+  A test checks that every translatable label exists in both dictionaries.
+- **Calmer Colab buttons:** a small "Open in Colab" button with the model's notebook name, instead
+  of the large glowing one.
+- **How each page checks:** the twelve identical "implemented" cards on every analysis page are
+  replaced by four steps (for example Read the link, Spot disguises, Check the context, Score it)
+  with short labels; the details appear when you point at a check. The section now sits below the
+  input box, and the "not implemented / planned" list is no longer shown.
+- **Removed from the interface:** the empty "Model evaluation: not yet measured" panels on the
+  analysis pages and the benchmark list on the dashboard (the evaluation pipeline and
+  `GET /api/evaluation/` remain for developers), and the limitation lists, spot checks and footnote
+  on the AI Models page (they stay in the model cards). Accuracy notes now say where the figure
+  was measured, for example "Measured in the Colab training notebook on its held-out test split
+  (2,211 sites)", and 99.98% is no longer rounded up to 100.0%.
+- **Model figures checked against the notebooks:** MemGuard's four-class accuracy is 88.6% on the
+  11,612-dump test split (the app showed an unverified 87%); DeepEye's exact results are 96.56%
+  accuracy, 0.9651 F1 and 0.9949 ROC-AUC, and its confusion matrix (9,789 / 211 / 477 / 9,523) is
+  now shown; dataset sizes now match the files the notebooks used (PhishGuard 11,054 sites,
+  MemGuard 58,058 dumps, TextShield 17,711 messages).
+- **English training notebooks** in `notebooks/`: comments, headings and printed messages
+  translated from Uzbek, the Kaggle API keys that were written in the shared notebook removed (Colab
+  secrets are used instead), Google's "Welcome to Colab" template cells removed from the DeepEye
+  notebook, a wrong comment about DeepEye's labels corrected (0 = fake, 1 = real), and a final cell
+  in the TextShield notebook that exports `NLP.pth` for CyberShield.
+- New tests for the translations, the removed panels and the four-step sections (414 in total).
+
 ## 4.1.1: Colab links, ten simulated targets, cleaner Command Center (2026-11-21)
 
 - **Google Colab notebook buttons** on the URL Check, Email Analysis, Deepfake Detection, Ransomware

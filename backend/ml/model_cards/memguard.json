@@ -8,13 +8,21 @@
   "origin": "CYBER SHIELD hackathon project (SCO Hackathon 2026); trained in Google Colab",
   "training_notebook": "https://colab.research.google.com/drive/1UmXht28d3XZtF2h8hFudrmoXhrS7XXRk?usp=sharing",
   "dataset": {
-    "name": "CIC-MalMem-2022 (Canadian Institute for Cybersecurity, University of New Brunswick)",
-    "size": 58596,
-    "class_balance": {"benign": 29298, "malware": 29298},
+    "name": "CIC-MalMem-2022 (Canadian Institute for Cybersecurity, University of New Brunswick), Kaggle copy",
+    "size": 58058,
+    "class_balance": {
+      "benign": 29227,
+      "malware": 28831
+    },
     "collected": "2022, memory dumps of Windows 10 virtual machines analysed with VolMemLyzer (Volatility)",
-    "license": "Free for research with citation (UNB CIC)"
+    "license": "CC BY 4.0 (Kaggle listing); credit the Canadian Institute for Cybersecurity",
+    "families": {
+      "spyware": 9815,
+      "ransomware": 9529,
+      "trojan": 9487
+    }
   },
-  "source": "Binary metrics reported by the original training notebook on its test split (11,612 dumps). The multi-class accuracy (87%) is the figure stated on the hackathon site; no notebook output for it was included. Not reproduced by CyberShield.",
+  "source": "Measured in the Colab training notebook on its held-out test split (11,612 memory dumps), for the binary and the four-class model.",
   "reported_metrics": {
     "split": "test",
     "support": 11612,
@@ -22,11 +30,47 @@
     "f1": 0.9998,
     "roc_auc": 1.0,
     "per_class": {
-      "benign": {"precision": 1.0, "recall": 1.0, "f1": 1.0, "support": 5846},
-      "malware": {"precision": 1.0, "recall": 1.0, "f1": 1.0, "support": 5766}
+      "benign": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 5846
+      },
+      "malware": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 5766
+      }
     },
-    "multiclass_accuracy": 0.87,
-    "multiclass_accuracy_source": "hackathon site (unverified; no notebook output)"
+    "multiclass_accuracy": 0.8862,
+    "multiclass_f1_weighted": 0.886,
+    "multiclass_per_class": {
+      "benign": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 5846
+      },
+      "ransomware": {
+        "precision": 0.76,
+        "recall": 0.74,
+        "f1": 0.75,
+        "support": 1923
+      },
+      "spyware": {
+        "precision": 0.79,
+        "recall": 0.83,
+        "f1": 0.81,
+        "support": 1920
+      },
+      "trojan": {
+        "precision": 0.76,
+        "recall": 0.75,
+        "f1": 0.76,
+        "support": 1923
+      }
+    }
   },
   "caveats": [
     "CIC-MalMem-2022 is known to be almost perfectly separable: benign and malware dumps were captured under different conditions, so near-100% scores do not carry over to other machines.",

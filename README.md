@@ -1,4 +1,4 @@
-# CyberShield 4.1.1
+# CyberShield 4.2.0
 
 **An AI-assisted, local-first platform for cyber-threat triage with explainable results.**
 Under the ICTI (International Cybersecurity and Technology Institute) initiative.
@@ -266,11 +266,16 @@ sources** and **criminal networks by country** panels, each with its source and 
 ✅ **This computer (live)**, a full-width panel: CPU, memory and disk gauges, cores, uptime,
 network traffic and the programs using the most memory (with their process IDs), read by
 `psutil` every 3 s (`GET /api/system/live`). Resource monitoring, not malware detection.
-✅ **AI model accuracy** cards on the dashboard, and an **AI Models** page per model: reported
-accuracy / F1 / ROC-AUC, confusion matrix, per-class precision and recall, the features each
-XGBoost model relies on (computed from its trees), dataset, licence, caveats and spot checks.
-✅ **Google Colab notebook** buttons on the URL, Email, Deepfake, Ransomware and Memory pages and
-on every model card open the notebook in which that model was trained (new tab).
+✅ **AI model accuracy** cards on the dashboard, and an **AI Models** page per model: accuracy /
+F1 / ROC-AUC from the Colab test set, confusion matrix, per-class precision and recall, the
+features each XGBoost model relies on (computed from its trees), dataset and licence. The
+caveats and spot checks stay in `backend/ml/model_cards/` and are not shown on the page.
+✅ **Open in Colab** buttons on the URL, Email, Deepfake, Ransomware and Memory pages and on every
+model card open the notebook in which that model was trained (new tab). English copies of the
+notebooks, without credentials, are in `notebooks/`.
+✅ Each analysis page explains **how it checks** in four steps with short labels; the details
+appear when you point at a check.
+✅ Interface languages: English, Russian and Tajik (navigation, headings and panel titles).
 ✅ History: filters by module and risk, pagination, full stored report in a detail
 drawer, delete. `GET /api/history/{id}`.
 
@@ -279,20 +284,21 @@ drawer, delete. `GET /api/history/{id}`.
 confusion matrix, accuracy/precision/recall with 95 % Wilson intervals (F1, specificity, FPR,
 FNR and MCC as point estimates), coverage, dataset hash and
 provenance, configuration and versions. **No benchmark has been run yet** because no
-labelled dataset was reachable from the build environment; every panel shows
-**NOT YET MEASURED** until you run one.
+labelled dataset was reachable from the build environment. Since 4.2.0 the interface no longer
+shows these benchmark panels (the AI Models page shows the Colab test results); the pipeline and
+the endpoint remain for developers.
 
 ## AI models
 
 | Model | Module | What it is | Reported accuracy* | Influence cap |
 |---|---|---|---|---|
 | PhishGuard | URL | XGBoost, 347 trees, 30 UCI phishing features | 96.9 % (F1 0.965, AUC 0.997, n = 2,211) | LOW (URL only), MEDIUM (deep scan) |
-| MemGuard | Memory | XGBoost binary (37 trees) + 4-class (952 trees) | 99.98 % binary (n = 11,612); 87 % multi-class (unverified) | HIGH only when both models agree |
-| DeepEye | Deepfake | MobileNetV2, 2.4 M parameters | 97 % (n = 20,000, StyleGAN 2019) | MEDIUM, raise-only |
+| MemGuard | Memory | XGBoost binary (37 trees) + 4-class (952 trees) | 99.98 % binary, 88.6 % four-class (n = 11,612) | HIGH only when both models agree |
+| DeepEye | Deepfake | MobileNetV2, 2.4 M parameters | 96.6 % (ROC-AUC 0.995, n = 20,000, StyleGAN 2019) | MEDIUM, raise-only |
 | TextShield | Email | MiniLM-L12 embeddings + 6-layer classifier | 97 % (F1 0.95, n = 3,543) | LOW (optional) |
 
-\* Figures reported by each model's training notebook on a test split of its own dataset
-(in-distribution); CyberShield has not re-measured them. Real-world performance is lower; the
+\* Figures printed by each model's training notebook on a test split of its own dataset
+(in-distribution), checked against the notebooks in `notebooks/`; CyberShield has not re-measured them. Real-world performance is lower; the
 cards in `backend/ml/model_cards/` list the caveats (for example, PhishGuard's 2015 dataset makes
 HTTPS carry half of the model's split gain).
 
@@ -347,7 +353,7 @@ CyberShield has **no user accounts** and is designed for a single user on their 
 
 ```bash
 pip install -r requirements-dev.txt -r requirements-optional.txt
-python -m pytest            # whole suite (411 tests); no network, no real model server
+python -m pytest            # whole suite (414 tests); no network, no real model server
 python scripts/smoke_test.py --base http://127.0.0.1:8000   # against a running server
 ```
 
@@ -365,7 +371,8 @@ URL, provider keys cleared) so it never touches your data or calls a real model.
   carry over to other machines.
 * The attack animation on the map is a simulation (labelled as such), not live telemetry.
 * Threat-intelligence providers verified only against mocked responses.
-* Rule coverage for messages: English and Russian; UI translations are partial (navigation and headings).
+* Rule coverage for messages: English and Russian; interface translations (Russian, Tajik) cover navigation,
+  headings and panel titles, and the Tajik text has not yet been reviewed by a native speaker.
 * Text and files that *describe* ransomware (training material, incident reports) contain the same phrases
   as ransom notes and can be reported as ransomware-associated.
 * A brand-named site on a shared platform (e.g. `<brand>.github.io`) is reported as impersonation unless it

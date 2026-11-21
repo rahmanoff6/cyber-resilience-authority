@@ -17,12 +17,12 @@
     "collected": "FFHQ (2018) and StyleGAN (2019) images, 256x256",
     "license": "FFHQ images: CC BY-NC-SA 4.0 (non-commercial)"
   },
-  "source": "Reported by the original training notebook on its test split (20,000 faces). The hackathon site displayed 94% accuracy and F1 0.93, which does not match the notebook output; the notebook figures are shown. Not reproduced by CyberShield.",
+  "source": "Measured in the Colab training notebook on its test split (20,000 faces). In the confusion matrix, fake is the positive class.",
   "reported_metrics": {
     "split": "test",
     "support": 20000,
-    "accuracy": 0.97,
-    "f1": 0.97,
+    "accuracy": 0.9656,
+    "f1": 0.9651,
     "per_class": {
       "fake": {
         "precision": 0.95,
@@ -36,6 +36,13 @@
         "f1": 0.97,
         "support": 10000
       }
+    },
+    "roc_auc": 0.9949,
+    "confusion_matrix": {
+      "tp": 9789,
+      "fp": 477,
+      "fn": 211,
+      "tn": 9523
     }
   },
   "spot_checks": [

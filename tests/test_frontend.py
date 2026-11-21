@@ -47,3 +47,30 @@ def test_simulation_spreads_attacks_over_ten_targets():
     assert "const SIM_TARGET_COUNT = 10;" in APP
     assert "targets[Math.floor(Math.random() * targets.length)]" in APP
     assert "SIMULATION: synthetic events, not real attack telemetry" in INDEX
+
+
+def _dictionary_keys(lang):
+    block = re.search(rf"\n  {lang}: \{{\n(.*?)\n  \}},", APP, re.S).group(1)
+    return set(re.findall(r"(\w+): '", block))
+
+
+def test_every_interface_label_is_translated_to_russian_and_tajik():
+    keys = set(re.findall(r'data-i18n="(\w+)"', INDEX))
+    assert keys and "colab_open" in keys
+    for lang in ("ru", "tg"):
+        missing = keys - _dictionary_keys(lang)
+        assert not missing, (lang, sorted(missing))
+    assert 'data-lang="tg"' in INDEX and 'data-lang="ru"' in INDEX
+
+
+def test_benchmark_and_limitation_panels_are_not_in_the_interface():
+    assert 'class="evaluation"' not in INDEX and 'id="eval-overview"' not in INDEX
+    # The AI Models page shows no caveat lists, spot checks or footnotes (model cards still keep them).
+    assert "renderEvaluationPanels" not in APP and "m.caveats" not in APP and "spot_checks" not in APP and "data.note)}</p>`;" not in APP
+
+
+def test_each_analysis_page_explains_its_checks_in_four_steps():
+    for section in ("url", "text", "deepfake", "ransomware", "memory"):
+        assert f'<div class="capabilities" data-module="{section}"></div>' in INDEX
+        body = re.search(rf"\n  {section}: \{{ title: '[^']+', steps: \[\n(.*?)\n  \] \}},", APP, re.S).group(1)
+        assert body.count("\n    ['i-") + body.startswith("    ['i-") == 4, section
