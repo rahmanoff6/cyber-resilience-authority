@@ -1,4 +1,4 @@
-# CyberShield 4.2.0
+# CyberShield 4.2.1
 
 **An AI-assisted, local-first platform for cyber-threat triage with explainable results.**
 Under the ICTI (International Cybersecurity and Technology Institute) initiative.
@@ -149,7 +149,7 @@ Every analysis returns the same structure (`schema_version: "4.0"`):
 | `checks[]` | detection breakdown: `pass` / `flag` / `info` / `not_performed` / `error` |
 | `ai` | `{used, status, model, error, attempts}`; status `completed`, `unavailable`, `invalid_response`, `not_used`, `partial` |
 | `analysis_status` | `completed`, `degraded` (AI requested but unavailable) or `partial` (a static-triage module failed) |
-| `limitations[]` | method-specific caveats |
+| `limitations[]` | method-specific caveats (returned by the API; the interface does not show them since 4.2.1) |
 | `indicators[]`, `evidence[]` | legacy fields, derived from `findings` |
 
 **Scoring** is deterministic and documented: high = 4, medium = 2, low = 1, info = 0 points;
@@ -353,7 +353,7 @@ CyberShield has **no user accounts** and is designed for a single user on their 
 
 ```bash
 pip install -r requirements-dev.txt -r requirements-optional.txt
-python -m pytest            # whole suite (414 tests); no network, no real model server
+python -m pytest            # whole suite (415 tests); no network, no real model server
 python scripts/smoke_test.py --base http://127.0.0.1:8000   # against a running server
 ```
 

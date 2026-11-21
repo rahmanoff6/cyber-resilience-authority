@@ -247,10 +247,7 @@ def finding_for(probability: float, mode: str, known: int) -> dict | None:
     return finding(
         "url.ml_phishguard", title, severity, category="ml_model", source="ml",
         evidence=f"score {probability:.3f} from {known}/30 features ({mode.replace('_', ' ')})",
-        detail="XGBoost model trained on the UCI Phishing Websites dataset. A model score is not a confidence; "
-               + ("its influence is capped at medium." if mode == "deep_scan"
-                  else "most page and registration features are unknown without a deep scan, so its influence is "
-                       "capped at low."))
+        detail="From the PhishGuard model (XGBoost, 30 URL and page features).")
 
 
 def analyze(normalized: str, host: str, registrable: str, port: int | None, is_ip: bool,
@@ -288,4 +285,4 @@ def check_row(section: dict) -> dict:
     status = "flag" if section["finding"]["severity"] != "info" else "pass"
     return check("ml_phishguard", "ML model (PhishGuard)", status,
                  f"{pct}% phishing score from {section['features_known']}/30 features "
-                 f"({section['mode'].replace('_', ' ')}); model score, not a confidence.")
+                 f"({section['mode'].replace('_', ' ')}).")

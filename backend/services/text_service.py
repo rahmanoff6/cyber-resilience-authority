@@ -261,7 +261,7 @@ def fallback_phishing_detection(text: str) -> dict:
 def _explain(findings: list[dict], risk: str, score: int) -> str:
     counted = [f for f in findings if f["severity"] != "info" and f.get("verified", True)]
     if not counted:
-        return "No phishing or social-engineering pattern was detected by the local rules. This does not establish that the message is safe."
+        return "No phishing or social-engineering pattern was found in this message."
     order = {"high": 0, "medium": 1, "low": 2}
     top = sorted(counted, key=lambda f: order[f["severity"]])[:4]
     parts = "; ".join(f"{f['title']}: “{(f['evidence'] or '')[:60]}”" for f in top)
@@ -285,10 +285,9 @@ def _apply_textshield(result: dict, text: str) -> None:
     result["findings"].append(finding(
         "text.ml_textshield", f"ML model: {round(spam * 100, 1)}% spam score (TextShield)", severity,
         category="ml_model", source="ml", evidence=f"spam score {spam:.3f}",
-        detail="Multilingual MiniLM embeddings + neural classifier trained on spam corpora. Spam is not the same as "
-               "phishing, so this score adds at most one point."))
+        detail="From the TextShield spam model."))
     result["checks"].append(check("ml_textshield", "ML spam model (TextShield)", "flag" if severity != "info" else "pass",
-                                  f"{round(spam * 100, 1)}% spam score (model score, not a confidence)."))
+                                  f"{round(spam * 100, 1)}% spam score."))
     result["ml"] = {"model": "TextShield (MiniLM + FC)", **scores}
     rescored = risk_from_findings(result["findings"], high_score=HIGH_RISK_SCORE, medium_score=MEDIUM_RISK_SCORE)
     result["risk_level"] = max_risk(result["risk_level"], rescored)

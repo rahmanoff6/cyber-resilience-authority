@@ -1,5 +1,16 @@
 # Changelog
 
+## 4.2.1: Shorter scan reports (2026-11-21)
+
+- Scan reports no longer show the "Limitations" list or the note under Methodology. Results still
+  return `limitations`, `confidence_note` and `disclaimer` for API users.
+- Model panels drop the caveat sentences and the "Influence on risk" and "Scope" rows (the caps
+  still apply); the note under the contribution bars is one plain sentence.
+- Verdict subtitles, explanations and model finding notes are shorter. Where it matters they still
+  say so in a few words, for example "This is not a guarantee of safety" or "Not proof that the
+  image is genuine".
+- One new test keeps the caveat lists out of the interface (415 tests in total).
+
 ## 4.2.0: Tajik interface, simpler pages, English training notebooks (2026-11-21)
 
 - **Tajik** joins English and Russian (TJ button). It covers the same labels as Russian plus the

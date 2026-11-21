@@ -74,9 +74,7 @@ def _deepeye_section(image) -> tuple[dict | None, dict, dict | None]:
     severity = "medium" if fake >= ML_FAKE_ALERT else "low" if fake >= ML_FAKE_NOTE else "info"
     item = finding("media.ml_deepeye", f"Face classifier: {round(fake * 100, 1)}% synthetic-face score (DeepEye)",
                    severity, category="ml_model", source="ml", evidence=f"fake score {fake:.3f} ({scope})",
-                   detail="MobileNetV2 trained on 140k StyleGAN vs FFHQ faces. Detects fully GAN-generated faces only; "
-                          "a model score, not a confidence. It misses many current generators, so a low score does "
-                          "not show that the face is real.")
+                   detail="From the DeepEye face model (MobileNetV2).")
     row = check("ml_deepeye", name, "flag" if fake >= ML_FAKE_NOTE else "pass",
                 f"{round(fake * 100, 1)}% synthetic-face score on the {scope}.")
     return item, row, {"model": "DeepEye (MobileNetV2)", **scores, "face": info, "scope": scope}
@@ -91,7 +89,7 @@ def _model_findings(ai: dict, frame: int | None = None) -> list[dict]:
     where = f" (frame {frame})" if frame is not None else ""
     return [finding("media.model_observation", item["name"] + where, item["severity"], category="model_observation",
                     source="ai", evidence=item.get("evidence") or None, verified=False,
-                    detail="Vision-model observation; cannot be independently verified.")
+                    detail="Observation by the vision model.")
             for item in ai["indicators"]]
 
 
@@ -129,27 +127,18 @@ def _classify(provenance: list[dict], model_risk: str | None, model_flag: bool |
 def _explanation(classification: str, model_text: str | None) -> str:
     base = {
         "synthetic_declared_in_metadata": "The file's own metadata declares AI generation (see provenance findings).",
-        "unclassified": "The vision model was unavailable and no provenance evidence was found, so the media is "
-                        "UNCLASSIFIED. This is not a statement that the media is genuine.",
+        "unclassified": "No provenance evidence was found and the vision model was unavailable, so the media is unclassified.",
         "possible_manipulation_model_observation": "The vision model reported visible artifacts consistent with "
-                                                   "manipulation. Treat as preliminary; confirm with forensic tools.",
-        "no_visible_indicators_model_observation": "The vision model did not report visible manipulation artifacts. "
-                                                   "High-quality deepfakes frequently show none.",
-        "some_frames_flagged_model_observation": "The vision model flagged some sampled frames, but not a majority. "
-                                                 "Inspect the flagged frames; this is neither a manipulation verdict "
-                                                 "nor evidence that the video is genuine.",
-        "possible_synthetic_face_ml_classifier": "The DeepEye face classifier scored the detected face as likely "
-                                                 "GAN-generated. Treat as preliminary; the classifier was trained on "
-                                                 "StyleGAN faces and is capped at MEDIUM.",
-        "no_synthetic_face_indicators_ml_classifier": "The DeepEye face classifier found no signs of a fully "
-                                                      "GAN-generated face, but it misses many current generators, so "
-                                                      "with the vision model unavailable the media stays UNCLASSIFIED. "
-                                                      "This is not a statement that the media is genuine; face swaps "
-                                                      "and edits are outside what the classifier detects.",
-        "weak_synthetic_face_signal_ml_classifier": "The DeepEye face classifier gave the detected face a moderate "
-                                                    "synthetic-face score, below its alert threshold. Treat it as a "
-                                                    "weak signal and inspect the image; the vision model was "
-                                                    "unavailable.",
+                                                   "manipulation. Confirm with forensic tools.",
+        "no_visible_indicators_model_observation": "The vision model did not see manipulation artifacts.",
+        "some_frames_flagged_model_observation": "The vision model flagged some sampled frames, but not a majority of "
+                                                 "them. Check the flagged frames.",
+        "possible_synthetic_face_ml_classifier": "The DeepEye face classifier scored the face as likely AI-generated.",
+        "no_synthetic_face_indicators_ml_classifier": "The DeepEye face classifier found no signs of an AI-generated "
+                                                      "face and the vision model was unavailable, so the media stays "
+                                                      "unclassified.",
+        "weak_synthetic_face_signal_ml_classifier": "The DeepEye face classifier gave the face a moderate score, below "
+                                                    "its alert threshold.",
     }[classification]
     return base + (f" Model notes: {model_text}" if model_text else "")
 
@@ -265,7 +254,7 @@ def _deepeye_frames(frames: list[str]) -> tuple[dict | None, dict, dict | None]:
     item = finding("media.ml_deepeye", f"Face classifier: {round(mean * 100, 1)}% mean synthetic-face score (DeepEye)",
                    severity, category="ml_model", source="ml",
                    evidence=f"mean fake score {mean:.3f} over {len(per_frame)} frame(s) with a face",
-                   detail="MobileNetV2 trained on StyleGAN vs FFHQ faces, applied to each sampled frame's largest face.")
+                   detail="From the DeepEye face model, averaged over the video frames that show a face.")
     row = check("ml_deepeye", name, "flag" if mean >= ML_FAKE_NOTE else "pass",
                 f"Mean {round(mean * 100, 1)}% synthetic-face score over {len(per_frame)} frame(s) with a face.")
     return item, row, {"model": "DeepEye (MobileNetV2)", "fake_score": mean, "frames": per_frame}

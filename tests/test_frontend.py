@@ -74,3 +74,10 @@ def test_each_analysis_page_explains_its_checks_in_four_steps():
         assert f'<div class="capabilities" data-module="{section}"></div>' in INDEX
         body = re.search(rf"\n  {section}: \{{ title: '[^']+', steps: \[\n(.*?)\n  \] \}},", APP, re.S).group(1)
         assert body.count("\n    ['i-") + body.startswith("    ['i-") == 4, section
+
+
+def test_scan_reports_skip_limitation_lists_and_model_caveats():
+    # Results still carry "limitations" for API users; the interface keeps reports short.
+    assert "renderLimitations" not in APP and "<h3>Limitations</h3>" not in APP
+    for phrase in ("not a confidence", "Influence on risk", "approx_contribs", "Not used for scoring"):
+        assert phrase not in APP, phrase
