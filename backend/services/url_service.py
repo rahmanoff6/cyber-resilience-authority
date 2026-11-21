@@ -429,16 +429,6 @@ def _check_composition(p: ParsedURL, registrable: str):
                  "; ".join(f["title"] for f in findings) or "Port, length, encoding and naming are unremarkable"), findings
 
 
-NOT_PERFORMED = [
-    check("dns", "DNS resolution", "not_performed", "No network lookups are made by the URL engine."),
-    check("whois", "Domain age (WHOIS/RDAP)", "not_performed", "Not implemented."),
-    check("redirect_chain", "Redirect-chain inspection", "not_performed", "The URL is never fetched."),
-    check("tls", "TLS certificate", "not_performed", "The URL is never fetched."),
-    check("reputation", "Reputation / threat intelligence", "not_performed",
-          "Run an explicit lookup in Threat Intelligence (sends the indicator to configured providers)."),
-]
-
-
 def run_heuristics(url: str) -> dict:
     """Deterministic analysis only (no AI, no network). Used by the API and the evaluation pipeline."""
     p = parse_url(url)
@@ -466,7 +456,7 @@ def run_heuristics(url: str) -> dict:
         "risk_level": risk,
         "heuristic_score": score,
         "findings": findings,
-        "checks": checks + NOT_PERFORMED,
+        "checks": checks,
         "url": {
             "submitted": p.submitted[:2048], "normalized": p.normalized, "scheme": p.scheme,
             "hostname": p.host, "hostname_unicode": p.host_unicode, "registered_domain": registrable,
@@ -535,29 +525,28 @@ def _registration_findings(registration: dict) -> list[dict]:
     return []
 
 
-def _deep_scan_checks(deep: dict) -> dict[str, dict]:
+def _deep_scan_checks(deep: dict) -> list[dict]:
+    """Rows for the opt-in deep scan; a quick scan has none, because it never contacts the site."""
     fetched, registration = deep["fetch"], deep["rdap"]
     addresses = fetched.get("resolved_addresses") or []
-    rows = {
-        "dns": check("dns", "DNS resolution", "info" if addresses else "error",
-                     f"Resolved to {', '.join(addresses[:3])}" if addresses else (fetched.get("error") or "Not resolved")),
-        "redirect_chain": check("redirect_chain", "Redirect-chain inspection",
-                                "flag" if len(fetched.get("redirects") or []) >= 2 else
-                                "info" if fetched.get("status_code") else "error",
-                                (f"{len(fetched.get('redirects') or [])} redirect(s); final URL {fetched.get('final_url')}"
-                                 f" (HTTP {fetched.get('status_code')})") if fetched.get("status_code")
-                                else (fetched.get("error") or "Page not fetched")),
-    }
+    rows = [check("dns", "DNS resolution", "info" if addresses else "error",
+                  f"Resolved to {', '.join(addresses[:3])}" if addresses else (fetched.get("error") or "Not resolved"))]
     age = registration.get("age_days")
     if registration.get("status") == "completed":
-        rows["whois"] = check("whois", "Domain age (RDAP)", "flag" if age is not None and age < 182 else "info",
-                              f"Registered {(registration.get('registered') or 'unknown date')[:10]}"
-                              + (f" ({age} days ago)" if age is not None else "")
-                              + (f", registrar {registration['registrar']}" if registration.get("registrar") else ""))
+        rows.append(check("whois", "Domain age (RDAP)", "flag" if age is not None and age < 182 else "info",
+                          f"Registered {(registration.get('registered') or 'unknown date')[:10]}"
+                          + (f" ({age} days ago)" if age is not None else "")
+                          + (f", registrar {registration['registrar']}" if registration.get("registrar") else "")))
     else:
-        rows["whois"] = check("whois", "Domain age (RDAP)",
-                              "flag" if registration.get("status") == "not_found" else "not_performed",
-                              registration.get("error") or registration.get("status", "not available"))
+        rows.append(check("whois", "Domain age (RDAP)",
+                          "flag" if registration.get("status") == "not_found" else "not_performed",
+                          registration.get("error") or registration.get("status", "not available")))
+    rows.append(check("redirect_chain", "Redirect-chain inspection",
+                      "flag" if len(fetched.get("redirects") or []) >= 2 else
+                      "info" if fetched.get("status_code") else "error",
+                      (f"{len(fetched.get('redirects') or [])} redirect(s); final URL {fetched.get('final_url')}"
+                       f" (HTTP {fetched.get('status_code')})") if fetched.get("status_code")
+                      else (fetched.get("error") or "Page not fetched")))
     return rows
 
 
@@ -570,8 +559,7 @@ async def _enrich(result: dict, *, deep: bool) -> dict | None:
         scan = await deep_scan(u["normalized"], u["registered_domain"], is_ip)
         result["deep_scan"] = {"fetch": scan["fetch"], "rdap": scan["rdap"]}
         result["findings"].extend(_registration_findings(scan["rdap"]))
-        replacements = _deep_scan_checks(scan)
-        result["checks"] = [replacements.get(row["id"], row) for row in result["checks"]]
+        result["checks"].extend(_deep_scan_checks(scan))
     try:
         section = phishguard.analyze(u["normalized"], u["hostname"], u["registered_domain"], u["port"], is_ip, scan)
     except Exception as exc:  # noqa: BLE001 - the ML model must never break URL analysis

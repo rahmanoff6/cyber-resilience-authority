@@ -27,6 +27,7 @@ from typing import Any
 import httpx
 
 from backend.config import settings
+from backend.http_client import async_client
 from backend.services import geoip
 
 logger = logging.getLogger("cybershield.feeds")
@@ -138,7 +139,7 @@ FETCHERS = {"dshield": _fetch_dshield, "spamhaus_asndrop": _fetch_spamhaus, "cis
 async def refresh(client: httpx.AsyncClient | None = None) -> dict[str, dict]:
     """Download every source (isolated: one failure does not stop the others)."""
     own = client is None
-    http = client or httpx.AsyncClient(timeout=httpx.Timeout(TIMEOUT), follow_redirects=True,
+    http = client or async_client(timeout=httpx.Timeout(TIMEOUT), follow_redirects=True,
                                        headers={"User-Agent": USER_AGENT})
     try:
         async def one(key):

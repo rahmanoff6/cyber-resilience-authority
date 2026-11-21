@@ -44,7 +44,7 @@ const I18N = {
     nav_models: 'AI-модели', nav_history: 'История',
     dash_title: 'Обзор безопасности', dash_sub: 'Ваши анализы, публичные фиды угроз и состояние этого компьютера. У каждого источника есть подпись, а анимация атак помечена как симуляция.',
     kpi_total: 'Всего проверок', kpi_high: 'Высокий риск', kpi_medium: 'Средний риск', kpi_low: 'Низкий риск', kpi_unknown: 'Не классифицировано',
-    map_title: 'Глобальная карта угроз', map_sub: 'Реальные слои: источники атак по данным сенсоров SANS DShield, преступные сети по Spamhaus и ваши собственные запросы. Анимированные дуги показывают симуляцию, взвешенную по реальному фиду.',
+    map_title: 'Глобальная карта угроз', map_sub: 'Реальные слои: источники атак по данным сенсоров SANS DShield, преступные сети по Spamhaus и ваши собственные запросы. Анимированные дуги показывают случайную симуляцию.',
     chart_risk: 'Распределение рисков', chart_modules: 'Проверки по модулям', chart_trend: 'Активность обнаружения',
     recent_title: 'Последние события', eval_title: 'Точность AI-моделей',
     url_title: 'Анализ URL', url_sub: 'Структурные проверки, ML-модель PhishGuard и локальная проверка ИИ. URL открывается только при глубоком сканировании.',
@@ -57,7 +57,7 @@ const I18N = {
     hist_title: 'История проверок', hist_sub: 'Все сохранённые анализы с полными отчётами.',
     sim_title: 'Симуляция атак', feed_title: 'Лента симулированных атак', src_title: 'Главные реальные источники атак',
     kev_title: 'Эксплуатируемые уязвимости', asn_title: 'Преступные сети по странам', host_title: 'Этот компьютер (в реальном времени)',
-    colab_open: 'Открыть в Colab',
+    colab_open: 'Открыть в Colab', sim_targets_label: 'Цели симуляции', sim_targets_value: 'случайные, любая страна с интернетом',
   },
   // Tajik (tg). Country names on the map fall back to the Russian names in the boundary data.
   tg: {
@@ -66,7 +66,7 @@ const I18N = {
     nav_models: 'Моделҳои AI', nav_history: 'Таърих',
     dash_title: 'Шарҳи амният', dash_sub: 'Таҳлилҳои шумо, манбаъҳои кушодаи таҳдидҳо ва ҳолати ҳозираи ин компютер. Ҳар манбаъ нишона дорад ва аниматсияи ҳамлаҳо ҳамчун симулятсия қайд шудааст.',
     kpi_total: 'Ҳамаи санҷишҳо', kpi_high: 'Хатари баланд', kpi_medium: 'Хатари миёна', kpi_low: 'Хатари паст', kpi_unknown: 'Таснифнашуда',
-    map_title: 'Харитаи ҷаҳонии таҳдидҳо', map_sub: 'Қабатҳои воқеӣ: манбаъҳои ҳамла аз сенсорҳои SANS DShield, шабакаҳои ҷиноӣ аз рӯи Spamhaus ва дархостҳои худи шумо. Камонҳои аниматсионӣ симулятсия мебошанд, ки аз рӯи маълумоти воқеӣ вазн дода шудаанд.',
+    map_title: 'Харитаи ҷаҳонии таҳдидҳо', map_sub: 'Қабатҳои воқеӣ: манбаъҳои ҳамла аз сенсорҳои SANS DShield, шабакаҳои ҷиноӣ аз рӯи Spamhaus ва дархостҳои худи шумо. Камонҳои аниматсионӣ симулятсияи тасодуфӣ мебошанд.',
     chart_risk: 'Тақсимоти хатарҳо', chart_modules: 'Санҷишҳо аз рӯи модулҳо', chart_trend: 'Фаъолияти ошкоркунӣ',
     recent_title: 'Рӯйдодҳои охирин', eval_title: 'Дақиқии моделҳои AI',
     url_title: 'Таҳлили URL', url_sub: 'Санҷишҳои сохторӣ, модели ML-и PhishGuard ва санҷиши ихтиёрии AI-и маҳаллӣ. URL танҳо ҳангоми скани амиқ кушода мешавад.',
@@ -79,7 +79,7 @@ const I18N = {
     hist_title: 'Таърихи санҷишҳо', hist_sub: 'Ҳамаи таҳлилҳои захирашуда бо ҳисоботи пурра.',
     sim_title: 'Симулятсияи ҳамлаҳо', feed_title: 'Ҷараёни ҳамлаҳои симулятсионӣ', src_title: 'Манбаъҳои асосии ҳамлаҳои воқеӣ',
     kev_title: 'Осебпазириҳои истифодашаванда', asn_title: 'Шабакаҳои ҷиноӣ аз рӯи кишварҳо', host_title: 'Ин компютер (дар вақти воқеӣ)',
-    colab_open: 'Кушодан дар Colab',
+    colab_open: 'Кушодан дар Colab', sim_targets_label: 'Ҳадафҳои симулятсия', sim_targets_value: 'тасодуфӣ, ҳар кишвари дорои интернет',
   },
 };
 // English text of keys that only appear in dynamically rendered markup.
@@ -198,6 +198,18 @@ const HOW = {
     ['i-chip', 'Detect malware', [['Malware or benign', 'Binary XGBoost model (37 trees) for each dump.']]],
     ['i-target', 'Name the family', [['Ransomware, spyware or trojan', 'Four-class XGBoost model (952 trees).']]],
     ['i-ai', 'Explain', [['Feature explanations', 'Which memory features pushed the most suspicious dump towards malware.']]],
+  ] },
+  'threat-intel': { title: 'How an indicator is checked', steps: [
+    ['i-search', 'Read the indicator', [['Indicator type', 'URL, domain, IPv4 or IPv6 address, or an MD5, SHA-1 or SHA-256 hash.'],
+      ['Defanged input', 'Safe-to-share forms such as hxxp:// and example[.]com are restored first.'],
+      ['Private addresses', 'Local, private and reserved addresses are never sent anywhere.']]],
+    ['i-radar', 'Ask the providers', [['VirusTotal', 'Antivirus engine verdicts for URLs, domains, IP addresses and file hashes.', 'opt'],
+      ['AbuseIPDB', 'Abuse confidence score and recent reports for IP addresses.', 'opt'],
+      ['URLhaus & MalwareBazaar', 'abuse.ch lists of malware download links and malware samples.', 'opt']]],
+    ['i-target', 'Compare the answers', [['Correlation', 'The answers of all providers are combined into one risk level.'],
+      ['10-minute cache', 'A repeated lookup reuses the recent answers instead of asking again.']]],
+    ['i-shield', 'Map and save', [['Country on the map', 'Countries reported by the providers appear on the Command Center map.'],
+      ['Saved to history', 'Completed lookups are stored with every provider answer.']]],
   ] },
 };
 function renderCapabilities() {
@@ -847,6 +859,7 @@ async function initMap() {
     state.featureByCode = {};
     for (const f of geo.features) if (f.properties.iso_a2 && !state.featureByCode[f.properties.iso_a2]) state.featureByCode[f.properties.iso_a2] = f;
     state.countryLayer = L.geoJSON(geo, {
+      renderer: L.canvas({ padding: 0.3 }),
       style: feature => countryStyle(feature),
       onEachFeature: (feature, layer) => {
         layer.on('mouseover', () => { layer.setStyle({ weight: 1.6, color: '#5ef2c2', fillOpacity: Math.max(0.55, countryStyle(feature).fillOpacity) }); });
@@ -962,30 +975,24 @@ async function selectCountry(codeOrName, fetchObs = true) {
 }
 
 /* ─────────────── Attack simulation (synthetic, always labelled) ─────────────── */
-const SIM_TARGET_COUNT = 10;
+// Every country with at least a million internet users (World Bank) can be a source and a target,
+// so the stream is as random as possible and no country is singled out as the one under attack.
+const SIM_MIN_ONLINE = 1e6;
 function onlineUsers(code) {
   const s = statsFor(code);
   return s?.population && s?.internet_users_pct ? s.population * s.internet_users_pct / 100 : 0;
 }
 function computeSimWeights() {
-  // Origins: real DShield attack counts where available, plus a small share for every connected country
-  // (population x internet users, World Bank) so that the synthetic stream is not limited to the top list.
-  const weights = [];
-  for (const code of Object.keys(state.featureByCode || {})) {
-    const w = (feedFor(code)?.attacks || 0) / 50 + onlineUsers(code) / 2e7;
-    if (w > 0) weights.push([code, w]);
-  }
-  state.sim.weights = weights;
-  state.sim.weightTotal = weights.reduce((t, [, w]) => t + w, 0);
-  // Targets: the ten countries with the most internet users, picked evenly, so that no single
-  // country is presented as the one under attack.
-  state.sim.targets = Object.keys(state.featureByCode || {}).map(code => [code, onlineUsers(code)])
-    .filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]).slice(0, SIM_TARGET_COUNT).map(([code]) => code);
+  const pool = Object.keys(state.featureByCode || {}).filter(code => onlineUsers(code) >= SIM_MIN_ONLINE);
+  // Origins: the same base share for every country, plus a small square-root-damped extra for the
+  // sources in the real DShield feed, so they appear a little more often without dominating.
+  const maxAttacks = Math.max(1, ...pool.map(code => feedFor(code)?.attacks || 0));
+  state.sim.weights = pool.map(code => [code, 0.5 + 3 * Math.sqrt((feedFor(code)?.attacks || 0) / maxAttacks)]);
+  state.sim.weightTotal = state.sim.weights.reduce((t, [, w]) => t + w, 0);
+  // Targets: any country in the pool, drawn uniformly at random for every attack.
+  state.sim.targets = pool;
   const note = $('#sim-targets');
-  if (note && state.sim.targets.length) {
-    note.innerHTML = `<b>Simulated targets</b> ${state.sim.targets.map(code => esc(shortName(code))).join(' · ')}`;
-    note.title = 'The ten countries with the most internet users (World Bank). Each simulated attack picks one of them at random.';
-  }
+  if (note) note.title = `Each simulated attack picks its target at random from the ${pool.length} countries with at least 1 million internet users (World Bank).`;
 }
 function pickWeighted(list, total) {
   let r = Math.random() * total;
@@ -1008,8 +1015,8 @@ function arcPoints(a, b, steps = 28) {
 function simTick() {
   if (!state.sim.running || state.section !== 'dashboard' || document.hidden || !state.map || !state.sim.weights?.length) return;
   const origin = pickWeighted(state.sim.weights, state.sim.weightTotal);
-  const targets = (state.sim.targets || []).filter(code => code !== origin);
-  const target = targets[Math.floor(Math.random() * targets.length)];
+  const pool = (state.sim.targets || []).filter(code => code !== origin);
+  const target = pool[Math.floor(Math.random() * pool.length)];
   const fo = featureFor(origin), ft = featureFor(target);
   if (!fo || !ft || origin === target) return;
   const type = pickWeighted(ATTACK_TYPES.map(t => [t, t.weight]), ATTACK_TYPES.reduce((s, t) => s + t.weight, 0));
@@ -1025,12 +1032,14 @@ function simTick() {
   renderSimPanels();
 }
 function drawArc(from, to, color, severity) {
-  const group = state.layers.simulation;
-  const line = L.polyline(arcPoints(from, to), { color, weight: severity === 'critical' ? 2.6 : 1.8, opacity: 0.95, interactive: false,
-    className: reducedMotion() ? 'sim-arc still' : 'sim-arc' }).addTo(group);
+  const group = state.layers.simulation, still = reducedMotion(), points = arcPoints(from, to);
+  const glow = L.polyline(points, { color, weight: severity === 'critical' ? 8 : 6, opacity: 0.2, interactive: false,
+    className: still ? 'sim-glow still' : 'sim-glow' }).addTo(group);
+  const line = L.polyline(points, { color, weight: severity === 'critical' ? 2.6 : 1.8, opacity: 0.95, interactive: false,
+    className: still ? 'sim-arc still' : 'sim-arc' }).addTo(group);
   const hit = L.circleMarker(to, { radius: 4, color, weight: 2, fillColor: color, fillOpacity: 0.9, interactive: false, className: 'sim-hit' }).addTo(group);
   const src = L.circleMarker(from, { radius: 2.5, color, weight: 1, fillColor: color, fillOpacity: 0.8, interactive: false }).addTo(group);
-  setTimeout(() => { group.removeLayer(line); group.removeLayer(hit); group.removeLayer(src); }, reducedMotion() ? 1800 : 2600);
+  setTimeout(() => { for (const layer of [glow, line, hit, src]) group.removeLayer(layer); }, still ? 1800 : 2600);
 }
 function renderSimPanels() {
   const minutes = Math.max(1 / 60, (Date.now() - state.sim.startedAt) / 60000);
@@ -1039,14 +1048,14 @@ function renderSimPanels() {
   $('#sim-critical').textContent = fmtInt(state.sim.critical);
   const types = ATTACK_TYPES.map(t => ({ label: t.key, value: state.sim.byType[t.key] || 0, color: t.color }));
   hbars('#sim-types', types, state.sim.total, 'Waiting for simulated events…');
-  $('#sim-feed').innerHTML = state.sim.events.slice(0, 9).map(e => `<tr class="feed-row">
+  $('#sim-feed').innerHTML = state.sim.events.slice(0, 9).map((e, i) => `<tr class="feed-row${i ? '' : ' new'}">
     <td class="mono muted">${esc(e.at.toLocaleTimeString())}</td><td>${esc(shortName(e.origin))}</td><td>${esc(shortName(e.target))}</td>
     <td><span class="type-dot" style="background:${esc(e.color)}"></span>${esc(e.type)}${e.cve ? ` <small class="mono muted">${esc(e.cve)}</small>` : ''}</td>
     <td><span class="risk-badge ${SEV_CLASS[e.severity]}">${esc(e.severity)}</span></td></tr>`).join('');
 }
 function startSimulation() {
   if (state.sim.timer || !state.sim.running) return;
-  state.sim.timer = setInterval(simTick, reducedMotion() ? 2500 : 850);
+  state.sim.timer = setInterval(simTick, reducedMotion() ? 2500 : 1000);
 }
 function stopSimulation() { clearInterval(state.sim.timer); state.sim.timer = null; }
 
@@ -1123,7 +1132,7 @@ async function pollHost() {
 }
 function setHostPolling(on) {
   clearInterval(state.hostTimer); state.hostTimer = null;
-  if (on && !state.hostUnavailable) { pollHost(); state.hostTimer = setInterval(() => { if (!document.hidden) pollHost(); }, 3000); }
+  if (on && !state.hostUnavailable) { pollHost(); state.hostTimer = setInterval(() => { if (!document.hidden) pollHost(); }, 5000); }
 }
 
 /* ─────────────── AI model statistics ─────────────── */
@@ -1312,7 +1321,12 @@ function bindSegmented(id, key) {
     loadHistory(true);
   });
 }
+function on(selector, type, handler) {
+  const el = $(selector);
+  if (el) el.addEventListener(type, handler);
+}
 document.addEventListener('DOMContentLoaded', () => {
+  loadHealth();  // first, so the status chips fill in even if a later step fails
   let lang = 'en';
   try { lang = localStorage.getItem('cs-lang') || 'en'; } catch (_) { /* ignore */ }
   setLang(lang);
@@ -1330,16 +1344,16 @@ document.addEventListener('DOMContentLoaded', () => {
   document.addEventListener('keydown', e => {
     if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-action="open-scan"]')) { e.preventDefault(); openDetail(Number(e.target.dataset.id)); }
   });
-  $('#url-input').addEventListener('keydown', e => { if (e.key === 'Enter') ACTION_HANDLERS['run-url'](); });
-  $('#ioc-input').addEventListener('keydown', e => { if (e.key === 'Enter') ACTION_HANDLERS['run-ioc'](); });
-  $('#text-input').addEventListener('input', e => { $('#text-count').textContent = fmtInt(e.target.value.length); });
+  on('#url-input', 'keydown', e => { if (e.key === 'Enter') ACTION_HANDLERS['run-url'](); });
+  on('#ioc-input', 'keydown', e => { if (e.key === 'Enter') ACTION_HANDLERS['run-ioc'](); });
+  on('#text-input', 'input', e => { const count = $('#text-count'); if (count) count.textContent = fmtInt(e.target.value.length); });
   $$('.tab').forEach(tab => tab.addEventListener('click', () => {
     $$('.tab').forEach(t => { const on = t === tab; t.classList.toggle('active', on); t.setAttribute('aria-selected', String(on)); $(`#${t.dataset.tab}`).hidden = !on; });
   }));
   bindFilePicker('#df-drop', '#df-file', '#df-drop-body', '#df-selected', 'deepfake', true);
   bindFilePicker('#rw-drop', '#rw-file-input', '#rw-drop-body', '#rw-selected', 'ransomware', false);
   bindFilePicker('#mem-drop', '#mem-file-input', '#mem-drop-body', '#mem-selected', 'memory', false);
-  $('#url-deep').addEventListener('change', e => { $('#url-deep-note').hidden = !e.target.checked; });
+  on('#url-deep', 'change', e => { const note = $('#url-deep-note'); if (note) note.hidden = !e.target.checked; });
   $$('.layer-bar input[data-layer]').forEach(box => box.addEventListener('change', () => {
     if (box.dataset.layer === 'simulation' && !box.checked && state.layers.simulation) state.layers.simulation.clearLayers();
     renderMapLayers();
@@ -1348,11 +1362,10 @@ document.addEventListener('DOMContentLoaded', () => {
     if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.ml-card[data-nav]')) { e.preventDefault(); navigate(e.target.dataset.nav); }
   });
   bindSegmented('#hist-type', 'type'); bindSegmented('#hist-risk', 'risk');
-  $('#detail-dialog').addEventListener('click', e => { if (e.target === e.currentTarget) e.currentTarget.close(); });
+  on('#detail-dialog', 'click', e => { if (e.target === e.currentTarget) e.currentTarget.close(); });
   let resizeTimer;
   window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { if (state.section === 'dashboard') api('/history/timeline?days=30').then(renderTrend).catch(() => {}); }, 250); });
   window.addEventListener('hashchange', () => navigate(location.hash.slice(1), { updateHash: false }));
   navigate(location.hash.slice(1) || 'dashboard', { updateHash: false });
-  loadHealth();
 });
 })();

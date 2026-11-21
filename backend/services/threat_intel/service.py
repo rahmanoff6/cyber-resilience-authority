@@ -23,6 +23,7 @@ from typing import Any
 import httpx
 
 from backend.config import settings
+from backend.http_client import async_client
 from backend.services.threat_intel.cache import DEFAULT_TTL_SECONDS, TTLCache
 from backend.services.threat_intel.correlation import TYPE_LABELS, correlate
 from backend.services.threat_intel.indicators import Indicator, InvalidIndicator, normalize_indicator
@@ -44,7 +45,7 @@ class UnknownProvider(ValueError):
 
 
 def build_http_client(timeout: float | None = None) -> httpx.AsyncClient:
-    return httpx.AsyncClient(
+    return async_client(
         timeout=httpx.Timeout(timeout or settings.threat_intel_timeout),
         follow_redirects=False,
         headers={"User-Agent": USER_AGENT},

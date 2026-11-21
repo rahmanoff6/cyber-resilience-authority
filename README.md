@@ -1,4 +1,4 @@
-# CyberShield 4.2.1
+# CyberShield 4.2.2
 
 **An AI-assisted, local-first platform for cyber-threat triage with explainable results.**
 Under the ICTI (International Cybersecurity and Technology Institute) initiative.
@@ -8,11 +8,11 @@ memory-dump features, and enriches indicators with external threat intelligence 
 explicitly ask it to. A Command Center shows a live map built from public threat feeds, a
 clearly labelled attack simulation, this computer's live resource use and every ML model's
 reported accuracy.
-Each result says what was detected, the exact evidence, which method produced it, which
-checks passed or were not performed, and what the method cannot tell you.
+Each result says what was detected, the exact evidence, which method produced it and which
+checks passed or raised a flag.
 
 > **Status labels used in this document:** ✅ implemented and tested here · 🧪 implemented,
-> verified only against mocked/synthetic data · ⏳ planned / not implemented.
+> verified only against mocked/synthetic data.
 
 ---
 
@@ -22,6 +22,10 @@ checks passed or were not performed, and what the method cannot tell you.
 
 Both launchers create `venv/`, install `requirements.txt`, try the optional YARA package,
 check Ollama, and start Uvicorn on **127.0.0.1 only**. API docs: <http://127.0.0.1:8000/docs>.
+After the first successful start they skip the install and the preflight while nothing has
+changed (requirements, Python, CyberShield version), so the server starts within seconds.
+`run.bat --check` (or `./run.sh --check`) repeats the full check; a failed start repeats it
+automatically the next time.
 
 The ML models (PhishGuard, MemGuard, DeepEye) ship with the project and need no extra
 packages. TextShield is optional and needs PyTorch: see [AI models](#ai-models).
@@ -186,7 +190,7 @@ link-local and local names refused), without cookies or scripts, capped at 2 MB 
 adds page features (forms, links, scripts, iframes, pop-ups), domain age and expiry from the
 registry (`url.new_domain` < 30 days = medium, `url.young_domain` < 6 months = low), DNS and
 the redirect chain; PhishGuard then knows up to 26 features and is capped at MEDIUM.
-⏳ TLS certificate inspection. Without the deep scan the URL is never contacted.
+Without the deep scan the URL is never contacted, and the report lists only the checks that ran.
 
 ### Email / message analysis: `POST /api/text/check` `{text, use_ai}`
 ✅ Severity-weighted rules (English + Russian): urgency, account threats, credential
@@ -197,8 +201,8 @@ are unfolded): display-name spoofing, look-alike sender domains, Reply-To mismat
 SPF/DKIM/DMARC failures from `Authentication-Results` and `Received-SPF` ·
 every link analysed by the URL engine · character spans for in-context highlighting.
 ✅ Optional **TextShield** spam model (multilingual MiniLM + classifier), capped at LOW because
-spam is not phishing; reported as "not performed" when PyTorch or its weights are missing.
-⏳ .eml/MIME parsing, HTML link-text mismatch, other languages (AI review only).
+spam is not phishing. When PyTorch or its weights are missing the check is skipped and the
+AI Models page shows what is missing.
 
 ### Deepfake / synthetic media: `POST /api/deepfake/check` (multipart `file`)
 ✅ Content validation (images decoded; videos checked by container signature;
@@ -211,7 +215,6 @@ sampled video frames · Gemma 3 observations, **labelled unverified and capped a
 weak signal (LOW). A low score lowers nothing: DeepEye caught only 2 of 5 faces from a current
 StyleGAN generator in CyberShield's spot check, so it is a one-way signal.
 Without the vision model and without provenance or DeepEye evidence the result is **UNCLASSIFIED**.
-⏳ Face-swap and diffusion-image classifier, C2PA signature validation, temporal and A/V-sync analysis.
 
 ### Ransomware: `POST /api/ransomware/check` `{text}` · `POST /api/ransomware/file-check` (multipart)
 ✅ Text: ransom-note phrases, shadow-copy/backup destruction commands, payment-for-decryption,
@@ -220,7 +223,6 @@ Tor contacts, extortion threats, extensions; family names are informational only
 extension mismatch and double extensions, entropy, PE inspection with `pefile` (sections,
 packer hints, imphash, Authenticode *presence*, imports grouped by capability), ZIP listing,
 Office macro indicators, ASCII/UTF-16 strings, optional YARA with bundled rules.
-⏳ Sandboxed behavioural analysis, file-system/process monitoring.
 
 ### Memory forensics: `POST /api/memory/check` (multipart CSV)
 ✅ **MemGuard**: two XGBoost models on the 55 VolMemLyzer features of the CIC-MalMem-2022 dataset

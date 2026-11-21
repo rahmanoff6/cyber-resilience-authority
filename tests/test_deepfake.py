@@ -28,6 +28,7 @@ def test_without_model_or_provenance_result_is_unclassified_not_genuine():
     assert result["is_deepfake"] is False and result["analysis_status"] == "degraded"
     assert result["ai"]["status"] == "unavailable"
     assert result["ela"]["ela_image_png_base64"]
+    assert "face_forensics" not in {c["id"] for c in result["checks"]}
     json.dumps(result)
 
 
@@ -139,3 +140,5 @@ def test_video_container_validation_and_unclassified_without_model():
     result = asyncio.run(analyze_video_bytes(data, "v.mp4", ".mp4"))
     assert result["media"]["container"] == "mp4/mov" and result["media"]["frame_count"] == 20
     assert result["risk_level"] == "unknown"
+    # Only checks that can run are listed (no placeholder rows for models CyberShield does not have).
+    assert not {c["id"] for c in result["checks"]} & {"temporal", "av_sync", "face_forensics"}

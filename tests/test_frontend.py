@@ -43,10 +43,19 @@ def test_removed_controls_stay_removed():
     assert 'id="sim-target"' not in INDEX and "state.sim.target " not in APP  # one fixed target region
 
 
-def test_simulation_spreads_attacks_over_ten_targets():
-    assert "const SIM_TARGET_COUNT = 10;" in APP
-    assert "targets[Math.floor(Math.random() * targets.length)]" in APP
+def test_simulation_picks_random_targets_worldwide():
+    # Any country with a million internet users can be hit, drawn uniformly for every attack.
+    assert "const SIM_MIN_ONLINE = 1e6;" in APP and "state.sim.targets = pool;" in APP
+    assert "pool[Math.floor(Math.random() * pool.length)]" in APP
+    assert "SIM_TARGET_COUNT" not in APP and "'UZ'" not in APP and "Uzbekistan" not in APP + INDEX
     assert "SIMULATION: synthetic events, not real attack telemetry" in INDEX
+
+
+def test_every_element_the_script_looks_up_exists():
+    """A missing element used to stop the start-up wiring (and the status chips) with a null error."""
+    ids = set(re.findall(r'id="([\w-]+)"', INDEX)) | set(re.findall(r'id="([\w-]+)"', APP))
+    used = set(re.findall(r"\$\('#([\w-]+)", APP)) | set(re.findall(r"\bon\('#([\w-]+)'", APP))
+    assert len(used) > 20 and not used - ids, sorted(used - ids)
 
 
 def _dictionary_keys(lang):
@@ -70,10 +79,17 @@ def test_benchmark_and_limitation_panels_are_not_in_the_interface():
 
 
 def test_each_analysis_page_explains_its_checks_in_four_steps():
-    for section in ("url", "text", "deepfake", "ransomware", "memory"):
+    for section in ("url", "text", "deepfake", "ransomware", "memory", "threat-intel"):
         assert f'<div class="capabilities" data-module="{section}"></div>' in INDEX
-        body = re.search(rf"\n  {section}: \{{ title: '[^']+', steps: \[\n(.*?)\n  \] \}},", APP, re.S).group(1)
+        body = re.search(rf"\n  '?{section}'?: \{{ title: '[^']+', steps: \[\n(.*?)\n  \] \}},", APP, re.S).group(1)
         assert body.count("\n    ['i-") + body.startswith("    ['i-") == 4, section
+
+
+def test_how_it_checks_blocks_use_one_blue_tone():
+    css = (ROOT / "frontend" / "css" / "style.css").read_text(encoding="utf-8")
+    assert ".how-step:nth-child" not in css and "--tone: var(--primary);" in css
+    chip = re.search(r"\.how-chip \{(.*?)\}", css, re.S).group(1)
+    assert "color: var(--primary-ink)" in chip and "rgba(76, 155, 255" in chip
 
 
 def test_scan_reports_skip_limitation_lists_and_model_caveats():

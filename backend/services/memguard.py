@@ -158,8 +158,6 @@ def analyze_csv(data: bytes, filename: str) -> dict[str, Any]:
                         else "Both models agree on every row"))
     if problems:
         checks.append(check("input_quality", "Input quality", "info", "; ".join(problems)))
-    checks.append(check("memory_capture", "Memory capture and Volatility analysis", "not_performed",
-                        "Upload VolMemLyzer output; CyberShield does not acquire or parse memory dumps."))
     if any(f["severity"] == "high" for f in findings):
         risk = "high"
     elif findings:

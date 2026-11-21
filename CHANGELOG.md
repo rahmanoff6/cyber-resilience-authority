@@ -1,5 +1,41 @@
 # Changelog
 
+## 4.2.2: Faster start, always the current interface, random simulation (2026-11-21)
+
+- **Always the current interface:** `index.html` links `app.js` and `style.css` with a version tag
+  that changes whenever either file changes, and every static file is sent with
+  `Cache-Control: no-cache` (a cheap 304 when unchanged). Before, a browser could keep the 4.1
+  script and stylesheet after an update: old layout, a stuck "AI engine" chip, no Tajik and a
+  "Cannot set properties of null" message. The page also starts its status checks first now, so
+  one missing element can no longer stop the rest of the start-up.
+- **Faster start:** `run.bat` and `run.sh` skip the dependency install and the preflight when
+  nothing changed since the last successful full check (0.3 s instead of about 8 s before the
+  server starts, measured on the development PC). `run.bat --check` repeats the full check, and a
+  failed start repeats it automatically next time.
+- **Faster pages:** the live host monitor no longer blocks the server (it held it for about a
+  second every 3 seconds). The process table is refreshed every 15 seconds in a worker thread and
+  the panel polls every 5 seconds. The status check took up to a second because every outbound
+  HTTP client rebuilt the TLS certificate store; one shared context (same certificate checks) cuts
+  it to about 40 ms. Image, video, memory CSV, file triage and model registry work also runs
+  outside the event loop. On the map the country borders are drawn on a canvas, and the
+  panel blur and the SVG glow filters, which were redrawn on every animation frame, are gone.
+- **Random simulation:** every country with at least one million internet users (151 countries)
+  can be a target, drawn uniformly for each attack. Origins get an equal base share plus a small,
+  damped extra for real DShield sources (with the bundled feed snapshot the United States had 70%
+  of the origins before, about 4% now).
+- **Blue "How it checks" blocks** on every page from URL to Threat Intelligence, which now has its
+  own four steps: read the indicator, ask the providers, compare the answers, map and save.
+- **Only checks that ran:** reports no longer list placeholder rows. Removed: face-swap detection,
+  temporal consistency and audio-visual sync (media), memory capture (memory forensics), and DNS,
+  WHOIS, redirect chain, TLS and reputation in quick URL scans (the deep scan still adds DNS,
+  domain age and the redirect chain when it runs them). The TextShield row is left out while the
+  model is not installed; the AI Models page still shows its status. The README no longer lists
+  planned features.
+- **Notebooks:** saved outputs that still showed Uzbek were cleared (the DeepEye evaluation chart,
+  the PhishGuard training chart title and the TextShield cells that print raw dataset rows), and
+  Colab's hidden "executed by" account details were removed. Running a notebook draws the charts
+  again with English labels.
+
 ## 4.2.1: Shorter scan reports (2026-11-21)
 
 - Scan reports no longer show the "Limitations" list or the note under Methodology. Results still

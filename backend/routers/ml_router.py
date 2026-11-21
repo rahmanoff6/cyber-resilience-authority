@@ -48,7 +48,7 @@ def _status() -> dict[str, dict]:
 
 
 @router.get("/models")
-async def models():
+def models():  # plain def: loading the models on first use must not pause other requests
     status = _status()
     out = []
     for name in ("phishguard", "textshield", "deepeye", "memguard"):
@@ -62,4 +62,4 @@ async def models():
     return {"models": out,
             "note": "Accuracy figures are reported by each model's training notebook on a test split of its own "
                     "dataset (in-distribution). Feature importance is computed by CyberShield from the trees' split "
-                    "gain. Spot checks are small CyberShield sanity checks, not benchmarks."}
+                    "gain."}

@@ -12,6 +12,7 @@ AI layer (optional)
 """
 from __future__ import annotations
 
+import asyncio
 import re
 from dataclasses import dataclass
 from email.utils import parseaddr
@@ -273,8 +274,7 @@ def _apply_textshield(result: dict, text: str) -> None:
     """Optional ML spam score (TextShield). Spam is not phishing, so its influence is capped at LOW."""
     state = textshield.status()
     if not state["available"]:
-        result["checks"].append(check("ml_textshield", "ML spam model (TextShield)", "not_performed", state["reason"]))
-        return
+        return  # optional model not installed: the report lists only checks that ran (status is on the AI Models page)
     try:
         scores = textshield.predict(text)
     except Exception as exc:  # noqa: BLE001 - an optional model must never break the analysis
@@ -298,7 +298,7 @@ def _apply_textshield(result: dict, text: str) -> None:
 
 async def analyze_text(text: str, *, use_ai: bool = True) -> dict:
     result = fallback_phishing_detection(text)
-    _apply_textshield(result, text)
+    await asyncio.to_thread(_apply_textshield, result, text)  # PyTorch, when installed: keep it off the event loop
     heuristic_risk = result["risk_level"]
     if not use_ai:
         return finalize_result(result, method="text-heuristics", confidence="medium",

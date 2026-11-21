@@ -1,6 +1,7 @@
 """End-to-end API tests through the real application (temporary database, no external calls)."""
 import io
 import json
+import re
 
 import numpy as np
 from fastapi import FastAPI
@@ -20,6 +21,18 @@ def test_index_and_static_assets_served_with_strict_csp(client):
     for asset in ("/static/js/app.js", "/static/css/style.css", "/static/vendor/leaflet/leaflet.js",
                   "/static/assets/geo/countries-50m.geojson"):
         assert client.get(asset).status_code == 200, asset
+
+
+def test_static_files_are_versioned_and_revalidated(client):
+    """A new release must never run with an app.js or style.css the browser cached from an older one."""
+    page = client.get("/").text
+    assert "__ASSET_VERSION__" not in page
+    version = re.search(r'/static/js/app\.js\?v=([0-9a-f]{12})"', page).group(1)
+    assert f'/static/css/style.css?v={version}"' in page
+    first = client.get(f"/static/js/app.js?v={version}")
+    assert first.status_code == 200 and first.headers["cache-control"] == "no-cache" and first.headers.get("etag")
+    again = client.get("/static/js/app.js", headers={"If-None-Match": first.headers["etag"]})
+    assert again.status_code == 304 and again.headers["cache-control"] == "no-cache"
 
 
 def test_health_reports_degraded_ai_and_providers(client):
