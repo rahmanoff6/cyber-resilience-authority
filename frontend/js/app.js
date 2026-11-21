@@ -22,13 +22,15 @@ const MODULE_ICON = { url: 'i-link', text: 'i-mail', deepfake: 'i-face', ransomw
 const icon = (id, cls = 'ico') => `<svg class="${cls}" aria-hidden="true"><use href="#${id}"/></svg>`;
 
 const MB = 1024 * 1024;
+// Accuracy-style figures: one decimal, but never round 99.98% up to 100.0%.
+const pctMetric = v => { const p = v * 100; return `${p.toFixed(1) === '100.0' && v < 1 ? p.toFixed(2) : p.toFixed(1)}%`; };
 const fmtMB = bytes => `${Number.isInteger(bytes / MB) ? bytes / MB : (bytes / MB).toFixed(1)} MB`;
 const state = {
   // Upload limits: defaults match the server defaults and are replaced by /api/health (server .env).
   limits: { max_image_bytes: 25 * MB, max_video_bytes: 100 * MB, max_sample_bytes: 25 * MB },
   section: 'dashboard', lang: 'en', files: { deepfake: null, ransomware: null, memory: null },
   history: { type: 'all', risk: 'all', offset: 0, pageSize: 40 }, detailId: null,
-  providers: [], evaluations: null, geo: null, lastInputs: {}, map: null, countryLayer: null,
+  providers: [], geo: null, lastInputs: {}, map: null, countryLayer: null,
   markerLayer: null, geoFeatures: null, selectedCountry: null, trendTable: false,
   feeds: null, countryStats: null, mlModels: null, layers: {}, hostTimer: null,
   sim: { running: true, timer: null, events: [], total: 0, startedAt: Date.now(), byType: {}, critical: 0, targets: [] },
@@ -51,11 +53,38 @@ const I18N = {
     rw_title: 'Вымогатели и статический анализ файлов', rw_sub: 'Анализ записок о выкупе и статический анализ файлов без запуска.',
     mem_title: 'Анализ оперативной памяти', mem_sub: 'Классификация вредоносного ПО по признакам дампа памяти VolMemLyzer двумя моделями XGBoost.',
     ti_title: 'Разведка угроз', ti_sub: 'Явное обогащение индикаторов компрометации из нескольких источников.',
-    models_title: 'AI-модели и точность', models_sub: 'Четыре обученные модели: заявленная точность на тестовой выборке, матрицы ошибок, важные признаки и ограничения.',
+    models_title: 'AI-модели и точность', models_sub: 'Четыре обученные модели: точность на тестовой выборке в Google Colab, матрицы ошибок и важные признаки.',
     hist_title: 'История проверок', hist_sub: 'Все сохранённые анализы с полными отчётами.',
+    sim_title: 'Симуляция атак', feed_title: 'Лента симулированных атак', src_title: 'Главные реальные источники атак',
+    kev_title: 'Эксплуатируемые уязвимости', asn_title: 'Преступные сети по странам', host_title: 'Этот компьютер (в реальном времени)',
+    colab_open: 'Открыть в Colab',
+  },
+  // Tajik (tg). Country names on the map fall back to the Russian names in the boundary data.
+  tg: {
+    brand_tag: 'Платформаи таҳлили таҳдидҳо', nav_dashboard: 'Маркази фармондиҳӣ', nav_url: 'Санҷиши URL', nav_text: 'Таҳлили мактубҳо',
+    nav_deepfake: 'Дипфейкҳо', nav_ransomware: 'Барномаҳои тамаъҷӯ', nav_memory: 'Таҳлили хотира', nav_ti: 'Иктишофи таҳдидҳо',
+    nav_models: 'Моделҳои AI', nav_history: 'Таърих',
+    dash_title: 'Шарҳи амният', dash_sub: 'Таҳлилҳои шумо, манбаъҳои кушодаи таҳдидҳо ва ҳолати ҳозираи ин компютер. Ҳар манбаъ нишона дорад ва аниматсияи ҳамлаҳо ҳамчун симулятсия қайд шудааст.',
+    kpi_total: 'Ҳамаи санҷишҳо', kpi_high: 'Хатари баланд', kpi_medium: 'Хатари миёна', kpi_low: 'Хатари паст', kpi_unknown: 'Таснифнашуда',
+    map_title: 'Харитаи ҷаҳонии таҳдидҳо', map_sub: 'Қабатҳои воқеӣ: манбаъҳои ҳамла аз сенсорҳои SANS DShield, шабакаҳои ҷиноӣ аз рӯи Spamhaus ва дархостҳои худи шумо. Камонҳои аниматсионӣ симулятсия мебошанд, ки аз рӯи маълумоти воқеӣ вазн дода шудаанд.',
+    chart_risk: 'Тақсимоти хатарҳо', chart_modules: 'Санҷишҳо аз рӯи модулҳо', chart_trend: 'Фаъолияти ошкоркунӣ',
+    recent_title: 'Рӯйдодҳои охирин', eval_title: 'Дақиқии моделҳои AI',
+    url_title: 'Таҳлили URL', url_sub: 'Санҷишҳои сохторӣ, модели ML-и PhishGuard ва санҷиши ихтиёрии AI-и маҳаллӣ. URL танҳо ҳангоми скани амиқ кушода мешавад.',
+    text_title: 'Таҳлили мактубҳо ва паёмҳо', text_sub: 'Ошкор кардани муҳандисии иҷтимоӣ, BEC ва дуздии маълумоти воридшавӣ бо нишон додани далелҳо.',
+    df_title: 'Дипфейкҳо ва медиаи синтетикӣ', df_sub: 'Метамаълумоти пайдоиш, таснифгари чеҳраи DeepEye, ELA ва таҳлили пешакии модел.',
+    rw_title: 'Барномаҳои тамаъҷӯ ва таҳлили статикии файлҳо', rw_sub: 'Таҳлили ёддоштҳои фидя ва таҳлили статикии файлҳо бе иҷро кардани онҳо.',
+    mem_title: 'Таҳлили хотираи оперативӣ', mem_sub: 'Таснифи барномаҳои зараровар аз рӯи аломатҳои дампи хотираи VolMemLyzer бо ду модели XGBoost.',
+    ti_title: 'Иктишофи таҳдидҳо', ti_sub: 'Санҷиши индикаторҳо (IP, домен, URL, хеш) дар якчанд манбаъ, танҳо бо дархости шумо.',
+    models_title: 'Моделҳои AI ва дақиқии онҳо', models_sub: 'Чор модели омӯзонидашуда: дақиқии санҷиш дар Google Colab, матритсаҳои хатогӣ ва аломатҳои асосӣ.',
+    hist_title: 'Таърихи санҷишҳо', hist_sub: 'Ҳамаи таҳлилҳои захирашуда бо ҳисоботи пурра.',
+    sim_title: 'Симулятсияи ҳамлаҳо', feed_title: 'Ҷараёни ҳамлаҳои симулятсионӣ', src_title: 'Манбаъҳои асосии ҳамлаҳои воқеӣ',
+    kev_title: 'Осебпазириҳои истифодашаванда', asn_title: 'Шабакаҳои ҷиноӣ аз рӯи кишварҳо', host_title: 'Ин компютер (дар вақти воқеӣ)',
+    colab_open: 'Кушодан дар Colab',
   },
 };
-const I18N_EN = {};
+// English text of keys that only appear in dynamically rendered markup.
+const I18N_EN = { colab_open: 'Open in Colab' };
+const tr = key => (state.lang !== 'en' && I18N[state.lang]?.[key]) || I18N_EN[key] || key;
 function setLang(lang) {
   state.lang = lang;
   document.documentElement.lang = lang;
@@ -67,6 +96,7 @@ function setLang(lang) {
   $$('.lang-btn').forEach(btn => btn.classList.toggle('active', btn.dataset.lang === lang));
   try { localStorage.setItem('cs-lang', lang); } catch (_) { /* storage unavailable */ }
   if (state.selectedCountry) selectCountry(state.selectedCountry, false);
+  if (state.map && state.countryLayer) renderMapLayers();  // country names in tooltips and the target list
 }
 
 /* ─────────────── API helper ─────────────── */
@@ -116,92 +146,70 @@ function navigate(section, { updateHash = true } = {}) {
   setHostPolling(section === 'dashboard');
 }
 
-/* ─────────────── Capability panels (implemented vs planned) ─────────────── */
-const CAPS = {
-  url: {
-    on: [
-      ['URL normalization', 'Browser-style parsing: defanged input, missing schemes, backslashes, IDNA.'],
-      ['Registered-domain extraction', 'Public Suffix List (offline); handles co.uk, github.io, s3.amazonaws.com.'],
-      ['IP & obfuscated IP hosts', 'IPv4/IPv6 literals plus decimal, hex and octal encodings.'],
-      ['Homograph detection', 'Punycode decoding, mixed-script labels and confusable skeletons vs. brands.'],
-      ['Typosquatting', 'Edit distance and digit/letter substitution against a brand catalogue.'],
-      ['Brand impersonation', 'Brand tokens outside official domains; official domains embedded in subdomains.'],
-      ['Suspicious TLDs & hosting', 'Abuse-weighted TLD watchlist; shared-hosting suffixes.'],
-      ['Redirect & shortener cues', 'URLs embedded in query parameters; known shorteners (not expanded).'],
-      ['Credential & payload paths', 'Login/verify terms, executables and double extensions.'],
-      ['PhishGuard ML model', 'XGBoost (347 trees, 30 UCI features) with per-feature explanations; influence capped.'],
-      ['Deep scan', 'Opt-in: one SSRF-safe page fetch (no scripts) + RDAP domain age, DNS and redirect chain.', 'opt'],
-      ['Grounded AI review', 'Optional local Gemma review; claims must quote the URL to count.', 'opt'],
-    ],
-    planned: [
-      ['TLS certificate inspection', 'Not implemented.'],
-      ['Live reputation', 'Available only as an explicit Threat Intelligence lookup.'],
-      ['Rendered-page analysis', 'Needs a sandboxed browser; the deep scan reads HTML text only.'],
-    ],
-  },
-  text: {
-    on: [
-      ['Urgency & threats', 'Time pressure and account-loss threats (EN/RU).'],
-      ['Credential harvesting', 'Requests to enter passwords, OTP/SMS codes, card data.'],
-      ['Business email compromise', 'Bank-detail changes, secrecy requests, unusual executive asks.'],
-      ['Financial & prize lures', 'Gift cards, crypto, fees, refunds and winnings.'],
-      ['Attachment & macro lures', 'Instructions to open attachments or enable content.'],
-      ['Sender identity', 'Display-name spoofing, look-alike sender domains, Reply-To mismatch, recorded SPF/DKIM/DMARC failures (needs pasted headers).'],
-      ['Embedded link analysis', 'Every link present is analysed by the URL engine.'],
-      ['Evidence highlighting', 'Each indicator is tied to the exact text that triggered it.'],
-      ['TextShield ML model', 'Multilingual MiniLM + neural spam classifier; needs PyTorch and NLP.pth (see AI Models).', 'opt'],
-      ['Grounded AI review', 'Optional local Gemma review; unquoted claims are flagged unverified.', 'opt'],
-    ],
-    planned: [['Full multilingual rules', 'Rules cover English and Russian only.'], ['.eml/MIME parsing', 'Paste text and headers for now.'],
-      ['HTML link-text mismatch', 'Requires HTML email parsing.']],
-  },
-  deepfake: {
-    on: [
-      ['Content validation', 'Images decoded and checked; videos checked by container signature; decompression-bomb guard.'],
-      ['Provenance metadata', 'C2PA manifest presence, IPTC trainedAlgorithmicMedia, Stable Diffusion / ComfyUI parameters, generator software.'],
-      ['Error Level Analysis', 'JPEG ELA statistics and visualisation as an investigative aid (not scored).'],
-      ['Frame sampling', 'Up to 6 evenly spaced video frames.'],
-      ['DeepEye face classifier', 'MobileNetV2 (NumPy) on the largest face found by YuNet; GAN faces only; capped at MEDIUM.'],
-      ['Vision-model review', 'Gemma 3 observations, labelled unverified and capped at MEDIUM risk.', 'opt'],
-    ],
-    planned: [['Face-swap / edit detection', 'No model for face swaps or local edits is installed.'], ['C2PA signature validation', 'Presence only.'],
-      ['Temporal consistency', 'Not implemented.'], ['Audio-visual sync', 'Not implemented.']],
-  },
-  memory: {
-    on: [
-      ['VolMemLyzer features', '55 columns from Volatility plugins (pslist, handles, malfind, psxview, svcscan…).'],
-      ['Malware vs benign', 'Binary XGBoost model (37 trees) per memory dump.'],
-      ['Family category', 'Multi-class XGBoost (952 trees): Ransomware / Spyware / Trojan.'],
-      ['Explanations', 'Per-feature contributions for the most suspicious dump.'],
-    ],
-    planned: [['Memory acquisition', 'CyberShield does not capture memory; use a forensic tool and VolMemLyzer.'],
-      ['Volatility parsing', 'Raw .raw/.vmem dumps are not parsed.']],
-  },
-  ransomware: {
-    on: [
-      ['Ransom-note & command patterns', 'Encryption claims, shadow-copy deletion, payment demands, leak threats.'],
-      ['File identification', 'Magic-byte signatures, extension mismatch, double extensions.'],
-      ['Hashes & entropy', 'MD5/SHA-1/SHA-256; whole-file and windowed entropy (a triage signal only).'],
-      ['PE inspection', 'Sections, packer hints, imphash, Authenticode presence, imports grouped by capability.'],
-      ['Archive & Office inspection', 'ZIP listing without extraction, VBA macro and auto-exec indicators.'],
-      ['Suspicious strings', 'ASCII/UTF-16 strings: ransom phrases, .onion, wallets, PowerShell.'],
-      ['YARA rules', 'Bundled CyberShield rules when yara-python is installed.', 'opt'],
-      ['Execution safety', 'Samples are parsed in memory and never executed or extracted.'],
-    ],
-    planned: [['Sandbox / behavioural analysis', 'Not implemented; requires an isolated malware-analysis VM.'],
-      ['File-system & process monitoring', 'Not implemented.']],
-  },
+/* ─────────────── How each module checks: four steps, short labels, details on hover or tap ─────────────── */
+const HOW = {
+  url: { title: 'How a link is checked', steps: [
+    ['i-link', 'Read the link', [['Clean-up', 'Browser-style parsing: defanged input, missing schemes, backslashes and IDNA.'],
+      ['Real domain', 'The registered domain, from the offline Public Suffix List (handles co.uk, github.io, s3.amazonaws.com).'],
+      ['Hidden IPs', 'IPv4 and IPv6 addresses, including decimal, hex and octal disguises.']]],
+    ['i-eye', 'Spot disguises', [['Look-alike letters', 'Punycode, mixed alphabets and confusable characters compared with known brands.'],
+      ['Typosquatting', 'Misspellings and digit swaps of brand names, such as g00gle or paypa1.'],
+      ['Brand impersonation', 'Brand names outside their official domains, or official domains hidden in a subdomain.']]],
+    ['i-radar', 'Check the context', [['Risky domains', 'Top-level domains and free hosting platforms that are often abused.'],
+      ['Redirects & shorteners', 'Links hidden inside the address and known URL shorteners.'],
+      ['Login & download paths', 'Login or verify pages, executable files and double extensions.']]],
+    ['i-ai', 'Score it', [['PhishGuard model', 'XGBoost model (347 trees, 30 features) that explains each score.'],
+      ['Deep scan', 'Reads the page once (no scripts) and checks domain age, DNS and redirects.', 'opt'],
+      ['AI review', 'Local Gemma review; a claim only counts when it quotes the link.', 'opt']]],
+  ] },
+  text: { title: 'How a message is checked', steps: [
+    ['i-mail', 'Read the message', [['Sender identity', 'Display-name spoofing, look-alike sender domains, Reply-To mismatch and failed SPF, DKIM or DMARC (paste the headers).'],
+      ['Links inside', 'Every link in the message goes through the URL checks.']]],
+    ['i-alert', 'Find pressure tactics', [['Urgency & threats', 'Deadlines and threats to close an account.'],
+      ['Money & prizes', 'Gift cards, crypto, fees, refunds and winnings.'],
+      ['Attachments & macros', 'Requests to open an attachment or enable content.']]],
+    ['i-lock', 'Spot data theft', [['Password requests', 'Requests for passwords, one-time codes or card details.'],
+      ['Business email fraud', 'Bank-detail changes, secrecy and unusual requests from managers.']]],
+    ['i-ai', 'Score it', [['Evidence highlights', 'Every finding is tied to the exact words that triggered it.'],
+      ['TextShield model', 'Multilingual spam model; it runs once its trained weights are installed.', 'opt'],
+      ['AI review', 'Local Gemma review; claims without a quote are marked unverified.', 'opt']]],
+  ] },
+  deepfake: { title: 'How an image or video is checked', steps: [
+    ['i-file', 'Check the file', [['Content check', 'Images are decoded, videos checked by their container, oversized images refused.'],
+      ['Video frames', 'Up to 6 evenly spaced frames from a video.']]],
+    ['i-search', 'Read its history', [['Provenance', 'C2PA manifests, IPTC AI-generation markers, Stable Diffusion or ComfyUI settings and generator software.']]],
+    ['i-eye', 'Look for edits', [['Error Level Analysis', 'Shows areas that recompress differently from the rest of the image.']]],
+    ['i-ai', 'Score it', [['DeepEye model', 'MobileNetV2 face classifier on the largest face in the picture.'],
+      ['Vision review', 'Gemma 3 observations about the image, marked unverified.', 'opt']]],
+  ] },
+  ransomware: { title: 'How a ransom note or file is checked', steps: [
+    ['i-alert', 'Read the note', [['Ransom language', 'Encryption claims, payment demands, leak threats and .onion contacts.'],
+      ['Attack commands', 'Commands that delete backups or shadow copies.']]],
+    ['i-file', 'Identify the file', [['Real file type', 'Magic-byte signature, extension mismatch and double extensions.'],
+      ['Fingerprints', 'MD5, SHA-1 and SHA-256 hashes plus entropy.']]],
+    ['i-search', 'Look inside', [['Windows programs', 'Sections, packers, signature and imports grouped by what they can do.'],
+      ['Archives & Office', 'ZIP contents and Office macros, read without extracting anything.'],
+      ['Strings', 'Ransom phrases, wallets, .onion addresses and PowerShell inside the file.'],
+      ['YARA rules', 'Bundled CyberShield rules (needs the optional yara-python package).', 'opt']]],
+    ['i-shield', 'Stay safe', [['Never executed', 'Files are read as data only; nothing is run or extracted.']]],
+  ] },
+  memory: { title: 'How a memory dump is checked', steps: [
+    ['i-file', 'Read the features', [['VolMemLyzer CSV', '55 columns from Volatility plugins: processes, handles, DLLs, injections and services.']]],
+    ['i-chip', 'Detect malware', [['Malware or benign', 'Binary XGBoost model (37 trees) for each dump.']]],
+    ['i-target', 'Name the family', [['Ransomware, spyware or trojan', 'Four-class XGBoost model (952 trees).']]],
+    ['i-ai', 'Explain', [['Feature explanations', 'Which memory features pushed the most suspicious dump towards malware.']]],
+  ] },
 };
 function renderCapabilities() {
   $$('.capabilities').forEach(host => {
-    const caps = CAPS[host.dataset.module];
-    if (!caps) return;
-    const card = ([title, desc, flag], planned) => `<div class="cap ${planned ? 'planned' : ''}"><b>${esc(title)}
-      <span class="cap-tag ${planned ? 'off' : flag === 'opt' ? 'opt' : 'on'}">${planned ? 'not implemented' : flag === 'opt' ? 'optional' : 'implemented'}</span></b><p>${esc(desc)}</p></div>`;
-    host.innerHTML = `<div class="cap-head"><span>Detection capabilities</span><small class="muted">what this module actually examines</small></div>
-      <div class="cap-grid">${caps.on.map(c => card(c, false)).join('')}</div>
-      <details class="cap-planned"><summary>Not implemented / planned (${caps.planned.length})</summary>
-      <div class="cap-grid">${caps.planned.map(c => card(c, true)).join('')}</div></details>`;
+    const how = HOW[host.dataset.module];
+    if (!how) return;
+    host.className = 'capabilities how';
+    host.innerHTML = `<div class="how-head"><h2>${icon('i-shield')} ${esc(how.title)}</h2><span class="muted small">Point at a check for details</span></div>
+      <ol class="how-steps">${how.steps.map(([ico, title, checks], i) => `<li class="how-step">
+        <div class="how-top"><span class="how-num">${i + 1}</span>${icon(ico, 'ico how-ico')}<b>${esc(title)}</b></div>
+        <ul class="how-chips">${checks.map(([label, desc, flag]) => `<li class="how-chip${flag === 'opt' ? ' opt' : ''}" tabindex="0" data-desc="${esc(desc)}">${esc(label)}${flag === 'opt' ? '<small>optional</small>' : ''}</li>`).join('')}</ul>
+      </li>`).join('')}</ol>`;
   });
 }
 
@@ -383,9 +391,9 @@ function contribBars(items, positiveLabel, negativeLabel) {
 }
 function reportedMetrics(m, source) {
   if (!m) return '';
-  const box = (label, v) => v == null ? '' : `<div class="metric glow-metric"><span>${esc(label)}</span><b>${esc((v * 100).toFixed(1))}%</b></div>`;
-  return `<div class="report-section"><h3>Reported model accuracy</h3><div class="metric-list">${box('Accuracy', m.accuracy)}${box('F1-score', m.f1)}${box('ROC-AUC', m.roc_auc)}</div>
-    <p class="muted small">${esc(source || 'Reported by the training notebook (test split).')}</p></div>`;
+  const box = (label, v) => v == null ? '' : `<div class="metric glow-metric"><span>${esc(label)}</span><b>${esc(pctMetric(v))}</b></div>`;
+  return `<div class="report-section"><h3>Model accuracy (Colab test set)</h3><div class="metric-list">${box('Accuracy', m.accuracy)}${box('F1-score', m.f1)}${box('ROC-AUC', m.roc_auc)}</div>
+    <p class="muted small">${esc(source || 'Measured in the Colab training notebook on a held-out test set.')}</p></div>`;
 }
 
 function urlML(d) {
@@ -701,7 +709,6 @@ async function loadDashboard() {
     api('/history/stats').then(renderStats),
     api('/history/timeline?days=30').then(renderTrend),
     api('/history/?limit=8&include_result=false').then(renderRecent),
-    loadEvaluations().then(renderEvalOverview),
     loadMLModels().then(renderMLOverview),
     loadCountryStats().then(() => initMap()).then(() => Promise.all([loadGeo(), loadFeeds()])).then(() => { renderFeeds(); renderMapLayers(); startSimulation(); }),
   ];
@@ -792,28 +799,6 @@ function renderRecent(items) {
     ${riskBadge(i.risk_level)}</li>`).join('');
 }
 
-/* ─────────────── Evaluation panels ─────────────── */
-async function loadEvaluations() {
-  if (!state.evaluations) state.evaluations = await api('/evaluation/');
-  return state.evaluations;
-}
-const EVAL_GROUPS = { url: ['url'], text: ['text'], deepfake: ['deepfake'], ransomware: ['ransomware', 'ransomware_file'] };
-const DETECTOR_LABEL = { url: 'URL detector', text: 'Email/text detector', deepfake: 'Deepfake detector', ransomware: 'Ransomware text detector', ransomware_file: 'Static file triage' };
-function evalStatus(r) {
-  if (!r) return ['none', 'Not yet measured'];
-  if (!r.valid) return ['none', 'Invalid run'];
-  return r.dataset?.independent_of_development ? ['measured', 'Benchmark measured'] : ['caveat', 'Measured · not independent'];
-}
-function renderEvalOverview(ev) {
-  const rows = Object.entries(DETECTOR_LABEL).map(([key, label]) => {
-    const reports = ev.detectors?.[key] || [];
-    const best = reports.find(r => r.valid) || reports[0];
-    const [cls, text] = evalStatus(best);
-    const f1 = best?.valid && best.metrics?.f1 != null ? ` · F1 ${best.metrics.f1}` : '';
-    return `<div class="eval-row"><span>${esc(label)}${best ? ` <span class="muted small">(${esc(best.mode)})</span>` : ''}</span><span class="eval-status ${cls}">${esc(text + f1)}</span></div>`;
-  });
-  $('#eval-overview').innerHTML = rows.join('');
-}
 function confusionMatrix(cm) {
   const cell = (label, value, cls) => `<div class="cell ${cm ? cls : 'empty'}"><b>${label}</b><strong>${cm ? esc(fmtInt(value)) : '-'}</strong></div>`;
   return `<div class="cm" role="table" aria-label="Confusion matrix">
@@ -821,37 +806,6 @@ function confusionMatrix(cm) {
     <div class="axis">Actual malicious</div>${cell('TP', cm?.tp, 'good')}${cell('FN', cm?.fn, 'bad')}
     <div class="axis">Actual benign</div>${cell('FP', cm?.fp, 'bad')}${cell('TN', cm?.tn, 'good')}</div>`;
 }
-const metricBox = (label, value, ci) => `<div class="metric"><span>${esc(label)}</span><b>${value == null ? '-' : esc((value * 100).toFixed(1)) + '%'}</b>${ci ? `<small>95% CI ${esc((ci[0] * 100).toFixed(1))} to ${esc((ci[1] * 100).toFixed(1))}%</small>` : ''}</div>`;
-async function renderEvaluationPanels() {
-  let ev;
-  try { ev = await loadEvaluations(); } catch (_) { return; }
-  $$('.evaluation[data-detector]').forEach(host => {
-    const keys = EVAL_GROUPS[host.dataset.detector] || [];
-    const reports = keys.flatMap(k => ev.detectors?.[k] || []);
-    if (!reports.length) {
-      host.innerHTML = `<div class="eval-card"><div class="eval-head"><h2>Model evaluation · Confusion matrix</h2><span class="eval-status none">Not yet measured</span></div>
-        <p class="muted small">No labelled hold-out benchmark has been run for this detector, so TP/FP/FN/TN and precision, recall and F1 are not reported. A single live scan cannot produce them.</p>
-        <div class="eval-body">${confusionMatrix(null)}<div class="muted small">Run: <code>python -m backend.evaluation --detector ${esc(keys[0])} --dataset &lt;labelled.csv&gt; --split test</code><br/>See <code>evaluation/README.md</code> for dataset format and the independence requirements.</div></div></div>`;
-      return;
-    }
-    host.innerHTML = reports.map(r => {
-      const [cls, text] = evalStatus(r);
-      const m = r.metrics || {}, ds = r.dataset || {};
-      return `<div class="eval-card" style="margin-bottom:12px"><div class="eval-head"><h2>${esc(DETECTOR_LABEL[r.detector] || r.detector)} · ${esc(r.mode === 'ai' ? 'heuristics + AI' : 'heuristic engine')}</h2>
-        <span class="eval-status ${cls}">${esc(text)}</span></div>
-        ${r.invalid_reason ? `<p class="small" style="color:var(--medium-ink)">${esc(r.invalid_reason)}</p>` : ''}
-        <div class="eval-body">${confusionMatrix(r.confusion_matrix)}<div>
-          <div class="metric-list">${metricBox('Accuracy', m.accuracy, m.accuracy_ci95)}${metricBox('Precision', m.precision, m.precision_ci95)}
-          ${metricBox('Recall', m.recall, m.recall_ci95)}${metricBox('F1-score', m.f1)}${metricBox('False-positive rate', m.false_positive_rate)}${metricBox('Specificity', m.specificity)}</div>
-          ${kvTable([['Dataset', `${ds.name || ds.file}${ds.source ? ` (${ds.source})` : ''}`], ['License', ds.license], ['Split / samples', `${ds.split} · n=${ds.samples_evaluated} (${ds.positives} malicious, ${ds.negatives} benign)`],
-            ['Independent of development', ds.independent_of_development ? 'yes' : 'no (rules may have been tuned on this data)'],
-            ['Coverage', r.coverage ? `${r.coverage.decided} decided, ${r.coverage.abstained} abstained, ${r.coverage.errors} errors` : null],
-            ['Dataset SHA-256', ds.sha256 ? ds.sha256.slice(0, 16) + '…' : null], ['Run', `${fmtTime(r.created_at)}${r.model ? ` · ${r.model}` : ''}`]])}
-        </div></div></div>`;
-    }).join('');
-  });
-}
-
 /* ─────────────── Map: real layers + labelled simulation ─────────────── */
 const VERDICT_COLOR = { malicious: '#ff4d5e', suspicious: '#ffb020', harmless: '#2fe08a' };
 // Simulation only: attack types, display colours and relative frequency (synthetic, not measured).
@@ -880,12 +834,12 @@ const statsFor = code => state.countryStats?.countries?.[code] || null;
 const feedFor = code => state.feeds?.countries?.[code] || null;
 const featureFor = code => state.featureByCode?.[code] || null;
 function geoFor(code) { return (state.geo?.countries || []).find(c => c.country_code === code); }
-function countryName(p) { return (state.lang === 'ru' && p.name_ru) || p.name; }
+function countryName(p) { return (state.lang !== 'en' && p.name_ru) || p.name; }  // Tajik uses the Russian names
 const nameOf = code => { const f = featureFor(code); return f ? countryName(f.properties) : code; };
 // Compact English names for charts and tables (tooltips and the country panel keep the full name).
 const SHORT_NAMES = { US: 'United States', CN: 'China', KR: 'South Korea', KP: 'North Korea', CD: 'DR Congo', CG: 'Congo',
   AE: 'UAE', BA: 'Bosnia & Herzegovina', CF: 'Central African Rep.', DO: 'Dominican Rep.', TW: 'Taiwan' };
-const shortName = code => (state.lang !== 'ru' && SHORT_NAMES[code]) || nameOf(code);
+const shortName = code => (state.lang === 'en' && SHORT_NAMES[code]) || nameOf(code);
 
 async function initMap() {
   if (state.map || !window.L) { if (!window.L) $('#map-side').innerHTML = '<div class="map-side-empty"><strong>Map library failed to load</strong></div>'; return; }
@@ -1193,7 +1147,7 @@ function renderMLOverview(data) {
     return `<div class="ml-card ${ok ? '' : 'off'}" data-nav="models" role="button" tabindex="0">
       <div class="ml-card-head">${icon({ phishguard: 'i-link', textshield: 'i-mail', deepeye: 'i-face', memguard: 'i-chip' }[m.id] || 'i-ai')}<b>${esc(m.name)}</b>
         <span class="cap-tag ${ok ? 'on' : 'off'}">${ok ? 'active' : 'not active'}</span></div>
-      <strong class="ml-acc">${r.accuracy != null ? esc((r.accuracy * 100).toFixed(1)) + '%' : '-'}</strong><span class="muted small">reported test accuracy · F1 ${r.f1 != null ? esc(r.f1.toFixed(2)) : '-'}</span></div>`;
+      <strong class="ml-acc">${r.accuracy != null ? esc(pctMetric(r.accuracy)) : '-'}</strong><span class="muted small">Colab test accuracy · F1 ${r.f1 != null ? esc(r.f1.toFixed(2)) : '-'}</span></div>`;
   }).join('');
 }
 function cmFromCard(r) {
@@ -1201,7 +1155,7 @@ function cmFromCard(r) {
 }
 function colabButton(url, caption) {
   return `<a class="btn btn-colab" href="${esc(url)}" target="_blank" rel="noopener noreferrer" title="Open the Google Colab notebook (new tab)">${icon('i-notebook')}
-    <span class="colab-text"><b>Google Colab notebook</b><small>${esc(caption)}</small></span>${icon('i-external', 'ico ext')}</a>`;
+    <span class="colab-text"><b data-i18n="colab_open">${esc(tr('colab_open'))}</b><small>${esc(caption)}</small></span>${icon('i-external', 'ico ext')}</a>`;
 }
 function inactiveNotice(m, st) {
   const why = m.id === 'textshield'
@@ -1218,13 +1172,6 @@ async function renderModelsSection() {
     const perClass = Object.entries(r.per_class || {}).map(([cls, v]) => `<tr><td>${esc(cls)}</td><td>${esc(v.precision)}</td><td>${esc(v.recall)}</td><td>${esc(v.f1)}</td><td>${esc(fmtInt(v.support))}</td></tr>`).join('');
     const imp = m.feature_importance || [];
     const maxImp = Math.max(...imp.map(i => i.share), 1e-6);
-    const spot = (m.spot_checks || []).map(s => `<div class="spot"><b>CyberShield spot check · ${esc(s.date)}</b>
-      <div class="spot-results">${(s.results || []).map(x => `<span class="spot-chip">${esc(x.group)}: <b>${esc(x.correct)}/${esc(x.total)}</b></span>`).join('')}</div>
-      <p class="small">${esc(s.conclusion)}</p><p class="muted small">${esc(s.description)}</p></div>`).join('')
-      + (m.runtime_verification ? `<div class="spot"><b>Runtime verification · ${esc(m.runtime_verification.date)}</b>
-      <div class="spot-results"><span class="spot-chip">max difference: <b>${esc(m.runtime_verification.max_abs_difference)}</b></span>
-      <span class="spot-chip">same decision: <b>${esc(m.runtime_verification.same_decision)}</b></span></div>
-      <p class="muted small">${esc(m.runtime_verification.description)}</p></div>` : '');
     return `<article class="panel model-card glow-panel">
       <div class="model-head">${icon({ phishguard: 'i-link', textshield: 'i-mail', deepeye: 'i-face', memguard: 'i-chip' }[m.id] || 'i-ai', 'ico big')}
         <div><h2>${esc(m.name)} <span class="cap-tag ${st.available ? 'on' : 'off'}">${st.available ? 'active' : 'not active'}</span></h2>
@@ -1232,26 +1179,23 @@ async function renderModelsSection() {
       ${st.available ? '' : inactiveNotice(m, st)}
       <div class="model-body">
         <div>
-          <div class="metric-list big">${['accuracy', 'f1', 'roc_auc'].filter(k => r[k] != null).map(k => `<div class="metric glow-metric"><span>${esc({ accuracy: 'Accuracy', f1: 'F1-score', roc_auc: 'ROC-AUC' }[k])}</span><b>${esc((r[k] * 100).toFixed(1))}%</b></div>`).join('')}
-            ${r.multiclass_accuracy != null ? `<div class="metric glow-metric"><span>Multi-class accuracy*</span><b>${esc((r.multiclass_accuracy * 100).toFixed(0))}%</b></div>` : ''}</div>
+          <div class="metric-list big">${['accuracy', 'f1', 'roc_auc'].filter(k => r[k] != null).map(k => `<div class="metric glow-metric"><span>${esc({ accuracy: 'Accuracy', f1: 'F1-score', roc_auc: 'ROC-AUC' }[k])}</span><b>${esc(pctMetric(r[k]))}</b></div>`).join('')}
+            ${r.multiclass_accuracy != null ? `<div class="metric glow-metric"><span>Four-class accuracy</span><b>${esc(pctMetric(r.multiclass_accuracy))}</b></div>` : ''}</div>
           ${cm ? `<h3>Confusion matrix (test split, n=${esc(fmtInt(r.support))})</h3>${confusionMatrix(cm)}` : ''}
           ${perClass ? `<div class="table-wrap"><table class="data-table"><thead><tr><th>Class</th><th>Precision</th><th>Recall</th><th>F1</th><th>Support</th></tr></thead><tbody>${perClass}</tbody></table></div>` : ''}
           <p class="muted small">${esc(m.source)}</p>
-          ${r.multiclass_accuracy_source ? `<p class="muted small">* ${esc(r.multiclass_accuracy_source)}</p>` : ''}
         </div>
         <div>
           ${imp.length ? `<h3>What the model relies on (split gain)</h3><div class="hbar-chart compact">${imp.map(i => `<div class="hbar"><span class="hbar-label mono">${esc(i.feature)}</span>
             <span class="hbar-track"><span class="hbar-fill glow-fill" style="width:${(100 * i.share / maxImp).toFixed(1)}%"></span></span><span class="hbar-value">${esc((i.share * 100).toFixed(1))}%</span></div>`).join('')}</div>
             <p class="muted small">Computed by CyberShield from the model's own trees (share of total split gain).</p>` : ''}
-          ${spot}
           ${kvTable([['Dataset', m.dataset?.name], ['Size', m.dataset?.size ? fmtInt(m.dataset.size) : null], ['Collected', m.dataset?.collected], ['Licence', m.dataset?.license],
             ['Runtime', st.runtime], ['Origin', m.origin]])}
-          ${m.training_notebook ? colabButton(m.training_notebook, `${m.name} model training`) : ''}
+          ${m.training_notebook ? colabButton(m.training_notebook, `${m.name} training notebook`) : ''}
         </div>
       </div>
-      <div class="report-section"><h3>Limitations</h3><ul class="limitations">${(m.caveats || []).map(c => `<li>${esc(c)}</li>`).join('')}</ul></div>
     </article>`;
-  }).join('') + `<p class="muted small">${esc(data.note)}</p>`;
+  }).join('');
 }
 
 /* ─────────────── Memory samples ─────────────── */
@@ -1420,6 +1364,5 @@ document.addEventListener('DOMContentLoaded', () => {
   window.addEventListener('hashchange', () => navigate(location.hash.slice(1), { updateHash: false }));
   navigate(location.hash.slice(1) || 'dashboard', { updateHash: false });
   loadHealth();
-  renderEvaluationPanels();
 });
 })();
