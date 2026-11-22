@@ -47,7 +47,7 @@ DESCRIPTIONS: dict[str, tuple[str, str]] = {
     "ShortURL": ("url", "URL shortening service"), "Symbol@": ("url", "'@' symbol in the URL"),
     "Redirecting//": ("url", "'//' after the scheme (embedded redirect)"),
     "PrefixSuffix-": ("url", "Hyphen in the host name"), "SubDomains": ("url", "Many sub-domain levels"),
-    "HTTPS": ("url", "No HTTPS (the dataset predates free TLS; see limitations)"),
+    "HTTPS": ("url", "No HTTPS (the dataset predates free TLS certificates)"),
     "NonStdPort": ("url", "Explicit non-standard port"), "HTTPSDomainURL": ("url", "'https' token inside the host"),
     "StatsReport": ("url", "Host on the dataset's list of abused free hosts"),
     "Favicon": ("page", "Favicon loaded from another domain"),

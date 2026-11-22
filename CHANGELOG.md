@@ -1,5 +1,20 @@
 # Changelog
 
+## 4.2.3: Full Russian and Tajik interface, notebooks without notes (2026-11-22)
+
+- **Whole interface in Russian and Tajik.** Before, only the menu, page titles and panel titles switched. Now every
+  label, button, placeholder, tooltip, message, chart, map tooltip and legend, host-monitor field, report heading,
+  verdict, status, check name and AI-model card switches, and dates and numbers use the local format. The old
+  key-based labels were replaced by `frontend/js/i18n.js`, which translates the page by its English text and also
+  everything drawn later (reports, the host monitor, map tooltips), and `frontend/js/i18n-data.js` with about 880
+  English, Russian and Tajik texts. Texts with values use templates such as "{used} of {total} GB". Free text
+  written by the detection engines (finding details, explanations, provider messages) stays in English.
+- A test checks that every text on the page and every template in `app.js` has a Russian and a Tajik translation,
+  with the same placeholders.
+- The attack-simulation note no longer says that targets rotate among ten countries (they are random since 4.2.2).
+- **Training notebooks:** every code comment was removed (the owner asked for no notes at all), and the PhishGuard
+  notebook lost its superseded download cell. The code is unchanged: each cell parses to the same syntax tree.
+
 ## 4.2.2: Faster start, always the current interface, random simulation (2026-11-21)
 
 - **Always the current interface:** `index.html` links `app.js` and `style.css` with a version tag
