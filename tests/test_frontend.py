@@ -1,6 +1,7 @@
 """Static checks on the interface and texts (no browser needed)."""
 import json
 import re
+from html.parser import HTMLParser
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -58,18 +59,71 @@ def test_every_element_the_script_looks_up_exists():
     assert len(used) > 20 and not used - ids, sorted(used - ids)
 
 
-def _dictionary_keys(lang):
-    block = re.search(rf"\n  {lang}: \{{\n(.*?)\n  \}},", APP, re.S).group(1)
-    return set(re.findall(r"(\w+): '", block))
+def _translations():
+    data = (ROOT / "frontend" / "js" / "i18n-data.js").read_text(encoding="utf-8")
+    body = data.split("window.CS_I18N_ENTRIES = [", 1)[1].rsplit("];", 1)[0]
+    return {" ".join(en.split()): (ru, tg) for en, ru, tg in json.loads(f"[{body}]")}
 
 
-def test_every_interface_label_is_translated_to_russian_and_tajik():
-    keys = set(re.findall(r'data-i18n="(\w+)"', INDEX))
-    assert keys and "colab_open" in keys
-    for lang in ("ru", "tg"):
-        missing = keys - _dictionary_keys(lang)
-        assert not missing, (lang, sorted(missing))
-    assert 'data-lang="tg"' in INDEX and 'data-lang="ru"' in INDEX
+class _PageText(HTMLParser):
+    """Every text node and text attribute a visitor can see in index.html (what i18n.js translates)."""
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.stack, self.found = [], []
+
+    def handle_starttag(self, tag, attrs):
+        if tag not in {"input", "br", "img", "meta", "link", "use", "path", "circle", "rect", "hr"}:
+            self.stack.append(tag)
+        for name, value in attrs:
+            if name in {"placeholder", "title", "aria-label", "alt", "data-desc"} and value:
+                self.found.append(" ".join(value.split()))
+
+    def handle_endtag(self, tag):
+        while self.stack and self.stack.pop() != tag:
+            pass
+
+    def handle_data(self, data):
+        if not {"script", "style", "code", "symbol"} & set(self.stack):
+            self.found.append(" ".join(data.split()))
+
+
+# Names and codes that read the same in every language.
+UNTRANSLATED = {"CyberShield", "EN", "RU", "TJ", "DShield", "Spamhaus", "CISA KEV", "psutil", "MemGuard", "URL"}
+
+
+def test_every_interface_text_is_translated_to_russian_and_tajik():
+    table = _translations()
+    assert len(table) > 800
+    parser = _PageText()
+    parser.feed(INDEX)
+    # Upload limits ("25 MB") are written again by app.js from the server settings, in the chosen language.
+    page = {t for t in parser.found if re.search(r"[A-Za-z]{2}", t) and t not in UNTRANSLATED and not re.fullmatch(r"\d+ MB", t)}
+    missing = sorted(t for t in page if t not in table)
+    assert not missing, missing
+    # Texts that app.js builds with values or passes through t() must be in the table too.
+    literals = set()
+    for call in re.finditer(r"\btf?\(", APP):
+        head = re.split(r",\s*\{|\)\s*[;,)\]}]", APP[call.end():call.end() + 400], maxsplit=1)[0]
+        # string arguments, not the values they are compared with (=== 'degraded') or helper strings ('_count')
+        literals |= {m.group(1) for m in re.finditer(r"'((?:[^'\\]|\\.)*)'", head)
+                     if not head[:m.start()].rstrip().endswith("===")
+                     and re.search(r"[A-Za-z]{2}", m.group(1)) and not m.group(1).startswith("_")}
+    assert len(literals) > 60
+    missing = sorted(lit for lit in literals if " ".join(lit.split()) not in table)
+    assert not missing, missing
+    for en, (ru, tg) in table.items():
+        holders = set(re.findall(r"\{\w+\}", en))
+        assert ru.strip() and tg.strip(), en
+        assert set(re.findall(r"\{\w+\}", ru)) == holders == set(re.findall(r"\{\w+\}", tg)), en
+    assert 'data-lang="tg"' in INDEX and 'data-lang="ru"' in INDEX and "data-i18n=" not in INDEX
+
+
+def test_translator_loads_before_the_app():
+    order = [INDEX.index(f'src="/static/js/{name}?v=__ASSET_VERSION__"') for name in ("i18n-data.js", "i18n.js", "app.js")]
+    assert order == sorted(order)
+    main = (ROOT / "backend" / "main.py").read_text(encoding="utf-8")
+    assert '"js/i18n.js"' in main and '"js/i18n-data.js"' in main  # cache-busting covers the dictionaries too
 
 
 def test_benchmark_and_limitation_panels_are_not_in_the_interface():
