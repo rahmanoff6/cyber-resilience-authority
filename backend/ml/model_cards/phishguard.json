@@ -6,7 +6,7 @@
   "architecture": "XGBoost gradient-boosted trees (347 trees, binary:logistic), 30 features",
   "model_file": "backend/ml/models/phishguard_xgb30.json",
   "origin": "CYBER SHIELD hackathon project (SCO Hackathon 2026); trained in Google Colab",
-  "training_notebook": "https://colab.research.google.com/drive/1UmXht28d3XZtF2h8hFudrmoXhrS7XXRk?usp=sharing",
+  "training_notebook": "https://colab.research.google.com/drive/1rlWmkwsoNIGEjUz_VIr0IbiUoYvWT0Jp?usp=sharing",
   "dataset": {
     "name": "UCI Phishing Websites (Mohammad, Thabtah & McCluskey)",
     "size": 11054,

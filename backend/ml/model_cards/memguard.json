@@ -6,7 +6,7 @@
   "architecture": "Two XGBoost models: binary (37 trees, malware vs benign) and multi-class (952 trees, Benign / Ransomware / Spyware / Trojan), 55 VolMemLyzer features",
   "model_file": "backend/ml/models/memguard_binary.json, backend/ml/models/memguard_multiclass.json",
   "origin": "CYBER SHIELD hackathon project (SCO Hackathon 2026); trained in Google Colab",
-  "training_notebook": "https://colab.research.google.com/drive/1UmXht28d3XZtF2h8hFudrmoXhrS7XXRk?usp=sharing",
+  "training_notebook": "https://colab.research.google.com/drive/1rlWmkwsoNIGEjUz_VIr0IbiUoYvWT0Jp?usp=sharing",
   "dataset": {
     "name": "CIC-MalMem-2022 (Canadian Institute for Cybersecurity, University of New Brunswick), Kaggle copy",
     "size": 58058,

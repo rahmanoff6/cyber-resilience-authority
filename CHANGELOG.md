@@ -1,5 +1,13 @@
 # Changelog
 
+## 4.2.4: Colab buttons open clean notebooks (2026-11-23)
+
+- The "Open in Colab" buttons (URL Check, Email Analysis, Deepfake, Ransomware, Memory Forensics and the AI Models
+  cards) now open the owner's own copies of the three training notebooks, shared as "anyone with the link can
+  view". They are the English notebooks from `notebooks/`, with no code comments and no Uzbek text. The buttons used
+  to open the original hackathon notebooks in teammates' Google Drives, which still showed the old Uzbek notes and
+  could not be edited from the owner's account.
+
 ## 4.2.3: Full Russian and Tajik interface, notebooks without notes (2026-11-22)
 
 - **Whole interface in Russian and Tajik.** Before, only the menu, page titles and panel titles switched. Now every

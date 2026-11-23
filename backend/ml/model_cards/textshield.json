@@ -6,7 +6,7 @@
   "architecture": "SentenceTransformer paraphrase-multilingual-MiniLM-L12-v2 (384-dim) + 6-layer fully connected classifier (PyTorch)",
   "model_file": "backend/ml/models/NLP.pth (not bundled: the hackathon repository did not include it)",
   "origin": "CYBER SHIELD hackathon project (SCO Hackathon 2026); trained in Google Colab",
-  "training_notebook": "https://colab.research.google.com/drive/116eaFCO9rojOv1NuenWm30ZA-JNTsFqT?usp=sharing",
+  "training_notebook": "https://colab.research.google.com/drive/1uhenjuSOtbcek9uVMJg2MMTAkYgzZFGQ?usp=sharing",
   "dataset": {
     "name": "merged_spam.csv: English e-mail (SpamAssassin, Enron) and SMS spam collections plus Uzbek and Russian messages",
     "size": 17711,
