@@ -6,7 +6,7 @@
   "architecture": "MobileNetV2 (ImageNet initialisation, frozen) + GlobalAveragePooling + Dense(128) + Dense(1, sigmoid); 2.42 M parameters; run with NumPy in CyberShield",
   "model_file": "backend/ml/models/deepeye_mobilenetv2.npz + deepeye_graph.json (converted from deepfake_model_v3_final.h5)",
   "origin": "CYBER SHIELD hackathon project (SCO Hackathon 2026); trained in Google Colab",
-  "training_notebook": "https://colab.research.google.com/drive/1u-4okhNrSOcUN_f8kb_n23XgcU9KOS7V?usp=sharing",
+  "training_notebook": "https://colab.research.google.com/drive/1aYUk5ORFIqmzLqSPP9Fd_281kLHJBxdM?usp=sharing",
   "dataset": {
     "name": "Kaggle '140k Real and Fake Faces' (70k FFHQ photographs, 70k StyleGAN-generated faces)",
     "size": 140000,
