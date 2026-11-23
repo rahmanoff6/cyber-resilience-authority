@@ -38,8 +38,9 @@ const state = {
   sim: { running: true, timer: null, events: [], total: 0, startedAt: Date.now(), byType: {}, critical: 0, targets: [] },
 };
 
-/* ─────────────── Interface language (dictionary and translator: i18n.js, i18n-data.js) ─────────────── */
-const { t, tf } = window.CSI18N;
+/* ─────────────── Interface language (dictionary and translator: i18n.js, i18n-data.js, i18n-engine.js) ─────────────── */
+// te(): texts written by the detection engines; tev(): evidence (quotes stay as they are).
+const { t, tf, te, tev } = window.CSI18N;
 function setLang(lang, initial = false) {
   state.lang = window.CSI18N.setLang(lang);
   $$('.lang-btn').forEach(btn => btn.classList.toggle('active', btn.dataset.lang === state.lang));
@@ -212,12 +213,12 @@ function renderFindings(findings, legacyIndicators) {
     const sorted = [...findings].sort((a, b) => (order[a.severity] ?? 4) - (order[b.severity] ?? 4));
     return `<ul class="findings">${sorted.map(f => `<li class="finding ${f.verified === false ? 'unverified' : ''}">
       <div>${sevBadge(f.severity)}</div>
-      <div><div class="finding-title">${esc(f.title)} ${sourceTag(f)}${f.scored === false ? '<span class="tag">corroborating</span>' : ''}</div>
-      ${f.evidence ? `<span class="finding-evidence">${esc(f.evidence)}</span>` : ''}
-      ${f.detail ? `<div class="finding-detail">${esc(f.detail)}</div>` : ''}</div></li>`).join('')}</ul>`;
+      <div><div class="finding-title">${esc(te(f.title))} ${sourceTag(f)}${f.scored === false ? '<span class="tag">corroborating</span>' : ''}</div>
+      ${f.evidence ? `<span class="finding-evidence" data-i18n-skip>${esc(tev(f.evidence))}</span>` : ''}
+      ${f.detail ? `<div class="finding-detail">${esc(te(f.detail))}</div>` : ''}</div></li>`).join('')}</ul>`;
   }
   if (Array.isArray(legacyIndicators) && legacyIndicators.length) {
-    return `<ul class="findings">${legacyIndicators.map(i => `<li class="finding"><div>${sevBadge('info')}</div><div class="finding-title">${esc(i)}</div></li>`).join('')}</ul>`;
+    return `<ul class="findings">${legacyIndicators.map(i => `<li class="finding"><div>${sevBadge('info')}</div><div class="finding-title">${esc(te(i))}</div></li>`).join('')}</ul>`;
   }
   return '<p class="muted">No indicators were found by the checks that ran.</p>';
 }
@@ -226,7 +227,7 @@ function renderChecks(checks) {
   const label = { pass: 'PASS', flag: 'FLAG', info: 'INFO', not_performed: 'N/A', error: 'ERROR' };
   return `<div class="report-section"><h3>Detection breakdown</h3><ul class="checks">${checks.map(c => `<li>
     <span class="st ${esc(c.status)}">${esc(label[c.status] || c.status)}</span>
-    <div>${esc(c.name)}${c.detail ? `<small>${esc(c.detail)}</small>` : ''}</div></li>`).join('')}</ul></div>`;
+    <div>${esc(te(c.name))}${c.detail ? `<small>${esc(te(c.detail))}</small>` : ''}</div></li>`).join('')}</ul></div>`;
 }
 function renderMeta(data, extra = []) {
   const ai = data.ai || {};
@@ -240,10 +241,13 @@ function renderMeta(data, extra = []) {
   return `<div class="report-section"><h3>Methodology</h3><div class="meta-grid">${items.map(([k, v]) =>
     `<div class="meta-item"><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('')}</div></div>`;
 }
-function kvTable(rows) {
+// data: every value is the user's input or data read from it (URLs, names, addresses), never translated.
+function kvTable(rows, data = false) {
   return `<table class="kv">${rows.filter(([, v]) => v !== undefined && v !== null && v !== '').map(([k, v, raw]) =>
-    `<tr><th>${esc(k)}</th><td>${raw ? v : esc(v)}</td></tr>`).join('')}</table>`;
+    `<tr><th>${esc(k)}</th><td${data ? ' data-i18n-skip' : ''}>${raw ? v : esc(v)}</td></tr>`).join('')}</table>`;
 }
+// One value inside a mixed table that must stay as it is (a file name, an indicator).
+const dataSpan = value => (value === undefined || value === null || value === '' ? null : `<span data-i18n-skip>${esc(value)}</span>`);
 function genericTable(obj, depth = 0) {
   if (obj === null || obj === undefined) return '<span class="muted">-</span>';
   if (Array.isArray(obj)) {
@@ -294,13 +298,13 @@ function verdictFor(kind, d) {
         : ['No strong static indicators', 'The file was inspected without running it.'];
     case 'ioc': {
       const c = d.correlation || {};
-      if (d.lookup_status === 'not_configured') return ['No provider configured', d.message || 'Add an API key to enable enrichment.'];
-      if (d.lookup_status === 'not_applicable') return ['Not sent to any provider', d.reason || d.message || 'Local/private indicators are never sent externally.'];
-      if (d.lookup_status === 'unsupported') return ['Not supported by the selected providers', d.message || ''];
-      if (d.lookup_status === 'error') return ['Lookup failed', d.message || 'All providers failed.'];
+      if (d.lookup_status === 'not_configured') return ['No provider configured', te(d.message || 'Add an API key to enable enrichment.')];
+      if (d.lookup_status === 'not_applicable') return ['Not sent to any provider', te(d.reason || d.message || 'Local/private indicators are never sent externally.')];
+      if (d.lookup_status === 'unsupported') return ['Not supported by the selected providers', te(d.message || '')];
+      if (d.lookup_status === 'error') return ['Lookup failed', te(d.message || 'All providers failed.')];
       const v = c.verdict || 'unknown';
       return [{ malicious: 'Reported malicious by threat intelligence', suspicious: 'Reported suspicious by threat intelligence',
-        harmless: 'No provider reports malicious activity', unknown: 'No conclusive provider verdict' }[v], c.summary || c.agreement || ''];
+        harmless: 'No provider reports malicious activity', unknown: 'No conclusive provider verdict' }[v], te(c.summary || c.agreement || '')];
     }
     default: return ['Analysis result', ''];
   }
@@ -314,7 +318,7 @@ function renderReport(kind, d, opts = {}) {
   const scan = d.scan_id ? `<span class="tag">${esc(tf('Scan #{id}', { id: d.scan_id }))}</span>` : '';
   let html = `<div class="verdict ${risk}"><div><div class="verdict-title">${esc(title)}</div>
     ${sub ? `<div class="verdict-sub">${esc(sub)}</div>` : ''}</div><div class="badges">${riskBadge(risk)}${degraded}${scan}</div></div><div class="report-body">`;
-  if (d.explanation) html += `<div class="report-section"><h3>Explanation</h3><p class="explanation">${esc(d.explanation)}</p></div>`;
+  if (d.explanation) html += `<div class="report-section"><h3>Explanation</h3><p class="explanation">${esc(te(d.explanation))}</p></div>`;
   html += (EXTRAS[kind] ? EXTRAS[kind](d, opts) : '');
   if (kind !== 'ioc') html += `<div class="report-section"><h3>Findings &amp; evidence</h3>${renderFindings(d.findings, d.indicators)}</div>`;
   html += renderChecks(d.checks);
@@ -377,7 +381,7 @@ function urlML(d) {
   if (!ml) return '';
   const groups = { url: 'URL', page: 'Page (deep scan)', registration: 'Registration (deep scan)', unavailable: 'No longer available' };
   const rows = (ml.features || []).map(f => `<tr class="${f.value == null ? 'unknown-row' : ''}"><td class="mono">${esc(f.feature)}</td><td>${esc(groups[f.group] || f.group)}</td>
-    <td>${esc(f.meaning)}</td><td><span class="reading ${esc(f.reading)}">${esc(f.value == null ? t('unknown') : `${f.value} · ${t(f.reading)}`)}</span></td></tr>`).join('');
+    <td>${esc(te(f.meaning))}</td><td><span class="reading ${esc(f.reading)}">${esc(f.value == null ? t('unknown') : `${f.value} · ${t(f.reading)}`)}</span></td></tr>`).join('');
   return `<div class="report-section ml-section"><h3>${icon('i-ai')} PhishGuard ML model</h3>
     <div class="ml-head">${gauge(ml.probability, 'phishing score')}
       <div class="ml-facts">${kvTable([['Model', ml.model], ['Mode', ml.mode === 'deep_scan' ? 'Deep scan (URL, page and registration)' : 'URL only (turn on the deep scan for more)'],
@@ -391,11 +395,11 @@ function urlDeepScan(d) {
   if (!s) return '';
   const f = s.fetch || {}, r = s.rdap || {};
   return `<div class="report-section"><h3>${icon('i-radar')} Deep scan</h3><div class="grid-2 tight">
-    <div>${kvTable([['Fetched', f.status_code ? `HTTP ${f.status_code}` : (f.error || 'not fetched')], ['Final URL', f.final_url],
+    <div>${kvTable([['Fetched', f.status_code ? `HTTP ${f.status_code}` : (te(f.error) || 'not fetched')], ['Final URL', dataSpan(f.final_url), true],
       ['Redirects', f.redirect_count], ['Resolved to', (f.resolved_addresses || []).join(', ')], ['Read', f.bytes_read != null ? tf(f.truncated ? '{n} bytes (truncated)' : '{n} bytes', { n: fmtInt(f.bytes_read) }) : null],
       ['Content type', f.content_type]])}</div>
     <div>${kvTable([['Registration (RDAP)', t(r.status)], ['Registered', r.registered ? fmtTime(r.registered) : null], ['Age', r.age_days != null ? tf('{n} days', { n: fmtInt(r.age_days) }) : null],
-      ['Expires', r.expires ? fmtTime(r.expires) : null], ['Registrar', r.registrar], ['Note', r.error]])}</div></div></div>`;
+      ['Expires', r.expires ? fmtTime(r.expires) : null], ['Registrar', dataSpan(r.registrar), true], ['Note', te(r.error)]])}</div></div></div>`;
 }
 function mlScoreSection(ml, title, scoreKey, label, notes = []) {
   if (!ml || ml[scoreKey] == null) return '';
@@ -411,7 +415,7 @@ function memoryReport(d) {
     <td>${p.models_agree ? 'yes' : '<b class="t-medium">no</b>'}</td></tr>`).join('');
   return `<div class="report-section ml-section"><h3>${icon('i-chip')} MemGuard results</h3>
     <div class="ml-head">${gauge(Math.max(...(d.predictions || [{ malware_score: 0 }]).map(p => p.malware_score)), 'highest malware score')}
-      <div class="ml-facts">${kvTable([['File', d.filename], ['Dumps analysed', total], ['Malware dumps', d.malware_rows]])}
+      <div class="ml-facts">${kvTable([['File', dataSpan(d.filename), true], ['Dumps analysed', total], ['Malware dumps', d.malware_rows]])}
       <div class="hbar-chart compact" id="mem-family-bars">${bars.some(b => b.value) ? bars.map(b => `<div class="hbar"><span class="hbar-label">${esc(b.label)}</span>
         <span class="hbar-track"><span class="hbar-fill" style="width:${(100 * b.value / Math.max(1, total)).toFixed(1)}%;background:${b.color}"></span></span><span class="hbar-value">${esc(b.value)}</span></div>`).join('') : '<p class="muted small">No malware rows.</p>'}</div></div></div>
     <h4>${esc(tf('Why the most suspicious dump (row {row}) scored this way', { row: d.strongest_row }))}</h4>${contribBars(d.explanation_features, 'malware', 'benign')}
@@ -432,22 +436,22 @@ const EXTRAS = {
       ['Registered domain', u.registered_domain || d.registered_domain_approximation], ['Public suffix', u.public_suffix],
       ['Subdomain', u.subdomain], ['Port', u.port], ['Path', u.path],
       ['Query parameters', (u.query_parameters || []).join(', ')],
-    ])}</div>` + urlDeepScan(d) + urlML(d);
+    ], true)}</div>` + urlDeepScan(d) + urlML(d);
   },
   text(d, opts) {
     let html = '';
     const marked = highlightText(opts.sourceText, d.highlights);
-    if (marked) html += `<div class="report-section"><h3>Evidence in context</h3><div class="highlighted-text">${marked}</div></div>`;
+    if (marked) html += `<div class="report-section"><h3>Evidence in context</h3><div class="highlighted-text" data-i18n-skip>${marked}</div></div>`;
     else if (opts.fromHistory) html += '<p class="muted small">Inline highlighting is available on live results only (history stores a 200-character preview).</p>';
     if (d.sender) html += `<div class="report-section"><h3>Sender (from pasted headers)</h3>${kvTable([
       ['Display name', d.sender.from_display_name], ['Address', d.sender.from_address],
       ['Registered domain', d.sender.from_registered_domain], ['Reply-To domain', d.sender.reply_to_domain],
-      ['Recorded authentication failures', (d.sender.authentication_results || []).join(', ')]])}</div>`;
+      ['Recorded authentication failures', (d.sender.authentication_results || []).join(', ')]], true)}</div>`;
     if (Array.isArray(d.links) && d.links.length) html += `<div class="report-section"><h3>Links in message (structural analysis)</h3>
       <div class="table-wrap"><table class="data-table"><thead><tr><th>URL</th><th>Registered domain</th><th>Risk</th><th>Indicators</th></tr></thead><tbody>
-      ${d.links.map(l => `<tr><td class="mono">${esc(l.url)}</td><td>${esc(l.registered_domain)}</td><td>${riskBadge(l.risk_level)}</td><td>${esc((l.indicators || []).join('; ') || '-')}</td></tr>`).join('')}
+      ${d.links.map(l => `<tr><td class="mono" data-i18n-skip>${esc(l.url)}</td><td data-i18n-skip>${esc(l.registered_domain)}</td><td>${riskBadge(l.risk_level)}</td><td>${esc((l.indicators || []).map(te).join('; ') || '-')}</td></tr>`).join('')}
       </tbody></table></div></div>`;
-    if (d.ai_assessment) html += `<div class="report-section"><h3>Model review</h3><p class="explanation">${esc(d.ai_assessment.explanation)}</p>
+    if (d.ai_assessment) html += `<div class="report-section"><h3>Model review</h3><p class="explanation">${esc(te(d.ai_assessment.explanation))}</p>
       <p class="muted small">${esc(tf('{grounded} grounded / {unverified} unverified model indicator(s).', { grounded: d.ai_assessment.grounded_indicators, unverified: d.ai_assessment.ungrounded_indicators ?? 0 }))}</p></div>`;
     html += mlScoreSection(d.ml, 'TextShield ML model', 'spam_score', 'spam score', [['Model', d.ml?.model]]);
     return html;
@@ -460,7 +464,7 @@ const EXTRAS = {
       : [['Format', m.format], ['Dimensions', m.width && `${m.width}×${m.height}`],
         ['EXIF camera', [m.metadata?.exif?.Make, m.metadata?.exif?.Model].filter(Boolean).join(' ') || 'none'],
         ['EXIF software', m.metadata?.exif?.Software || 'none'], ['C2PA manifest', m.metadata?.c2pa_manifest_present ? 'present (signature not validated)' : 'not found']];
-    let html = `<div class="report-section"><h3>Media</h3>${kvTable([['File', d.filename], ['Size', m.size_bytes && tf('{n} bytes', { n: fmtInt(m.size_bytes) })], ...rows])}</div>`;
+    let html = `<div class="report-section"><h3>Media</h3>${kvTable([['File', dataSpan(d.filename), true], ['Size', m.size_bytes && tf('{n} bytes', { n: fmtInt(m.size_bytes) })], ...rows])}</div>`;
     if (d.ela) {
       const img = d.ela.ela_image_png_base64 ? `<img alt="Error Level Analysis visualisation" src="data:image/png;base64,${esc(d.ela.ela_image_png_base64)}" />` : '<span class="muted small">ELA image is not stored in history.</span>';
       html += `<div class="report-section"><h3>Error Level Analysis</h3><div class="ela-figure">${img}
@@ -469,7 +473,7 @@ const EXTRAS = {
     }
     if (d.ml && d.ml.fake_score != null) {
       html += mlScoreSection(d.ml, 'DeepEye face classifier', 'fake_score', 'synthetic-face score', [['Model', d.ml.model],
-        ['Scored', d.ml.scope || (d.ml.frames ? tf('{n} frame(s) with a face', { n: d.ml.frames.length }) : null)],
+        ['Scored', te(d.ml.scope) || (d.ml.frames ? tf('{n} frame(s) with a face', { n: d.ml.frames.length }) : null)],
         ['Face detector', d.ml.face?.detector ? tf('{detector} ({n} face(s))', { detector: d.ml.face.detector, n: d.ml.face.faces }) : null],
       ]);
     }
@@ -483,8 +487,8 @@ const EXTRAS = {
   ransomware_file(d) {
     const f = d.file || {};
     let html = `<div class="report-section"><h3>File</h3>${kvTable([
-      ['Filename', f.filename], ['Size', f.size_bytes != null ? tf('{n} bytes', { n: fmtInt(f.size_bytes) }) : null],
-      ['Detected type', f.detected_type], ['MIME (guess)', f.mime_guess], ['Extension', f.extension],
+      ['Filename', dataSpan(f.filename), true], ['Size', f.size_bytes != null ? tf('{n} bytes', { n: fmtInt(f.size_bytes) }) : null],
+      ['Detected type', te(f.detected_type)], ['MIME (guess)', f.mime_guess], ['Extension', f.extension],
       ['Entropy', f.entropy_bits_per_byte != null ? tf('{n} bits/byte', { n: f.entropy_bits_per_byte }) : null],
       ['MD5', f.md5 ? `<span class="mono">${esc(f.md5)}</span>${copyBtn(f.md5)}` : null, true],
       ['SHA-1', f.sha1 ? `<span class="mono">${esc(f.sha1)}</span>${copyBtn(f.sha1)}` : null, true],
@@ -500,9 +504,9 @@ const EXTRAS = {
   ioc(d) {
     const c = d.correlation || {};
     let html = `<div class="report-section"><h3>Indicator</h3>${kvTable([
-      ['Indicator', d.indicator], ['Type', [d.indicator_type, d.indicator_subtype].filter(Boolean).join(' · ')],
+      ['Indicator', dataSpan(d.indicator), true], ['Type', [d.indicator_type, d.indicator_subtype].filter(Boolean).map(t).join(' · ')],
       ['Defanged input', d.defanged_input ? 'yes (re-fanged for lookup)' : null], ['Providers contacted', (d.providers_contacted || []).join(', ') || 'none'],
-      ['Agreement', c.agreement], ['Provider-reported countries', (c.countries || []).join(', ') || null], ['Looked up', fmtTime(d.looked_up_at)],
+      ['Agreement', te(c.agreement)], ['Provider-reported countries', (c.countries || []).join(', ') || null], ['Looked up', fmtTime(d.looked_up_at)],
     ])}</div>`;
     const providers = Array.isArray(d.providers) ? d.providers : [];
     if (providers.length) {
@@ -517,14 +521,14 @@ const EXTRAS = {
           ${p.country_code ? `<div class="small">Country (provider-reported): <b>${esc(p.country_code)}</b></div>` : ''}
           ${p.tags && p.tags.length ? `<div class="small">${esc(tf('Tags: {tags}', { tags: p.tags.join(', ') }))}</div>` : ''}
           ${p.first_seen || p.last_seen ? `<div class="muted small">${esc(tf('Seen: {first} → {last}', { first: fmtTime(p.first_seen), last: fmtTime(p.last_seen) }))}</div>` : ''}
-          ${p.error ? `<div class="muted small">${esc(p.error)}</div>` : ''}
+          ${p.error ? `<div class="muted small">${esc(te(p.error))}</div>` : ''}
           ${p.cached ? '<span class="tag">cached</span>' : ''}
           ${p.reference_url && /^https:\/\//.test(p.reference_url) ? `<a class="small" href="${esc(p.reference_url)}" target="_blank" rel="noopener noreferrer">${esc(tf('Open in {provider} ↗', { provider: p.display_name || p.provider }))}</a>` : ''}
         </div>`;
       }).join('')}</div></div>`;
     }
     if (Array.isArray(c.findings) && c.findings.length) html += `<div class="report-section"><h3>Findings</h3>${renderFindings(c.findings)}</div>`;
-    if (d.note) html += `<p class="muted small">${esc(d.note)}</p>`;
+    if (d.note) html += `<p class="muted small">${esc(te(d.note))}</p>`;
     return html;
   },
 };
@@ -546,7 +550,7 @@ async function runAnalysis(key, kind, request, sourceText) {
     box.hidden = false;
     box.scrollIntoView({ behavior: 'smooth', block: 'start' });
   } catch (err) {
-    toast(err.message, 'error');
+    toast(te(err.message), 'error');
   } finally {
     btn.disabled = false; loading.hidden = true;
   }
@@ -570,7 +574,7 @@ const ACTION_HANDLERS = {
       if (!response.ok) throw new Error(tf('Sample unavailable (HTTP {status})', { status: response.status }));
       state.choosers.memory(new File([await response.blob()], el.dataset.name, { type: 'text/csv' }));
       ACTION_HANDLERS['run-memory']();
-    } catch (err) { toast(err.message, 'error'); }
+    } catch (err) { toast(te(err.message), 'error'); }
   },
   'refresh-feeds': async el => {
     el.disabled = true; const label = el.innerHTML; el.innerHTML = `${icon('i-refresh', 'ico spin')} Updating…`;
@@ -579,7 +583,7 @@ const ACTION_HANDLERS = {
       const failed = Object.entries(state.feeds.refresh || {}).filter(([, r]) => r.status !== 'completed').map(([k]) => k);
       toast(failed.length ? tf('Updated with errors: {sources}', { sources: failed.join(', ') }) : 'Live feeds updated.', failed.length ? 'error' : 'success');
       renderFeeds(); renderMapLayers();
-    } catch (err) { toast(err.message, 'error'); } finally { el.disabled = false; el.innerHTML = label; }
+    } catch (err) { toast(te(err.message), 'error'); } finally { el.disabled = false; el.innerHTML = label; }
   },
   'sim-toggle': el => {
     state.sim.running = !state.sim.running;
@@ -769,7 +773,7 @@ function renderRecent(items) {
   if (!items.length) { host.innerHTML = '<li class="chart-empty">No analyses recorded yet.</li>'; return; }
   host.innerHTML = items.map(i => `<li class="event" data-action="open-scan" data-id="${esc(i.id)}" tabindex="0" role="button">
     <span class="type-tag">${icon(MODULE_ICON[i.scan_type] || 'i-shield')} ${esc(MODULE_LABEL[i.scan_type] || i.scan_type)}</span>
-    <span class="event-main"><b>${esc(i.input_data || '-')}</b><span>${esc(i.headline || t(i.analysis_status === 'degraded' ? 'degraded analysis' : 'no indicators'))} · ${esc(fmtTime(i.created_at))}</span></span>
+    <span class="event-main"><b data-i18n-skip>${esc(i.input_data || '-')}</b><span>${esc(te(i.headline) || t(i.analysis_status === 'degraded' ? 'degraded analysis' : 'no indicators'))} · ${esc(fmtTime(i.created_at))}</span></span>
     ${riskBadge(i.risk_level)}</li>`).join('');
 }
 
@@ -942,7 +946,7 @@ async function selectCountry(codeOrName, fetchObs = true) {
       const list = $('#obs-list');
       if (list) list.innerHTML = obs.map(o => `<li data-action="open-scan" data-id="${esc(o.scan_id)}" tabindex="0" role="button">
         <b class="mono">${esc(o.indicator)}</b><br><span class="muted">${esc(o.provider)} · ${esc(t(o.verdict))}${o.malicious_count != null ? ` · ${esc(tf('{n} malicious', { n: o.malicious_count }))}` : ''} · ${esc(fmtTime(o.created_at))}</span></li>`).join('') || '<li class="muted">None</li>';
-    } catch (err) { toast(err.message, 'error'); }
+    } catch (err) { toast(te(err.message), 'error'); }
   }
 }
 
@@ -1096,7 +1100,7 @@ async function pollHost() {
       <p class="muted small">${esc(h.data_basis)}</p>`;
   } catch (err) {
     const panel = $('#host-panel');
-    if (panel) panel.innerHTML = `<p class="muted small">${esc(err.message)}</p>`;
+    if (panel) panel.innerHTML = `<p class="muted small">${esc(te(err.message))}</p>`;
     $('span', $('#chip-host')).textContent = 'Host monitor unavailable';
     setHostPolling(false);
     state.hostUnavailable = true;
@@ -1132,12 +1136,12 @@ function inactiveNotice(m, st) {
   const why = m.id === 'textshield'
     ? 'TextShield needs three optional extras that are not part of this build: PyTorch, sentence-transformers and its trained weights file (NLP.pth). Email analysis still works; it just runs without this one model.'
     : 'This model cannot run on this computer right now; the module it belongs to says what was skipped.';
-  return `<div class="model-inactive"><b>Not active in this build.</b> ${esc(why)}<small>${esc(tf('Technical detail: {reason}', { reason: st.reason || t('unavailable') }))}</small></div>`;
+  return `<div class="model-inactive"><b>Not active in this build.</b> ${esc(why)}<small>${esc(tf('Technical detail: {reason}', { reason: te(st.reason) || t('unavailable') }))}</small></div>`;
 }
 async function renderModelsSection() {
   const host = $('#models-list');
   let data;
-  try { data = await loadMLModels(); } catch (err) { host.innerHTML = `<p class="muted">${esc(err.message)}</p>`; return; }
+  try { data = await loadMLModels(); } catch (err) { host.innerHTML = `<p class="muted">${esc(te(err.message))}</p>`; return; }
   host.innerHTML = (data.models || []).map(m => {
     const r = m.reported_metrics || {}, st = m.status || {}, cm = cmFromCard(r);
     const perClass = Object.entries(r.per_class || {}).map(([cls, v]) => `<tr><td>${esc(t(cls))}</td><td>${esc(v.precision)}</td><td>${esc(v.recall)}</td><td>${esc(v.f1)}</td><td>${esc(fmtInt(v.support))}</td></tr>`).join('');
@@ -1179,7 +1183,7 @@ async function loadMemorySamples() {
         data-url="${esc(s.url)}" data-name="${esc(s.name)}">${icon('i-play')} ${esc(s.label)}</button>`).join('')}
       <p class="muted small">${esc(t(data.note))} ${esc(t('Download:'))} ${(data.samples || []).map(s => `<a href="${esc(s.url)}" download>${esc(s.name)}</a>`).join(' · ')}</p>`;
     host.dataset.loaded = '1';
-  } catch (err) { host.innerHTML = `<span class="muted small">${esc(err.message)}</span>`; }
+  } catch (err) { host.innerHTML = `<span class="muted small">${esc(te(err.message))}</span>`; }
 }
 
 /* ─────────────── Threat intel providers ─────────────── */
@@ -1195,7 +1199,7 @@ async function loadProviders() {
     $('#provider-picks').innerHTML = configured.length
       ? configured.map(p => `<label class="toggle"><input type="checkbox" value="${esc(p.name)}" checked /> <span>${esc(p.display_name || p.name)}</span></label>`).join('')
       : '<span class="muted small">No provider is configured, so a lookup will only classify and validate the indicator. Nothing is sent externally.</span>';
-  } catch (err) { toast(err.message, 'error'); }
+  } catch (err) { toast(te(err.message), 'error'); }
 }
 
 /* ─────────────── History ─────────────── */
@@ -1206,8 +1210,8 @@ async function loadHistory(reset) {
     const items = await api(`/history/?limit=${h.pageSize}&offset=${h.offset}&scan_type=${h.type}&risk_level=${h.risk}&include_result=false`);
     const rows = items.map(i => `<div class="history-row" role="listitem" data-action="open-scan" data-id="${esc(i.id)}" tabindex="0">
       <span><span class="type-tag">${esc(MODULE_LABEL[i.scan_type] || i.scan_type)}</span></span>
-      <span class="history-input" title="${esc(i.input_data)}">${esc(i.input_data || '-')}</span>
-      <span class="muted small hide-md hide-sm">${esc(i.headline || '-')}</span>
+      <span class="history-input" data-i18n-skip title="${esc(i.input_data)}">${esc(i.input_data || '-')}</span>
+      <span class="muted small hide-md hide-sm">${esc(te(i.headline) || '-')}</span>
       <span>${riskBadge(i.risk_level)}</span>
       <span class="muted small hide-sm">${esc(fmtTime(i.created_at))}${i.analysis_status === 'degraded' ? ` · ${esc(t('degraded'))}` : ''}</span>
       <button type="button" class="btn btn-ghost btn-sm btn-danger-ghost hide-sm" data-action="delete-scan" data-id="${esc(i.id)}">Delete</button></div>`).join('');
@@ -1215,7 +1219,7 @@ async function loadHistory(reset) {
     else host.insertAdjacentHTML('beforeend', rows);
     h.offset += items.length;
     $('#history-more').hidden = items.length < h.pageSize;
-  } catch (err) { host.innerHTML = `<p class="muted">${esc(err.message)}</p>`; }
+  } catch (err) { host.innerHTML = `<p class="muted">${esc(te(err.message))}</p>`; }
 }
 async function openDetail(id) {
   if (!id) return;
@@ -1228,7 +1232,7 @@ async function openDetail(id) {
     $('#detail-body').innerHTML = `<div class="report">${renderReport(kind, { ...scan.result, scan_id: scan.id }, { fromHistory: true })}</div>`;
     const dialog = $('#detail-dialog');
     if (!dialog.open) dialog.showModal();
-  } catch (err) { toast(err.message, 'error'); }
+  } catch (err) { toast(te(err.message), 'error'); }
 }
 async function deleteScan(id) {
   try {
@@ -1236,7 +1240,7 @@ async function deleteScan(id) {
     toast('Scan deleted.', 'success');
     state.geo = null;
     if (state.section === 'history') loadHistory(true); else loadDashboard();
-  } catch (err) { toast(err.message, 'error'); }
+  } catch (err) { toast(te(err.message), 'error'); }
 }
 
 /* ─────────────── Health chips ─────────────── */
