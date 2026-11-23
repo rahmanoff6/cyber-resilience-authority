@@ -120,10 +120,11 @@ def test_every_interface_text_is_translated_to_russian_and_tajik():
 
 
 def test_translator_loads_before_the_app():
-    order = [INDEX.index(f'src="/static/js/{name}?v=__ASSET_VERSION__"') for name in ("i18n-data.js", "i18n.js", "app.js")]
+    names = ("i18n-data.js", "i18n-engine.js", "i18n.js", "app.js")
+    order = [INDEX.index(f'src="/static/js/{name}?v=__ASSET_VERSION__"') for name in names]
     assert order == sorted(order)
     main = (ROOT / "backend" / "main.py").read_text(encoding="utf-8")
-    assert '"js/i18n.js"' in main and '"js/i18n-data.js"' in main  # cache-busting covers the dictionaries too
+    assert all(f'"js/{name}"' in main for name in names)  # cache-busting covers the dictionaries too
 
 
 def test_benchmark_and_limitation_panels_are_not_in_the_interface():

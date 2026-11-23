@@ -22,8 +22,8 @@ from backend.version import APP_VERSION
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
-# index.html links these with "?v=<token>"; the token changes whenever either file changes.
-VERSIONED_ASSETS = ("js/app.js", "js/i18n.js", "js/i18n-data.js", "css/style.css")
+# index.html links these with "?v=<token>"; the token changes whenever one of these files changes.
+VERSIONED_ASSETS = ("js/app.js", "js/i18n.js", "js/i18n-data.js", "js/i18n-engine.js", "css/style.css")
 ASSET_VERSION_PLACEHOLDER = "__ASSET_VERSION__"
 
 

@@ -1,5 +1,23 @@
 # Changelog
 
+## 4.2.5: Detection results in Russian and Tajik (2026-11-23)
+
+- **Whole reports in Russian and Tajik.** Finding titles and details, check details, the Explanation paragraph,
+  provider and lookup messages, error messages and the History headlines now switch with the interface language,
+  also for reports opened from History. `frontend/js/i18n-engine.js` lists about 710 texts written by the detection
+  engines, and `te()` in `frontend/js/i18n.js` matches them by their English text or by templates such as
+  "Brand '{brand}' used outside its official domains": the value stays as it is and the rest is translated.
+  Explanations made of several sentences and lists of findings are split where every part matches.
+- Quotes from the checked input, URLs, file names, hashes, domains and other data are never translated. Evidence is
+  changed only by templates for evidence the engines write themselves (scores, dates), and the page translator now
+  skips evidence quotes, the highlighted message, URL details, file names and the History input column.
+- The text of the optional AI review (local Gemma model) stays in the language the model wrote it in; its label and
+  the notes CyberShield adds to it are translated.
+- New tests (`tests/test_engine_translations.py`): every row has Russian and Tajik with the same placeholders; a
+  Python copy of the matcher follows the rules in `i18n.js`; every title, detail, check text and message in the
+  engine sources has a row; real reports from the URL, email, ransomware text, file triage, media, memory and
+  threat-intelligence engines read with no English left apart from data and quotes.
+
 ## 4.2.4: Colab buttons open clean notebooks (2026-11-23)
 
 - The "Open in Colab" buttons (URL Check, Email Analysis, Deepfake, Ransomware, Memory Forensics and the AI Models

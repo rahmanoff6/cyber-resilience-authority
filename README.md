@@ -1,4 +1,4 @@
-# CyberShield 4.2.4
+# CyberShield 4.2.5
 
 **An AI-assisted, local-first platform for cyber-threat triage with explainable results.**
 Under the ICTI (International Cybersecurity and Technology Institute) initiative.
@@ -279,8 +279,10 @@ notebooks, without credentials, are in `notebooks/`.
 appear when you point at a check.
 ✅ Interface languages: English, Russian and Tajik. Every label, button, message, chart, map tooltip, host-monitor
 field, report heading, verdict, check name and model-card text switches (`frontend/js/i18n.js` translates the page;
-`frontend/js/i18n-data.js` holds about 880 English, Russian and Tajik texts). Free text written by the detection
-engines (finding details, explanations, provider messages) stays in English.
+`frontend/js/i18n-data.js` holds about 880 English, Russian and Tajik texts). Reports switch too: finding titles and
+details, check details, explanations and provider messages from the detection engines are translated from
+`frontend/js/i18n-engine.js` (about 710 texts and templates). Quotes from your input and data such as URLs, file
+names and hashes stay as they are, and so does the text of the optional AI review.
 ✅ History: filters by module and risk, pagination, full stored report in a detail
 drawer, delete. `GET /api/history/{id}`.
 
@@ -376,8 +378,9 @@ URL, provider keys cleared) so it never touches your data or calls a real model.
   carry over to other machines.
 * The attack animation on the map is a simulation (labelled as such), not live telemetry.
 * Threat-intelligence providers verified only against mocked responses.
-* Rule coverage for messages: English and Russian. Finding details and explanations from the detection engines
-  are English in every interface language, and the Tajik text has not yet been reviewed by a native speaker.
+* Rule coverage for messages: English and Russian. Reports are translated from fixed texts and templates, so a
+  detection message added to the engines without a matching row stays in English (a test checks the current
+  ones), and the Tajik text has not yet been reviewed by a native speaker.
 * Text and files that *describe* ransomware (training material, incident reports) contain the same phrases
   as ransom notes and can be reported as ransomware-associated.
 * A brand-named site on a shared platform (e.g. `<brand>.github.io`) is reported as impersonation unless it
