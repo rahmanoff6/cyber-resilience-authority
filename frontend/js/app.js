@@ -65,6 +65,7 @@ function rerenderForLanguage() {
   const dialog = $('#detail-dialog');
   if (dialog && dialog.open && state.detailId) openDetail(state.detailId);
   renderLimits({});  // upload limits ("25 MB") from the values already known
+  renderLocationStatus();
   if (state.healthLoaded) loadHealth();
 }
 
@@ -352,7 +353,7 @@ function gauge(score, label, { invert = false } = {}) {
   const tone = invert ? { high: 'low', medium: 'medium', low: 'high' }[level] : level;
   const r = 44, c = 2 * Math.PI * r, dash = (value * c).toFixed(1);
   return `<div class="gauge ${tone}" role="img" aria-label="${esc(t(label))}: ${esc((value * 100).toFixed(1))}%">
-    <svg viewBox="0 0 110 110"><circle class="g-track" cx="55" cy="55" r="${r}"/><circle class="g-fill" cx="55" cy="55" r="${r}"
+    <svg viewBox="0 0 110 110" overflow="visible"><circle class="g-track" cx="55" cy="55" r="${r}"/><circle class="g-fill" cx="55" cy="55" r="${r}"
       stroke-dasharray="${dash} ${c.toFixed(1)}" transform="rotate(-90 55 55)"/></svg>
     <div class="g-text"><b>${esc((value * 100).toFixed(1))}%</b><span>${esc(label)}</span></div></div>`;
 }
@@ -688,7 +689,10 @@ async function loadDashboard() {
     api('/history/timeline?days=30').then(renderTrend),
     api('/history/?limit=8&include_result=false').then(renderRecent),
     loadMLModels().then(renderMLOverview),
-    loadCountryStats().then(() => initMap()).then(() => Promise.all([loadGeo(), loadFeeds()])).then(() => { renderFeeds(); renderMapLayers(); startSimulation(); }),
+    loadCountryStats().then(() => initMap()).then(() => Promise.all([loadGeo(), loadFeeds()])).then(() => {
+      renderFeeds(); renderMapLayers(); startSimulation();
+      if (layerOn('location')) startLocation();
+    }),
   ];
   const results = await Promise.allSettled(jobs);
   const failed = results.find(r => r.status === 'rejected');
@@ -926,7 +930,8 @@ async function selectCountry(codeOrName, fetchObs = true) {
   const src = state.countryStats?.sources || {};
   const asns = ((state.feeds?.sources?.spamhaus_asndrop?.summary?.entries) || []).filter(e => e.country === code).slice(0, 6);
   const simFrom = state.sim.events.filter(e => e.origin === code).length, simTo = state.sim.events.filter(e => e.target === code).length;
-  $('#map-side').innerHTML = `<div class="country-name">${esc(countryName(p))}</div><div class="country-codes">${esc([code, p.iso_a3].filter(Boolean).join(' · ') || 'no ISO code')}</div>
+  const here = myLoc.feature === feature && layerOn('location') ? `<span class="me-badge">${esc(t('You are here'))}</span>` : '';
+  $('#map-side').innerHTML = `<div class="country-name">${esc(countryName(p))}${here}</div><div class="country-codes">${esc([code, p.iso_a3].filter(Boolean).join(' · ') || 'no ISO code')}</div>
     <div class="side-section"><h3>Country</h3>${s ? kvTable([['Capital', s.capital], ['Region', t(s.region_wb || p.subregion)], ['Income level', t(s.income_level)],
       ['Population', s.population ? `${fmtInt(s.population)} (${s.population_year})` : null],
       ['Internet users', s.internet_users_pct != null ? tf('{pct}% of population ({year})', { pct: s.internet_users_pct, year: s.internet_users_year }) : null]])
@@ -1034,6 +1039,117 @@ function startSimulation() {
   state.sim.timer = setInterval(simTick, reducedMotion() ? 2500 : 1000);
 }
 function stopSimulation() { clearInterval(state.sim.timer); state.sim.timer = null; }
+
+/* ─────────────── Your location (browser geolocation, live; it never leaves this browser) ─────────────── */
+const LOCATION_PREF = 'cs-location';
+const myLoc = { watchId: null, group: null, feature: null, fix: null, status: 'off' };
+function locationPreferred() { try { return localStorage.getItem(LOCATION_PREF) !== 'off'; } catch (_) { return true; } }
+function rememberLocation(on) { try { localStorage.setItem(LOCATION_PREF, on ? 'on' : 'off'); } catch (_) { /* storage unavailable */ } }
+function ringContains(ring, x, y) {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, yi] = ring[i], [xj, yj] = ring[j];
+    if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+const featureBoxes = new WeakMap();
+function featureBox(f) {
+  let box = featureBoxes.get(f);
+  if (!box) {
+    box = [180, 90, -180, -90];
+    const polys = f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.coordinates;
+    for (const poly of polys) for (const [x, y] of poly[0]) {
+      box = [Math.min(box[0], x), Math.min(box[1], y), Math.max(box[2], x), Math.max(box[3], y)];
+    }
+    featureBoxes.set(f, box);
+  }
+  return box;
+}
+// The country that contains a point (lat, lng), from the bundled Natural Earth borders.
+function countryAt(lat, lng) {
+  for (const f of state.geoFeatures || []) {
+    const g = f.geometry;
+    if (!g || (g.type !== 'Polygon' && g.type !== 'MultiPolygon')) continue;
+    const [minX, minY, maxX, maxY] = featureBox(f);
+    if (lng < minX || lng > maxX || lat < minY || lat > maxY) continue;
+    const polys = g.type === 'Polygon' ? [g.coordinates] : g.coordinates;
+    if (polys.some(poly => ringContains(poly[0], lng, lat) && !poly.slice(1).some(hole => ringContains(hole, lng, lat)))) return f;
+  }
+  return null;
+}
+const fmtAccuracy = m => (m < 1000 ? tf('±{n} m', { n: Math.round(m) }) : tf('±{n} km', { n: (m / 1000).toFixed(m < 10000 ? 1 : 0) }));
+const myPlace = () => (myLoc.feature ? countryName(myLoc.feature.properties) : t('outside any country border'));
+const LOCATION_MESSAGES = {
+  waiting: 'Finding your location… allow access if the browser asks.',
+  denied: 'Location access is blocked for this site. Allow it in the browser address bar, then switch My location off and on.',
+  unavailable: 'Your location is unavailable. Turn on location services in Windows settings.',
+  unsupported: 'This browser cannot share its location.',
+};
+function renderLocationStatus() {
+  const pill = $('#me-status');
+  if (!pill) return;
+  pill.hidden = !layerOn('location');
+  if (pill.hidden) return;
+  const live = myLoc.status === 'live' && myLoc.fix;
+  pill.className = `me-status ${live ? 'live' : myLoc.status}`;
+  const text = live ? tf('You are in {place} · live · {accuracy}', { place: myPlace(), accuracy: fmtAccuracy(myLoc.fix.accuracy) })
+    : t(LOCATION_MESSAGES[myLoc.status] || LOCATION_MESSAGES.waiting);
+  pill.innerHTML = `<i class="me-beat"></i><span>${esc(text)}</span>`;
+  pill.title = live ? tf('Updated {time}. Your location is shown only in this browser; CyberShield does not store or send it.', { time: myLoc.fix.time.toLocaleTimeString(locale()) })
+    : t('Your location is shown only in this browser; CyberShield does not store or send it.');
+}
+function drawMyLocation() {
+  if (!state.map) return;
+  if (!myLoc.group) myLoc.group = L.layerGroup().addTo(state.map);
+  myLoc.group.clearLayers();
+  if (!layerOn('location') || !myLoc.fix) return;
+  const { lat, lng, accuracy } = myLoc.fix;
+  if (myLoc.feature) {
+    L.geoJSON(myLoc.feature, { interactive: false, style: { color: '#5ef2c2', weight: 2.2, opacity: 0.95, fillColor: '#5ef2c2', fillOpacity: 0.16, className: 'me-country' } }).addTo(myLoc.group);
+  }
+  if (accuracy && accuracy < 200000) {
+    L.circle([lat, lng], { radius: accuracy, color: '#5ef2c2', weight: 1, opacity: 0.45, fillColor: '#5ef2c2', fillOpacity: 0.06, interactive: false }).addTo(myLoc.group);
+  }
+  L.circleMarker([lat, lng], { radius: 16, color: '#5ef2c2', weight: 2, fillOpacity: 0, interactive: false, className: 'me-pulse' }).addTo(myLoc.group);
+  L.circleMarker([lat, lng], { radius: 6, color: '#e6fff6', weight: 2.5, fillColor: '#5ef2c2', fillOpacity: 1, className: 'me-dot' })
+    .bindTooltip(() => `<b>${esc(t('You are here'))}</b><br>${esc(myPlace())}<br>${esc(tf('Accuracy {accuracy} · updated {time}', {
+      accuracy: fmtAccuracy(myLoc.fix.accuracy), time: myLoc.fix.time.toLocaleTimeString(locale()) }))}`, { className: 'map-tip', direction: 'top' })
+    .on('click', showMyLocation).addTo(myLoc.group);
+}
+function showMyLocation() {
+  if (!state.map || !myLoc.fix) return;
+  state.map.setView([myLoc.fix.lat, myLoc.fix.lng], Math.max(state.map.getZoom(), 4.5), { animate: true });
+  if (myLoc.feature) selectCountry(myLoc.feature.properties.iso_a2 || myLoc.feature.properties.name);
+}
+function onPosition(position) {
+  const { latitude: lat, longitude: lng, accuracy } = position.coords;
+  const moved = !myLoc.fix || Math.abs(myLoc.fix.lat - lat) + Math.abs(myLoc.fix.lng - lng) > 0.0005;
+  myLoc.fix = { lat, lng, accuracy, time: new Date(position.timestamp || Date.now()) };
+  if (moved || !myLoc.feature) myLoc.feature = countryAt(lat, lng);
+  myLoc.status = 'live';
+  drawMyLocation();
+  renderLocationStatus();
+  if (state.selectedCountry && myLoc.feature && state.selectedCountry === myLoc.feature.properties.iso_a2) selectCountry(state.selectedCountry, false);
+}
+function onPositionError(error) {
+  // 1 = permission denied, 2 = position unavailable, 3 = timeout (the watch keeps trying).
+  myLoc.status = error.code === 1 ? 'denied' : error.code === 2 ? 'unavailable' : (myLoc.fix ? 'live' : 'waiting');
+  if (error.code === 1) stopLocation(false);
+  renderLocationStatus();
+}
+function startLocation() {
+  if (!state.map || myLoc.watchId !== null) return;
+  if (!navigator.geolocation) { myLoc.status = 'unsupported'; renderLocationStatus(); return; }
+  myLoc.status = myLoc.fix ? 'live' : 'waiting';
+  renderLocationStatus();
+  myLoc.watchId = navigator.geolocation.watchPosition(onPosition, onPositionError, { enableHighAccuracy: true, maximumAge: 30000, timeout: 30000 });
+}
+function stopLocation(clear = true) {
+  if (myLoc.watchId !== null) navigator.geolocation.clearWatch(myLoc.watchId);
+  myLoc.watchId = null;
+  if (clear) { myLoc.status = 'off'; if (myLoc.group) myLoc.group.clearLayers(); }
+}
 
 /* ─────────────── Real feeds (DShield, Spamhaus, CISA KEV) ─────────────── */
 function feedDate(source) {
@@ -1331,8 +1447,18 @@ document.addEventListener('DOMContentLoaded', () => {
   bindFilePicker('#rw-drop', '#rw-file-input', '#rw-drop-body', '#rw-selected', 'ransomware', false);
   bindFilePicker('#mem-drop', '#mem-file-input', '#mem-drop-body', '#mem-selected', 'memory', false);
   on('#url-deep', 'change', e => { const note = $('#url-deep-note'); if (note) note.hidden = !e.target.checked; });
+  const locationBox = $('.layer-bar input[data-layer="location"]');
+  if (locationBox) locationBox.checked = locationPreferred();
+  on('#me-status', 'click', showMyLocation);
   $$('.layer-bar input[data-layer]').forEach(box => box.addEventListener('change', () => {
     if (box.dataset.layer === 'simulation' && !box.checked && state.layers.simulation) state.layers.simulation.clearLayers();
+    if (box.dataset.layer === 'location') {
+      rememberLocation(box.checked);
+      if (box.checked) startLocation(); else stopLocation();
+      drawMyLocation();
+      renderLocationStatus();
+      return;
+    }
     renderMapLayers();
   }));
   document.addEventListener('keydown', e => {

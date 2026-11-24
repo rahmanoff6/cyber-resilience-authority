@@ -1,4 +1,4 @@
-# CyberShield 4.2.5
+# CyberShield 4.2.6
 
 **An AI-assisted, local-first platform for cyber-threat triage with explainable results.**
 Under the ICTI (International Cybersecurity and Technology Institute) initiative.
@@ -254,20 +254,28 @@ keeps its last good data and shows the error. A snapshot from 2026-11-18 is bund
 * **Attack sources (DShield)**, real: glowing markers sized by attacks per country.
 * **Criminal networks (Spamhaus)**, real: countries shaded by listed networks (log scale).
 * **Your lookups**, real: provider-reported countries of indicators you looked up.
-* **Simulated attacks**, *synthetic*: animated arcs. Origins are weighted by the real DShield
-  distribution and by internet users per country; targets rotate evenly among the ten countries
-  with the most internet users (World Bank), so no single country is shown as the one under
-  attack; attack types and severities are random. The layer, its counters and its feed table are always labelled
+* **Simulated attacks**, *synthetic*: animated arcs. Every country with at least a million
+  internet users (World Bank) can be an origin or a target: targets are drawn at random for every
+  attack, and origins get an equal share plus a small extra for real DShield sources, so no country
+  is shown as the one under attack; attack types and severities are random. The layer, its counters and its feed table are always labelled
   **SIMULATED**, and the map carries a "synthetic events, not real attack telemetry" banner.
   It exists to demonstrate the interface, not to report attacks.
+* **My location**, live: once you allow it in the browser, a pulsing marker shows where you are,
+  your country is outlined, and a status on the map gives the country, the accuracy and the last
+  update (clicking it zooms in and marks the country "You are here"). It follows the browser's
+  location service as the position changes. The location stays in the browser: CyberShield does not
+  store or send it, and the page's Permissions-Policy allows location for the page itself only.
 
 The country panel shows World Bank 2025 population, internet users (% of population, latest
 year per country), capital, region, income level, feed figures and your observations.
 ✅ **Exploited vulnerabilities** (latest CISA KEV entries, ransomware use), **top attack
 sources** and **criminal networks by country** panels, each with its source and date.
-✅ **This computer (live)**, a full-width panel: CPU, memory and disk gauges, cores, uptime,
+✅ The dashboard has two zones: **Threat landscape** (the map and the feed panels, about the world)
+and **Your workspace** (this computer and your own scans), separated by a labelled divider.
+✅ **This computer (live)** opens Your workspace: CPU, memory and disk gauges, cores, uptime,
 network traffic and the programs using the most memory (with their process IDs), read by
-`psutil` every 3 s (`GET /api/system/live`). Resource monitoring, not malware detection.
+`psutil` every 5 s, the process table every 15 s (`GET /api/system/live`). Resource monitoring,
+not malware detection.
 ✅ **AI model accuracy** cards on the dashboard, and an **AI Models** page per model: accuracy /
 F1 / ROC-AUC from the Colab test set, confusion matrix, per-class precision and recall, the
 features each XGBoost model relies on (computed from its trees), dataset and licence. The

@@ -34,6 +34,8 @@
   <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></symbol>
   <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></symbol>
   <symbol id="i-notebook" viewBox="0 0 24 24"><rect x="5.5" y="3" width="14.5" height="18" rx="2.5"/><path d="M3 7.5h4.5M3 12h4.5M3 16.5h4.5"/><path d="m11.5 10-2 2 2 2M14.5 10l2 2-2 2"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.4a7 7 0 0 1 14 0C19 14.8 12 21 12 21Z"/><circle cx="12" cy="9.6" r="2.6"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></symbol>
   <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M18 14v4.5a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 4 18.5v-11A1.5 1.5 0 0 1 5.5 6H10"/></symbol>
 </svg>
 
@@ -93,6 +95,13 @@
     <div class="kpi kpi-unknown"><span class="kpi-label"><i class="sev-dot unknown"></i><span>Unclassified</span></span><strong id="kpi-unknown">-</strong><small id="kpi-unknown-pct">&nbsp;</small></div>
   </div>
 
+  <!-- Zone 1: the world (public feeds and the labelled simulation) -->
+  <div class="zone-divider world" role="separator" aria-label="Threat landscape">
+    <span class="zone-rule"></span>
+    <div class="zone-tag"><svg class="ico"><use href="#i-radar"/></svg><div><b>Threat landscape</b><small>The world: public threat feeds and a labelled simulation</small></div></div>
+    <span class="zone-rule"></span>
+  </div>
+
   <!-- Global threat map -->
   <div class="panel map-panel glow-panel">
     <div class="panel-head">
@@ -110,6 +119,7 @@
       <label class="layer-toggle"><input type="checkbox" data-layer="dshield" checked /> <svg class="ico"><use href="#i-target"/></svg> Attack sources (DShield)</label>
       <label class="layer-toggle"><input type="checkbox" data-layer="spamhaus" checked /> <svg class="ico"><use href="#i-network"/></svg> Criminal networks (Spamhaus)</label>
       <label class="layer-toggle"><input type="checkbox" data-layer="lookups" checked /> <svg class="ico"><use href="#i-radar"/></svg> Your lookups</label>
+      <label class="layer-toggle me"><input type="checkbox" data-layer="location" checked /> <svg class="ico"><use href="#i-pin"/></svg> My location</label>
       <span class="layer-target" id="sim-targets"><b>Simulated targets</b> <span>random, any country online</span></span>
       <button type="button" class="btn btn-ghost btn-sm" data-action="sim-toggle" id="sim-toggle" aria-pressed="false"><svg class="ico"><use href="#i-pause"/></svg> Pause</button>
     </div>
@@ -117,6 +127,7 @@
       <div class="map-wrap">
         <div id="threat-map" role="application" aria-label="Interactive world map. Click a country to inspect it."></div>
         <div class="sim-watermark" id="sim-watermark">SIMULATION: synthetic events, not real attack telemetry</div>
+        <button type="button" class="me-status" id="me-status" aria-label="Show my location on the map" hidden></button>
         <div class="map-overlay" id="map-empty" hidden>
           <strong>No feed data yet</strong>
           <span>Press "Update live feeds" to download the public DShield and Spamhaus lists. Nothing about you is sent.</span>
@@ -127,6 +138,7 @@
           <span><i class="lg lg-src"></i>DShield attack sources (size ∝ attacks)</span>
           <span><i class="lg lg-asn"></i>Spamhaus criminal networks (shade)</span>
           <span><i class="lg lg-own"></i>Your provider-attributed lookups</span>
+          <span><i class="lg lg-me"></i>Your location (live)</span>
         </div>
       </div>
       <aside class="map-side" id="map-side" aria-live="polite">
@@ -170,10 +182,18 @@
       <div id="spamhaus-countries" class="hbar-chart compact"></div>
       <p class="muted small" id="spamhaus-basis"></p>
     </div>
-    <div class="panel cc-panel cc-host">
-      <div class="panel-head"><h2><svg class="ico"><use href="#i-pulse"/></svg> <span>This computer (live)</span></h2><span class="real-badge">psutil</span></div>
-      <div id="host-panel"><p class="muted small">Loading…</p></div>
-    </div>
+  </div>
+
+  <!-- Zone 2: your workspace (this computer and your own analyses, not map data) -->
+  <div class="zone-divider workspace" role="separator" aria-label="Your workspace">
+    <span class="zone-rule"></span>
+    <div class="zone-tag"><svg class="ico"><use href="#i-user"/></svg><div><b>Your workspace</b><small>This computer and the analyses you run in CyberShield</small></div></div>
+    <span class="zone-rule"></span>
+  </div>
+  <div class="workspace-zone">
+  <div class="panel cc-host">
+    <div class="panel-head"><h2><svg class="ico"><use href="#i-pulse"/></svg> <span>This computer (live)</span></h2><span class="real-badge">psutil</span></div>
+    <div id="host-panel"><p class="muted small">Loading…</p></div>
   </div>
 
   <div class="grid-2">
@@ -206,6 +226,7 @@
       <div class="panel-head"><h2><svg class="ico"><use href="#i-ai"/></svg> <span>AI model accuracy</span></h2><button type="button" class="btn btn-ghost btn-sm" data-nav="models">All models</button></div>
       <div id="ml-overview" class="ml-overview"></div>
     </div>
+  </div>
   </div>
 </section>
 

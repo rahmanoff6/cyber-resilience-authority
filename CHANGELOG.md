@@ -1,5 +1,22 @@
 # Changelog
 
+## 4.2.6: Your workspace, your location on the map, even gauge glow (2026-11-24)
+
+- **Two zones on the Command Center.** A "Threat landscape" label opens the map and its feed panels (the world), and
+  a "Your workspace" divider separates what comes from this computer and your own scans: the live host monitor, the
+  risk and module charts, detection activity, recent events and model accuracy, framed together in one area.
+- **My location (live) on the map.** With the browser's permission a pulsing marker shows where you are, your country
+  is outlined, and a status on the map reads "You are in {country} · live · ±accuracy"; clicking it zooms in and opens
+  the country with a "You are here" mark. It follows the browser's location service as the position changes. The
+  location stays in the browser: CyberShield does not store or send it. When access is blocked or Windows location
+  services are off, the status says how to turn it on. The switch is remembered. The Permissions-Policy now allows
+  location for the page itself only; camera and microphone stay blocked.
+- **Gauges:** the glow around the CPU, memory, disk and model-score rings is no longer cut off at the edges of its
+  square drawing area, and a soft, even halo surrounds each ring.
+- README: the map section now describes the random simulation targets (since 4.2.2) and the host monitor refresh
+  (every 5 s, the process table every 15 s).
+- New tests: the dashboard zones, the location layer never sending the position, and the location permission header.
+
 ## 4.2.5: Detection results in Russian and Tajik (2026-11-23)
 
 - **Whole reports in Russian and Tajik.** Finding titles and details, check details, the Explanation paragraph,
