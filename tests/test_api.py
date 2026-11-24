@@ -12,6 +12,12 @@ from backend.config import settings
 from backend.security import SecurityMiddleware
 
 
+def test_only_the_page_itself_may_ask_for_the_location(client):
+    policy = client.get("/").headers["permissions-policy"]
+    assert "geolocation=(self)" in policy  # "My location" on the map; the browser still asks the user first
+    assert "camera=()" in policy and "microphone=()" in policy
+
+
 def test_index_and_static_assets_served_with_strict_csp(client):
     response = client.get("/")
     assert response.status_code == 200 and "CyberShield" in response.text

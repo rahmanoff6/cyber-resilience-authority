@@ -152,3 +152,22 @@ def test_scan_reports_skip_limitation_lists_and_model_caveats():
     assert "renderLimitations" not in APP and "<h3>Limitations</h3>" not in APP
     for phrase in ("not a confidence", "Influence on risk", "approx_contribs", "Not used for scoring"):
         assert phrase not in APP, phrase
+
+
+def test_dashboard_separates_the_world_from_your_workspace():
+    dashboard = re.search(r'<section id="dashboard".*?</section>', INDEX, re.S).group(0)
+    world, workspace = dashboard.index('zone-divider world'), dashboard.index('zone-divider workspace')
+    assert world < dashboard.index('class="panel map-panel') < dashboard.index('class="cc-grid"') < workspace
+    zone = dashboard[dashboard.index('class="workspace-zone"'):]
+    # Everything about this computer and the user's own scans sits in the workspace zone, after the divider.
+    for part in ('id="host-panel"', 'id="chart-risk"', 'id="chart-modules"', 'id="chart-trend"', 'id="recent-events"', 'id="ml-overview"'):
+        assert part in zone and dashboard.index(part) > workspace, part
+    grid = dashboard[dashboard.index('class="cc-grid"'):workspace]
+    assert 'id="host-panel"' not in grid
+
+
+def test_my_location_layer_stays_in_the_browser():
+    assert 'data-layer="location"' in INDEX and 'id="me-status"' in INDEX and "lg-me" in INDEX
+    block = APP[APP.index("/* ─────────────── Your location"):APP.index("/* ─────────────── Real feeds")]
+    assert "watchPosition" in block and "clearWatch" in block and "countryAt" in block
+    assert "api(" not in block and "fetch(" not in block and "postJSON" not in block  # the position is never sent
