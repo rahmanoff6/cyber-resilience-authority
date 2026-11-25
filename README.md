@@ -1,4 +1,4 @@
-# CyberShield 4.2.6
+# CyberShield 4.2.7
 
 **An AI-assisted, local-first platform for cyber-threat triage with explainable results.**
 Under the ICTI (International Cybersecurity and Technology Institute) initiative.
@@ -368,7 +368,7 @@ CyberShield has **no user accounts** and is designed for a single user on their 
 
 ```bash
 pip install -r requirements-dev.txt -r requirements-optional.txt
-python -m pytest            # whole suite (415 tests); no network, no real model server
+python -m pytest            # whole suite (438 tests); no network, no real model server
 python scripts/smoke_test.py --base http://127.0.0.1:8000   # against a running server
 ```
 

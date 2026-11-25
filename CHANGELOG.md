@@ -1,5 +1,11 @@
 # Changelog
 
+## 4.2.7: A plain line above the map (2026-11-26)
+
+- **Command Center:** the "Threat landscape" label box above the map is gone; a single line, fading out at both ends,
+  now separates the totals from the map. The "Your workspace" divider below the feed panels is unchanged.
+- README: the test count now reads 438.
+
 ## 4.2.6: Your workspace, your location on the map, even gauge glow (2026-11-24)
 
 - **Two zones on the Command Center.** A "Threat landscape" label opens the map and its feed panels (the world), and
