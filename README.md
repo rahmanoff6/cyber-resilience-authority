@@ -1,4 +1,4 @@
-# CyberShield 4.2.8
+# CyberShield 4.2.9
 
 **An AI-assisted, local-first platform for cyber-threat triage with explainable results.**
 Under the ICTI (International Cybersecurity and Technology Institute) initiative.
