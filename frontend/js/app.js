@@ -47,6 +47,7 @@ function setLang(lang, initial = false) {
   state.lang = window.CSI18N.setLang(lang);
   $$('.lang-btn').forEach(btn => btn.classList.toggle('active', btn.dataset.lang === state.lang));
   try { localStorage.setItem('cs-lang', state.lang); } catch (_) { /* storage unavailable */ }
+  fitModuleRail();
   if (!initial) rerenderForLanguage();
 }
 // Texts assembled with values (counts, dates, sizes) are drawn again in the new language.
@@ -98,18 +99,59 @@ function toast(message, type = 'info') {
 
 /* ─────────────── Navigation ─────────────── */
 const SECTIONS = ['dashboard', 'url', 'text', 'deepfake', 'ransomware', 'memory', 'threat-intel', 'models', 'history'];
-function navigate(section, { updateHash = true } = {}) {
+const motion = () => (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth');
+// Opening a module glides the page down until the module bar sits at the top of the window: the introduction
+// (logo and name) leaves the screen and the module being worked on fills it.
+function showWorkArea() {
+  const rail = $('.module-rail');
+  if (rail) window.scrollTo({ top: Math.max(0, rail.getBoundingClientRect().top + window.scrollY - 14), behavior: motion() });
+}
+// When the bar scrolls sideways (phones), bring the chosen module into view without moving the page.
+function centerPill(pill) {
+  const rail = pill.parentElement;
+  if (rail.scrollWidth > rail.clientWidth) rail.scrollTo({ left: pill.offsetLeft - (rail.clientWidth - pill.offsetWidth) / 2, behavior: motion() });
+}
+// One line of modules: shrink every button evenly (they are sized in em) until the bar fits the window.
+// Below a comfortable size the bar wraps into two rows of five and four instead; phones scroll it sideways.
+const PILL_MAX = 14.5, PILL_MIN = 12;
+function fitModuleRail() {
+  const rail = $('.module-rail');
+  if (!rail) return;
+  rail.classList.remove('wrapped');
+  rail.style.removeProperty('--pill-size');
+  rail.style.removeProperty('max-width');
+  if (matchMedia('(max-width: 760px)').matches) return;
+  const pills = [...rail.children];
+  const width = list => list.reduce((sum, pill) => sum + pill.offsetWidth, 0) + 5 * (list.length - 1) + 16;  // gaps and padding
+  const room = rail.parentElement.clientWidth - 32 - 2;  // the bar's side margins and its border
+  const full = width(pills);
+  if (full <= room) return;
+  const fixed = 5 * (pills.length - 1) + 16 + 2 * pills.length;  // gaps, padding and button borders do not shrink
+  let size = Math.floor(PILL_MAX * (room - fixed) / (full - fixed) * 10) / 10;
+  const apply = () => rail.style.setProperty('--pill-size', `${size}px`);
+  if (size >= PILL_MIN) {
+    apply();
+    while (rail.scrollWidth > rail.clientWidth && size > PILL_MIN) { size = Math.round((size - .1) * 10) / 10; apply(); }
+    if (rail.scrollWidth <= rail.clientWidth) return;
+    rail.style.removeProperty('--pill-size');
+  }
+  rail.classList.add('wrapped');
+  const firstRow = width(pills.slice(0, 5)) + 2 + 1;
+  if (firstRow <= room + 2) rail.style.maxWidth = `${firstRow}px`;
+}
+
+function navigate(section, { updateHash = true, scroll = true } = {}) {
   if (!SECTIONS.includes(section)) section = 'dashboard';
   state.section = section;
   $$('.section').forEach(s => s.classList.toggle('active', s.id === section));
   $$('.module-pill').forEach(p => {
     const on = p.dataset.target === section;
     p.classList.toggle('active', on);
-    if (on) { p.setAttribute('aria-current', 'page'); p.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' }); }
+    if (on) { p.setAttribute('aria-current', 'page'); centerPill(p); }
     else p.removeAttribute('aria-current');
   });
   if (updateHash && location.hash !== `#${section}`) history.replaceState(null, '', `#${section}`);
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+  if (scroll) showWorkArea();
   if (section === 'dashboard') { loadDashboard(); setTimeout(() => state.map && state.map.invalidateSize(), 60); }
   if (section === 'history') loadHistory(true);
   if (section === 'threat-intel') loadProviders();
@@ -634,7 +676,7 @@ const ACTION_HANDLERS = {
   'to-ti': el => {
     navigate('threat-intel');
     $('#ioc-input').value = el.dataset.value || '';
-    $('#ioc-input').focus();
+    $('#ioc-input').focus({ preventScroll: true });
     toast('Indicator prepared. Nothing is sent until you press "Look up".');
   },
   copy: el => {
@@ -1470,8 +1512,12 @@ document.addEventListener('DOMContentLoaded', () => {
   bindSegmented('#hist-type', 'type'); bindSegmented('#hist-risk', 'risk');
   on('#detail-dialog', 'click', e => { if (e.target === e.currentTarget) e.currentTarget.close(); });
   let resizeTimer;
+  let fitFrame;
+  window.addEventListener('resize', () => { cancelAnimationFrame(fitFrame); fitFrame = requestAnimationFrame(fitModuleRail); });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitModuleRail);
   window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { if (state.section === 'dashboard') api('/history/timeline?days=30').then(renderTrend).catch(() => {}); }, 250); });
   window.addEventListener('hashchange', () => navigate(location.hash.slice(1), { updateHash: false }));
-  navigate(location.hash.slice(1) || 'dashboard', { updateHash: false });
+  // The first view is the introduction at the top of the page; only a chosen module scrolls down to its work area.
+  navigate(location.hash.slice(1) || 'dashboard', { updateHash: false, scroll: false });
 });
 })();
