@@ -1,5 +1,19 @@
 # Changelog
 
+## 4.2.9: More room, nothing out of its box (2026-11-27)
+
+- **Command Center spacing:** wider gaps between the totals, the map, the feed panels and the workspace charts, more
+  padding inside every panel, and more space around the two zone dividers. The same spacing applies on every page.
+- **Threat Intelligence:** a long provider name (MalwareBazaar, URLhaus) no longer runs into its "not configured" badge;
+  the badge now sits under every name, and the four cards fill the row.
+- **History:** the "Unclassified" badge no longer overlaps the date.
+- **Memory Forensics and URL Check:** feature values are rounded (292.52960205078125 becomes 292.53), so the feature
+  names stay readable; on phones the names get their own line.
+- **Command Center on medium and small screens:** the AI model accuracy cards, the source badges in panel headers and the
+  vulnerability counters stay inside their panels; the feed panels switch to two columns below 1400 px wide; the bar
+  values and the simulation banner fit on phones; the subtitle next to the logo hides before it would be cut off.
+- Checked with an automatic layout audit of every page at 1440, 1280, 1024, 800 and 390 px.
+
 ## 4.2.8: Quiet grid background (2026-11-27)
 
 - **Background:** a calmer page behind every section: a faint mint grid that fades towards the bottom, a soft blue

@@ -13,6 +13,8 @@ const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp
 // Dates and numbers follow the interface language (Tajik uses the Russian formats: 24-hour clock, dd.mm.yyyy).
 const locale = () => (document.documentElement.lang === 'ru' || document.documentElement.lang === 'tg' ? 'ru-RU' : undefined);
 const fmtInt = n => Number(n || 0).toLocaleString(locale());
+// Feature values: whole numbers as they are, others rounded (292.52960205078125 -> 292.53).
+const fmtValue = v => (typeof v === 'number' && !Number.isInteger(v) ? String(Number(v.toFixed(Math.abs(v) >= 1 ? 2 : 4))) : v);
 const pct = (n, total) => total ? `${Math.round((n / total) * 1000) / 10}%` : '-';
 const fmtTime = iso => { if (!iso) return '-'; const d = new Date(iso); return isNaN(d) ? '-' : d.toLocaleString(locale()); };
 const RISKS = ['high', 'medium', 'low', 'unknown'];
@@ -363,7 +365,7 @@ function contribBars(items, positiveLabel, negativeLabel) {
   return `<div class="contrib">${items.map(i => {
     const pos = i.contribution > 0, w = (Math.abs(i.contribution) / max * 50).toFixed(1);
     return `<div class="contrib-row" title="${esc(i.feature)}: ${esc(i.contribution)}">
-      <span class="contrib-name">${esc(i.feature)}${i.value !== null && i.value !== undefined ? ` <small class="muted">= ${esc(i.value)}</small>` : ' <small class="muted">· not measured</small>'}</span>
+      <span class="contrib-name">${esc(i.feature)}${i.value !== null && i.value !== undefined ? ` <small class="muted">= ${esc(fmtValue(i.value))}</small>` : ' <small class="muted">· not measured</small>'}</span>
       <span class="contrib-track"><span class="contrib-bar ${pos ? 'pos' : 'neg'}" style="width:${w}%;${pos ? 'left:50%' : `right:50%`}"></span></span>
       <span class="contrib-dir ${pos ? 't-high' : 't-low'}">${esc(pos ? positiveLabel : negativeLabel)}</span></div>`;
   }).join('')}</div><p class="muted small">${items.some(i => i.value === null || i.value === undefined)
