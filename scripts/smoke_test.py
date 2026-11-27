@@ -1,4 +1,4 @@
-"""Manual smoke test against a RUNNING CyberShield server (replaces the old root-level scripts).
+"""Manual smoke test against a RUNNING Cyber Resilience Authority server (replaces the old root-level scripts).
 
     python scripts/smoke_test.py [--base http://127.0.0.1:8000]
 

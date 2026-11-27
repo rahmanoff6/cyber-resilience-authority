@@ -92,7 +92,7 @@ class NativeComponentUnavailable(RuntimeError):
         modules = ", ".join(status["failed_modules"])
         if status["blocked_by_policy"]:
             reason = (f"Windows Application Control (Smart App Control / App Control for Business) blocked the "
-                      f"native library {modules}. Other CyberShield modules keep working; see README "
+                      f"native library {modules}. Other Cyber Resilience Authority modules keep working; see README "
                       f"'Windows: blocked native libraries'.")
         elif any(probe(m)["missing"] for m in status["failed_modules"]):
             reason = f"the library {modules} is not installed (run: pip install -r requirements.txt)."

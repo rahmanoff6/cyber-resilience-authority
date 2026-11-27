@@ -1,3 +1,3 @@
 # Optional: YARA rule scanning in static file triage. If this fails to install on your
-# platform, CyberShield still runs and reports the YARA check as "not performed".
+# platform, Cyber Resilience Authority still runs and reports the YARA check as "not performed".
 yara-python>=4.3

@@ -1,4 +1,4 @@
-/* CyberShield interface languages: English (source), Russian (ru) and Tajik (tg).
+/* Cyber Resilience Authority interface languages: English (source), Russian (ru) and Tajik (tg).
  *
  * The interface is written in English in index.html and app.js. i18n-data.js lists every text
  * as [English, Russian, Tajik]. This file switches the page between them:

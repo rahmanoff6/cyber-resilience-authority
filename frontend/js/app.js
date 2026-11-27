@@ -1,4 +1,4 @@
-/* CyberShield frontend.
+/* Cyber Resilience Authority frontend.
  * Rules this file follows:
  *  - every value that came from the API or the user is rendered through esc();
  *  - no inline event handlers (the page runs under a strict CSP without 'unsafe-inline' scripts);
@@ -75,7 +75,7 @@ function rerenderForLanguage() {
 async function api(path, options = {}) {
   let response;
   try { response = await fetch(API + path, options); }
-  catch (_) { throw new Error('Cannot reach the CyberShield backend. Is it running?'); }
+  catch (_) { throw new Error('Cannot reach the Cyber Resilience Authority backend. Is it running?'); }
   let body = null;
   try { body = await response.json(); } catch (_) { /* non-JSON */ }
   if (!response.ok) {
@@ -162,7 +162,7 @@ const HOW = {
     ['i-search', 'Look inside', [['Windows programs', 'Sections, packers, signature and imports grouped by what they can do.'],
       ['Archives & Office', 'ZIP contents and Office macros, read without extracting anything.'],
       ['Strings', 'Ransom phrases, wallets, .onion addresses and PowerShell inside the file.'],
-      ['YARA rules', 'Bundled CyberShield rules (needs the optional yara-python package).', 'opt']]],
+      ['YARA rules', 'Bundled Cyber Resilience Authority rules (needs the optional yara-python package).', 'opt']]],
     ['i-shield', 'Stay safe', [['Never executed', 'Files are read as data only; nothing is run or extracted.']]],
   ] },
   memory: { title: 'How a memory dump is checked', steps: [
@@ -1098,8 +1098,8 @@ function renderLocationStatus() {
   const text = live ? tf('You are in {place} · live · {accuracy}', { place: myPlace(), accuracy: fmtAccuracy(myLoc.fix.accuracy) })
     : t(LOCATION_MESSAGES[myLoc.status] || LOCATION_MESSAGES.waiting);
   pill.innerHTML = `<i class="me-beat"></i><span>${esc(text)}</span>`;
-  pill.title = live ? tf('Updated {time}. Your location is shown only in this browser; CyberShield does not store or send it.', { time: myLoc.fix.time.toLocaleTimeString(locale()) })
-    : t('Your location is shown only in this browser; CyberShield does not store or send it.');
+  pill.title = live ? tf('Updated {time}. Your location is shown only in this browser; Cyber Resilience Authority does not store or send it.', { time: myLoc.fix.time.toLocaleTimeString(locale()) })
+    : t('Your location is shown only in this browser; Cyber Resilience Authority does not store or send it.');
 }
 function drawMyLocation() {
   if (!state.map) return;
@@ -1281,7 +1281,7 @@ async function renderModelsSection() {
         <div>
           ${imp.length ? `<h3>What the model relies on (split gain)</h3><div class="hbar-chart compact">${imp.map(i => `<div class="hbar"><span class="hbar-label mono">${esc(i.feature)}</span>
             <span class="hbar-track"><span class="hbar-fill glow-fill" style="width:${(100 * i.share / maxImp).toFixed(1)}%"></span></span><span class="hbar-value">${esc((i.share * 100).toFixed(1))}%</span></div>`).join('')}</div>
-            <p class="muted small">Computed by CyberShield from the model's own trees (share of total split gain).</p>` : ''}
+            <p class="muted small">Computed by Cyber Resilience Authority from the model's own trees (share of total split gain).</p>` : ''}
           ${kvTable([['Dataset', m.dataset?.name], ['Size', m.dataset?.size ? fmtInt(m.dataset.size) : null], ['Collected', m.dataset?.collected], ['Licence', m.dataset?.license],
             ['Runtime', st.runtime], ['Origin', m.origin]])}
           ${m.training_notebook ? colabButton(m.training_notebook, `${m.name} training notebook`) : ''}

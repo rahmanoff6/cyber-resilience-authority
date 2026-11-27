@@ -140,5 +140,5 @@ def test_video_container_validation_and_unclassified_without_model():
     result = asyncio.run(analyze_video_bytes(data, "v.mp4", ".mp4"))
     assert result["media"]["container"] == "mp4/mov" and result["media"]["frame_count"] == 20
     assert result["risk_level"] == "unknown"
-    # Only checks that can run are listed (no placeholder rows for models CyberShield does not have).
+    # Only checks that can run are listed (no placeholder rows for models Cyber Resilience Authority does not have).
     assert not {c["id"] for c in result["checks"]} & {"temporal", "av_sync", "face_forensics"}

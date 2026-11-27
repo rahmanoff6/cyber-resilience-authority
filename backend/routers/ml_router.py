@@ -61,5 +61,5 @@ def models():  # plain def: loading the models on first use must not pause other
         out.append(entry)
     return {"models": out,
             "note": "Accuracy figures are reported by each model's training notebook on a test split of its own "
-                    "dataset (in-distribution). Feature importance is computed by CyberShield from the trees' split "
+                    "dataset (in-distribution). Feature importance is computed by Cyber Resilience Authority from the trees' split "
                     "gain."}

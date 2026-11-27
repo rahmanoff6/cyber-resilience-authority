@@ -1,5 +1,17 @@
 # Changelog
 
+## 5.0.0: Cyber Resilience Authority (2026-11-28)
+
+- **New name:** CyberShield is now the **Cyber Resilience Authority**, under ICTI (International Cybersecurity and
+  Technology Investigation). The name changes everywhere it is shown: the page title, the header, the reports and
+  messages in English, Russian and Tajik, the model cards, the API texts, the launchers and the README.
+- **New logo:** an ivory shield with five circuit traces, as designed for the authority, in the header (with the serif
+  wordmark and "Under ICTI") and as the browser tab icon (`frontend/assets/brand/`).
+- **Kept on purpose, so upgrades need nothing:** the database file `cybershield.db`, the `CYBERSHIELD_*` settings in
+  `.env`, and the language and location choices saved in the browser.
+- Names sent to outside services now read `CRA-Feeds/5.0`, `CRA-RDAP/5.0`, `CRA-DeepScan/5.0` and `CRA-ThreatIntel/5.0`;
+  the bundled YARA rules are named `CRA_*`.
+
 ## 4.2.9: More room, nothing out of its box (2026-11-27)
 
 - **Command Center spacing:** wider gaps between the totals, the map, the feed panels and the workspace charts, more

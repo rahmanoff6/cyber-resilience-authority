@@ -20,7 +20,7 @@ BOOTSTRAP_URL = "https://data.iana.org/rdap/dns.json"
 BOOTSTRAP_TTL = 24 * 3600
 TIMEOUT_SECONDS = 8.0
 MAX_BYTES = 512 * 1024
-USER_AGENT = "CyberShield-RDAP/4.1"
+USER_AGENT = "CRA-RDAP/5.0"
 _bootstrap: dict[str, Any] = {"loaded_at": 0.0, "services": {}}
 
 

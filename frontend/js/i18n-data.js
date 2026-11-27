@@ -1,4 +1,4 @@
-/* CyberShield interface translations, used by i18n.js: [English, Russian, Tajik].
+/* Cyber Resilience Authority interface translations, used by i18n.js: [English, Russian, Tajik].
  * Keys are the English interface texts with whitespace collapsed; {name} marks a value. */
 window.CS_I18N_ENTRIES = [
 ["Security Intelligence Workspace", "Платформа анализа угроз", "Платформаи таҳлили таҳдидҳо"],
@@ -48,7 +48,8 @@ window.CS_I18N_ENTRIES = [
 ["The four trained models, their test accuracy from Google Colab, confusion matrices and the features they rely on.", "Четыре обученные модели: точность на тестовой выборке в Google Colab, матрицы ошибок и важные признаки.", "Чор модели омӯзонидашуда: дақиқии санҷиш дар Google Colab, матритсаҳои хатогӣ ва аломатҳои асосӣ."],
 ["Scan History", "История проверок", "Таърихи санҷишҳо"],
 ["Every recorded analysis with its full stored report.", "Все сохранённые анализы с полными отчётами.", "Ҳамаи таҳлилҳои захирашуда бо ҳисоботи пурра."],
-["CyberShield | Security Intelligence Workspace", "CyberShield | Платформа анализа угроз", "CyberShield | Платформаи таҳлили таҳдидҳо"],
+["Under ICTI", "При ICTI", "Дар назди ICTI"],
+["Cyber Resilience Authority | Security Intelligence Workspace", "Cyber Resilience Authority | Платформа анализа угроз", "Cyber Resilience Authority | Платформаи таҳлили таҳдидҳо"],
 ["Skip to workspace", "Перейти к рабочей области", "Гузаштан ба фазои корӣ"],
 ["Host…", "Компьютер…", "Компютер…"],
 ["AI engine…", "ИИ-движок…", "Муҳаррики AI…"],
@@ -270,7 +271,7 @@ window.CS_I18N_ENTRIES = [
 ["Strings", "Строки", "Сатрҳо"],
 ["Ransom phrases, wallets, .onion addresses and PowerShell inside the file.", "Фразы вымогателей, кошельки, адреса .onion и PowerShell внутри файла.", "Ибораҳои тамаъҷӯён, ҳамёнҳо, суроғаҳои .onion ва PowerShell дар дохили файл."],
 ["YARA rules", "Правила YARA", "Қоидаҳои YARA"],
-["Bundled CyberShield rules (needs the optional yara-python package).", "Встроенные правила CyberShield (нужен необязательный пакет yara-python).", "Қоидаҳои дарунсохти CyberShield (бастаи ихтиёрии yara-python лозим аст)."],
+["Bundled Cyber Resilience Authority rules (needs the optional yara-python package).", "Встроенные правила Cyber Resilience Authority (нужен необязательный пакет yara-python).", "Қоидаҳои дарунсохти Cyber Resilience Authority (бастаи ихтиёрии yara-python лозим аст)."],
 ["Stay safe", "Безопасность", "Бехатарӣ"],
 ["Never executed", "Никогда не запускается", "Ҳеҷ гоҳ иҷро намешавад"],
 ["Files are read as data only; nothing is run or extracted.", "Файлы читаются только как данные; ничего не запускается и не распаковывается.", "Файлҳо танҳо ҳамчун маълумот хонда мешаванд; ҳеҷ чиз иҷро ё кушода намешавад."],
@@ -553,7 +554,7 @@ window.CS_I18N_ENTRIES = [
 ["Prepare URL for threat-intel lookup", "Подготовить URL к проверке в разведке угроз", "Омода кардани URL барои санҷиш дар иктишофи таҳдидҳо"],
 ["Prepare domain lookup", "Подготовить проверку домена", "Омода кардани санҷиши домен"],
 ["Prepare SHA-256 threat-intel lookup", "Подготовить проверку SHA-256 в разведке угроз", "Омода кардани санҷиши SHA-256 дар иктишофи таҳдидҳо"],
-["Cannot reach the CyberShield backend. Is it running?", "Нет связи с сервером CyberShield. Он запущен?", "Бо сервери CyberShield пайваст шудан нашуд. Он фаъол аст?"],
+["Cannot reach the Cyber Resilience Authority backend. Is it running?", "Нет связи с сервером Cyber Resilience Authority. Он запущен?", "Бо сервери Cyber Resilience Authority пайваст шудан нашуд. Он фаъол аст?"],
 ["Enter a URL to analyze.", "Введите URL для анализа.", "URL-ро барои таҳлил ворид кунед."],
 ["Choose a VolMemLyzer CSV first.", "Сначала выберите CSV-файл VolMemLyzer.", "Аввал файли CSV-и VolMemLyzer-ро интихоб кунед."],
 ["File exceeds the {limit} limit.", "Файл больше допустимых {limit}.", "Файл аз ҳадди {limit} зиёд аст."],
@@ -695,7 +696,7 @@ window.CS_I18N_ENTRIES = [
 ["Recall", "Полнота (recall)", "Пуррагӣ (recall)"],
 ["Support", "Объём", "Ҳаҷм"],
 ["What the model relies on (split gain)", "На что опирается модель (прирост при разбиениях)", "Модел ба чӣ такя мекунад (фоидаи тақсимот)"],
-["Computed by CyberShield from the model's own trees (share of total split gain).", "Рассчитано CyberShield по деревьям самой модели (доля общего прироста при разбиениях).", "CyberShield аз дарахтҳои худи модел ҳисоб кардааст (ҳиссаи фоидаи умумии тақсимот)."],
+["Computed by Cyber Resilience Authority from the model's own trees (share of total split gain).", "Рассчитано Cyber Resilience Authority по деревьям самой модели (доля общего прироста при разбиениях).", "Cyber Resilience Authority аз дарахтҳои худи модел ҳисоб кардааст (ҳиссаи фоидаи умумии тақсимот)."],
 ["Dataset", "Набор данных", "Маҷмӯаи маълумот"],
 ["Collected", "Собран", "Ҷамъоварӣ"],
 ["Licence", "Лицензия", "Иҷозатнома"],
@@ -825,7 +826,7 @@ window.CS_I18N_ENTRIES = [
 ["not documented", "не документировано", "ҳуҷҷатгузорӣ нашудааст"],
 ["SMS Spam Collection: CC BY 4.0; Enron: public record", "SMS Spam Collection: CC BY 4.0; Enron: публичные материалы", "SMS Spam Collection: CC BY 4.0; Enron: маводи оммавӣ"],
 ["Synthetic (GAN-generated) face detection", "Распознавание синтетических лиц (созданных GAN)", "Ошкор кардани чеҳраҳои синтетикӣ (сохтаи GAN)"],
-["MobileNetV2 (ImageNet initialisation, frozen) + GlobalAveragePooling + Dense(128) + Dense(1, sigmoid); 2.42 M parameters; run with NumPy in CyberShield", "MobileNetV2 (инициализация ImageNet, заморожена) + GlobalAveragePooling + Dense(128) + Dense(1, sigmoid); 2,42 млн параметров; в CyberShield работает на NumPy", "MobileNetV2 (оғози ImageNet, яхкардашуда) + GlobalAveragePooling + Dense(128) + Dense(1, sigmoid); 2,42 млн параметр; дар CyberShield бо NumPy кор мекунад"],
+["MobileNetV2 (ImageNet initialisation, frozen) + GlobalAveragePooling + Dense(128) + Dense(1, sigmoid); 2.42 M parameters; run with NumPy in Cyber Resilience Authority", "MobileNetV2 (инициализация ImageNet, заморожена) + GlobalAveragePooling + Dense(128) + Dense(1, sigmoid); 2,42 млн параметров; в Cyber Resilience Authority работает на NumPy", "MobileNetV2 (оғози ImageNet, яхкардашуда) + GlobalAveragePooling + Dense(128) + Dense(1, sigmoid); 2,42 млн параметр; дар Cyber Resilience Authority бо NumPy кор мекунад"],
 ["Measured in the Colab training notebook on its test split (20,000 faces). In the confusion matrix, fake is the positive class.", "Измерено в ноутбуке обучения Colab на тестовой выборке (20 000 лиц). В матрице ошибок положительный класс: подделка.", "Дар дафтари омӯзишии Colab дар маҷмӯаи санҷишӣ чен карда шуд (20 000 чеҳра). Дар матритсаи хатоҳо синфи мусбат: сохта."],
 ["Kaggle '140k Real and Fake Faces' (70k FFHQ photographs, 70k StyleGAN-generated faces)", "Kaggle «140k Real and Fake Faces» (70 тыс. фотографий FFHQ, 70 тыс. лиц, созданных StyleGAN)", "Kaggle «140k Real and Fake Faces» (70 ҳазор акси FFHQ, 70 ҳазор чеҳраи сохтаи StyleGAN)"],
 ["FFHQ (2018) and StyleGAN (2019) images, 256x256", "Изображения FFHQ (2018) и StyleGAN (2019), 256x256", "Тасвирҳои FFHQ (2018) ва StyleGAN (2019), 256x256"],
@@ -887,7 +888,7 @@ window.CS_I18N_ENTRIES = [
 ["Threat landscape", "Картина угроз", "Манзараи таҳдидҳо"],
 ["The world: public threat feeds and a labelled simulation", "Мир: публичные фиды угроз и помеченная симуляция", "Ҷаҳон: манбаъҳои оммавии таҳдид ва симулятсияи қайдшуда"],
 ["Your workspace", "Ваше рабочее пространство", "Фазои кории шумо"],
-["This computer and the analyses you run in CyberShield", "Этот компьютер и анализы, которые вы запускаете в CyberShield", "Ин компютер ва таҳлилҳое, ки шумо дар CyberShield мегузаронед"],
+["This computer and the analyses you run in Cyber Resilience Authority", "Этот компьютер и анализы, которые вы запускаете в Cyber Resilience Authority", "Ин компютер ва таҳлилҳое, ки шумо дар Cyber Resilience Authority мегузаронед"],
 ["My location", "Моё местоположение", "Ҷойгиршавии ман"],
 ["Your location (live)", "Ваше местоположение (в реальном времени)", "Ҷойгиршавии шумо (дар вақти воқеӣ)"],
 ["Show my location on the map", "Показать моё местоположение на карте", "Ҷойгиршавии маро дар харита нишон диҳед"],
@@ -901,6 +902,6 @@ window.CS_I18N_ENTRIES = [
 ["Location access is blocked for this site. Allow it in the browser address bar, then switch My location off and on.", "Доступ к местоположению для этого сайта заблокирован. Разрешите его в адресной строке браузера, затем выключите и снова включите «Моё местоположение».", "Дастрасӣ ба ҷойгиршавӣ барои ин сомона манъ аст. Онро дар сатри суроғаи браузер иҷозат диҳед, баъд «Ҷойгиршавии ман»-ро хомӯш ва боз фаъол кунед."],
 ["Your location is unavailable. Turn on location services in Windows settings.", "Местоположение недоступно. Включите службы определения местоположения в параметрах Windows.", "Ҷойгиршавӣ дастрас нест. Хидматҳои муайянкунии ҷойгиршавиро дар танзимоти Windows фаъол кунед."],
 ["This browser cannot share its location.", "Этот браузер не может передать местоположение.", "Ин браузер ҷойгиршавиро дода наметавонад."],
-["Updated {time}. Your location is shown only in this browser; CyberShield does not store or send it.", "Обновлено {time}. Местоположение показывается только в этом браузере; CyberShield его не сохраняет и не отправляет.", "Навсозӣ {time}. Ҷойгиршавӣ танҳо дар ҳамин браузер нишон дода мешавад; CyberShield онро захира намекунад ва намефиристад."],
-["Your location is shown only in this browser; CyberShield does not store or send it.", "Местоположение показывается только в этом браузере; CyberShield его не сохраняет и не отправляет.", "Ҷойгиршавӣ танҳо дар ҳамин браузер нишон дода мешавад; CyberShield онро захира намекунад ва намефиристад."]
+["Updated {time}. Your location is shown only in this browser; Cyber Resilience Authority does not store or send it.", "Обновлено {time}. Местоположение показывается только в этом браузере; Cyber Resilience Authority его не сохраняет и не отправляет.", "Навсозӣ {time}. Ҷойгиршавӣ танҳо дар ҳамин браузер нишон дода мешавад; Cyber Resilience Authority онро захира намекунад ва намефиристад."],
+["Your location is shown only in this browser; Cyber Resilience Authority does not store or send it.", "Местоположение показывается только в этом браузере; Cyber Resilience Authority его не сохраняет и не отправляет.", "Ҷойгиршавӣ танҳо дар ҳамин браузер нишон дода мешавад; Cyber Resilience Authority онро захира намекунад ва намефиристад."]
 ];

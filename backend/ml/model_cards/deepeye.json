@@ -3,7 +3,7 @@
   "name": "DeepEye",
   "task": "Synthetic (GAN-generated) face detection",
   "module": "deepfake",
-  "architecture": "MobileNetV2 (ImageNet initialisation, frozen) + GlobalAveragePooling + Dense(128) + Dense(1, sigmoid); 2.42 M parameters; run with NumPy in CyberShield",
+  "architecture": "MobileNetV2 (ImageNet initialisation, frozen) + GlobalAveragePooling + Dense(128) + Dense(1, sigmoid); 2.42 M parameters; run with NumPy in Cyber Resilience Authority",
   "model_file": "backend/ml/models/deepeye_mobilenetv2.npz + deepeye_graph.json (converted from deepfake_model_v3_final.h5)",
   "origin": "CYBER SHIELD hackathon project (SCO Hackathon 2026); trained in Google Colab",
   "training_notebook": "https://colab.research.google.com/drive/1aYUk5ORFIqmzLqSPP9Fd_281kLHJBxdM?usp=sharing",
@@ -48,7 +48,7 @@
   "spot_checks": [
     {
       "date": "2026-11-18",
-      "by": "CyberShield port verification",
+      "by": "Cyber Resilience Authority port verification",
       "description": "Largest face of each image scored after conversion to NumPy. Real: 4 portrait photographs and 2 event photographs from the hackathon project. Synthetic: 5 faces from thispersondoesnotexist.com (current StyleGAN generator, 1024x1024).",
       "results": [
         {
@@ -67,13 +67,13 @@
   ],
   "caveats": [
     "Detects fully GAN-generated, aligned faces similar to 2019 StyleGAN output. It was not trained on face swaps, local edits, diffusion-model images or video deepfakes.",
-    "CyberShield scores only the largest detected face (YuNet face detector) and caps the classifier's influence at MEDIUM.",
+    "Cyber Resilience Authority scores only the largest detected face (YuNet face detector) and caps the classifier's influence at MEDIUM.",
     "A low score never lowers the risk: without other evidence the media stays UNCLASSIFIED, because the model misses many current generators.",
     "The 97% figure is in-distribution (same dataset as training)."
   ],
   "runtime_verification": {
     "date": "2026-11-18",
-    "description": "CyberShield's NumPy MobileNetV2 compared with the original deepfake_model_v3_final.h5 and .keras files run in TensorFlow 2.20 / Keras 3.15 on 19 identical inputs (photographs, GAN faces, screenshots, synthetic images).",
+    "description": "Cyber Resilience Authority's NumPy MobileNetV2 compared with the original deepfake_model_v3_final.h5 and .keras files run in TensorFlow 2.20 / Keras 3.15 on 19 identical inputs (photographs, GAN faces, screenshots, synthetic images).",
     "max_abs_difference": 1.55e-06,
     "same_decision": "19 of 19"
   }

@@ -32,7 +32,7 @@ from backend.services.threat_intel.indicators import ip_not_applicable_reason, l
 MAX_BYTES = 2 * 1024 * 1024
 MAX_REDIRECTS = 5
 TIMEOUT_SECONDS = 8.0
-USER_AGENT = "Mozilla/5.0 (compatible; CyberShield-DeepScan/4.1; +local analysis)"
+USER_AGENT = "Mozilla/5.0 (compatible; CRA-DeepScan/5.0; +local analysis)"
 
 
 class FetchRefused(ValueError):

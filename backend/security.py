@@ -1,6 +1,6 @@
 """HTTP-layer protections for a local-first service.
 
-CyberShield binds to 127.0.0.1 and has no user accounts. The realistic attacks against
+Cyber Resilience Authority binds to 127.0.0.1 and has no user accounts. The realistic attacks against
 such a service come from *web pages the user visits*, not from the network:
 
 * DNS rebinding: a hostile page rebinds its hostname to 127.0.0.1 and then reads the

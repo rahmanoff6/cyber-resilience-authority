@@ -20,13 +20,20 @@ def test_only_the_page_itself_may_ask_for_the_location(client):
 
 def test_index_and_static_assets_served_with_strict_csp(client):
     response = client.get("/")
-    assert response.status_code == 200 and "CyberShield" in response.text
+    assert response.status_code == 200 and "Cyber Resilience Authority" in response.text
     csp = response.headers["content-security-policy"]
     assert "script-src 'self';" in csp and "unsafe-inline" not in csp.split("script-src")[1].split(";")[0]
     assert "onclick=" not in response.text  # strict CSP requires no inline handlers
     for asset in ("/static/js/app.js", "/static/css/style.css", "/static/vendor/leaflet/leaflet.js",
                   "/static/assets/geo/countries-50m.geojson"):
         assert client.get(asset).status_code == 200, asset
+
+
+def test_logo_and_name_are_served(client):
+    assert client.get("/api/health").json()["application"] == "Cyber Resilience Authority"
+    for asset in ("/static/assets/brand/cra-mark.svg", "/static/assets/brand/favicon.svg"):
+        response = client.get(asset)
+        assert response.status_code == 200 and response.headers["content-type"].startswith("image/svg+xml"), asset
 
 
 def test_static_files_are_versioned_and_revalidated(client):

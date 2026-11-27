@@ -89,7 +89,7 @@ class _PageText(HTMLParser):
 
 
 # Names and codes that read the same in every language.
-UNTRANSLATED = {"CyberShield", "EN", "RU", "TJ", "DShield", "Spamhaus", "CISA KEV", "psutil", "MemGuard", "URL"}
+UNTRANSLATED = {"Cyber Resilience Authority", "EN", "RU", "TJ", "DShield", "Spamhaus", "CISA KEV", "psutil", "MemGuard", "URL"}
 
 
 def test_every_interface_text_is_translated_to_russian_and_tajik():
@@ -171,3 +171,13 @@ def test_my_location_layer_stays_in_the_browser():
     block = APP[APP.index("/* ─────────────── Your location"):APP.index("/* ─────────────── Real feeds")]
     assert "watchPosition" in block and "clearWatch" in block and "countryAt" in block
     assert "api(" not in block and "fetch(" not in block and "postJSON" not in block  # the position is never sent
+
+
+def test_cyber_resilience_authority_branding():
+    assert '<span class="brand-name">Cyber Resilience Authority</span>' in INDEX and '<span class="brand-tag">Under ICTI</span>' in INDEX
+    assert 'href="/static/assets/brand/favicon.svg"' in INDEX and 'src="/static/assets/brand/cra-mark.svg"' in INDEX
+    assert all((ROOT / "frontend" / "assets" / "brand" / name).is_file() for name in ("cra-mark.svg", "favicon.svg"))
+    old_name = [str(p.relative_to(ROOT)) for p in (ROOT / "frontend").rglob("*")
+                if p.is_file() and p.suffix in {".html", ".js", ".css", ".svg"} and "vendor" not in p.parts
+                and "CyberShield" in p.read_text(encoding="utf-8", errors="ignore")]
+    assert not old_name, old_name

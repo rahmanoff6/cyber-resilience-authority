@@ -1,5 +1,5 @@
 # Optional: TextShield, the multilingual spam-message model (about 1 GB with the CPU build of PyTorch).
-# Without these packages, and without the trained weights backend/ml/models/NLP.pth, CyberShield runs
+# Without these packages, and without the trained weights backend/ml/models/NLP.pth, Cyber Resilience Authority runs
 # normally and reports the TextShield check as "not performed". After installing, download the encoder
 # once while online:  python scripts/setup_textshield.py
 #

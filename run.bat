@@ -4,7 +4,7 @@ chcp 65001 >nul
 cd /d "%~dp0"
 echo.
 echo  ================================================
-echo   CyberShield 4.2.9 - Security Intelligence Workspace
+echo   Cyber Resilience Authority 5.0.0 - Security Intelligence Workspace
 echo  ================================================
 echo.
 
@@ -32,7 +32,7 @@ echo [*] Installing / checking Python dependencies...
 "venv\Scripts\python.exe" -m pip install --disable-pip-version-check -q -r requirements.txt
 if %errorlevel% neq 0 goto :error
 
-rem Native web-server accelerators installed by CyberShield 4.0.0 (uvicorn[standard]) are not
+rem Native web-server accelerators installed by version 4.0.0 (uvicorn[standard]) are not
 rem needed and are a common Smart App Control target; remove any that are left over.
 "venv\Scripts\python.exe" -m pip uninstall -y -q httptools uvloop watchfiles websockets >nul 2>nul
 
@@ -52,7 +52,7 @@ echo     Run "run.bat --check" to repeat the full check.
 
 :start_server
 echo.
-echo [*] Starting CyberShield at http://127.0.0.1:8000  (local only)
+echo [*] Starting Cyber Resilience Authority at http://127.0.0.1:8000  (local only)
 echo [*] API documentation: http://127.0.0.1:8000/docs
 echo [*] Press Ctrl+C to stop.
 echo.
@@ -65,20 +65,20 @@ set "EXIT_CODE=%errorlevel%"
 rem The next start runs the full check again, which names the library and the reason.
 "venv\Scripts\python.exe" scripts\deps_stamp.py clear >nul 2>nul
 echo.
-echo [ERROR] CyberShield stopped with exit code %EXIT_CODE%. Review the messages above.
+echo [ERROR] Cyber Resilience Authority stopped with exit code %EXIT_CODE%. Review the messages above.
 echo         The next start runs the full dependency check and preflight again.
 pause
 exit /b 1
 
 :preflight_failed
 echo.
-echo [ERROR] CyberShield was not started because a required component failed the preflight check.
+echo [ERROR] Cyber Resilience Authority was not started because a required component failed the preflight check.
 echo         The report above names the library and the reason.
 pause
 exit /b 1
 
 :error
 echo.
-echo [ERROR] CyberShield stopped with exit code %errorlevel%. Review the messages above.
+echo [ERROR] Cyber Resilience Authority stopped with exit code %errorlevel%. Review the messages above.
 pause
 exit /b 1

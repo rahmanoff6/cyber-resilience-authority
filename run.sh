@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# CyberShield launcher for Linux/macOS/WSL. Binds to 127.0.0.1 only.
+# Cyber Resilience Authority launcher for Linux/macOS/WSL. Binds to 127.0.0.1 only.
 # Quick start: when nothing changed since the last successful full check, the install and the
 # preflight are skipped. "./run.sh --check" forces the full check.
 set -euo pipefail
@@ -16,21 +16,21 @@ if [ "${1:-}" != "--check" ] && venv/bin/python scripts/deps_stamp.py check >/de
 else
   echo "[*] Installing / checking Python dependencies..."
   venv/bin/python -m pip install --disable-pip-version-check -q -r requirements.txt
-  # Accelerators from CyberShield 4.0.0's uvicorn[standard] are not needed; remove leftovers.
+  # Accelerators from version 4.0.0's uvicorn[standard] are not needed; remove leftovers.
   venv/bin/python -m pip uninstall -y -q httptools uvloop watchfiles websockets >/dev/null 2>&1 || true
   echo "[*] Installing optional YARA support (a failure here is not fatal)..."
   venv/bin/python -m pip install --disable-pip-version-check -q -r requirements-optional.txt >/dev/null 2>&1 || true
   echo "[*] Preflight: checking that every library can be loaded..."
   if ! venv/bin/python scripts/preflight.py; then
-    echo "[ERROR] CyberShield was not started because a required component failed the preflight check."
+    echo "[ERROR] Cyber Resilience Authority was not started because a required component failed the preflight check."
     exit 1
   fi
   venv/bin/python scripts/deps_stamp.py write >/dev/null 2>&1 || true
 fi
-echo "[*] Starting CyberShield at http://127.0.0.1:${PORT}"
+echo "[*] Starting Cyber Resilience Authority at http://127.0.0.1:${PORT}"
 if ! venv/bin/python -m uvicorn backend.main:app --host 127.0.0.1 --port "$PORT" --http h11 --ws none --loop asyncio; then
   # The next start runs the full check again, which names the library and the reason.
   venv/bin/python scripts/deps_stamp.py clear >/dev/null 2>&1 || true
-  echo "[ERROR] CyberShield stopped with an error. The next start runs the full check again."
+  echo "[ERROR] Cyber Resilience Authority stopped with an error. The next start runs the full check again."
   exit 1
 fi

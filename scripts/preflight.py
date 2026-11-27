@@ -1,4 +1,4 @@
-"""CyberShield preflight: verify that every library can actually be loaded before starting.
+"""Cyber Resilience Authority preflight: verify that every library can actually be loaded before starting.
 
     python scripts/preflight.py            (run.bat / run.sh call this automatically)
 
@@ -6,7 +6,7 @@ Each library is imported in its own subprocess, so a library that the operating 
 refuses to load (for example Windows Smart App Control: "An Application Control policy
 has blocked this file") is reported precisely instead of crashing the server at start-up.
 
-Exit code 0: CyberShield can start (optional features may be unavailable).
+Exit code 0: Cyber Resilience Authority can start (optional features may be unavailable).
 Exit code 1: a required library is missing or blocked; the server would not start.
 Standard library only.
 """
@@ -171,11 +171,11 @@ GUIDANCE = """
   Windows Application Control refused to load the library marked BLOCKED. Smart App Control
   does this for compiled files that have no trusted signature and no established reputation
   with Microsoft's cloud service; an organisation's App Control for Business policy blocks
-  whatever its rules do not allow. CyberShield does not require you to turn either off.
-    * Optional library blocked: nothing to do. CyberShield starts; only the listed feature
+  whatever its rules do not allow. Cyber Resilience Authority does not require you to turn either off.
+    * Optional library blocked: nothing to do. Cyber Resilience Authority starts; only the listed feature
       reports itself as unavailable.
     * Organisation-managed PC: ask your administrator to allow the file.
-    * Alternative for any block: run CyberShield inside WSL2 (Ubuntu). Copy the project into
+    * Alternative for any block: run Cyber Resilience Authority inside WSL2 (Ubuntu). Copy the project into
       the Linux file system (without the Windows venv folder), install python3-venv, then run
       ./run.sh there. See README.md, section "Windows: blocked native libraries".
 """
@@ -184,7 +184,7 @@ GUIDANCE = """
 def main() -> int:
     print(f"  Python {sys.version.split()[0]} at {sys.executable}")
     if sys.version_info < (3, 10):
-        print(_line("ERROR", "Python version", "CyberShield needs Python 3.10 or newer."))
+        print(_line("ERROR", "Python version", "Cyber Resilience Authority needs Python 3.10 or newer."))
         return 1
     entries = [(names, pkg, why, True) for names, pkg, why in REQUIRED] + \
               [(names, pkg, why, False) for names, pkg, why in OPTIONAL]
@@ -222,7 +222,7 @@ def main() -> int:
         if blocked_required:
             print("      Then run run.bat again.\n")
     if required_failed or app_status != "OK":
-        print("  RESULT: CyberShield cannot start until the items above are fixed.")
+        print("  RESULT: Cyber Resilience Authority cannot start until the items above are fixed.")
         return 1
     print("  RESULT: ready" + (" (some optional features unavailable)" if optional_failed else "") + ".")
     return 0

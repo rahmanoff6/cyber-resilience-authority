@@ -46,8 +46,8 @@
     }
   },
   "caveats": [
-    "The 97% figure was measured on the dataset's own pre-computed features. CyberShield computes features live from the URL (and, with a deep scan, the page and RDAP record); four of the 30 cannot be computed any more and are sent as missing.",
+    "The 97% figure was measured on the dataset's own pre-computed features. Cyber Resilience Authority computes features live from the URL (and, with a deep scan, the page and RDAP record); four of the 30 cannot be computed any more and are sent as missing.",
     "The dataset predates free TLS certificates: HTTPS carries about half of the model's split gain, while most phishing sites now use HTTPS.",
-    "The hackathon extractor had six inverted features; CyberShield's extractor follows the dataset definitions, so its scores differ from the original demo."
+    "The hackathon extractor had six inverted features; Cyber Resilience Authority's extractor follows the dataset definitions, so its scores differ from the original demo."
   ]
 }

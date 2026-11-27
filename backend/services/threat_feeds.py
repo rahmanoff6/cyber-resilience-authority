@@ -32,7 +32,7 @@ from backend.services import geoip
 
 logger = logging.getLogger("cybershield.feeds")
 SEED_PATH = Path(__file__).resolve().parent.parent / "feeds" / "seed.json"
-USER_AGENT = "CyberShield-Feeds/4.1 (local analysis tool)"
+USER_AGENT = "CRA-Feeds/5.0 (local analysis tool)"
 TIMEOUT = 45.0
 DSHIELD_URL = "https://isc.sans.edu/api/sources/attacks/500?json"
 SPAMHAUS_URL = "https://www.spamhaus.org/drop/asndrop.json"

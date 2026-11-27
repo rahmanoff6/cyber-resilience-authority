@@ -6,7 +6,7 @@
 
 run.bat and run.sh use it so that a normal start goes straight to the server. The full check
 (pip install, optional YARA, preflight) runs again after any change to the requirements, the
-preflight script, the CyberShield version or the Python interpreter, after a failed start, and
+preflight script, the Cyber Resilience Authority version or the Python interpreter, after a failed start, and
 whenever the launcher is started with --check. The stamp lives inside the virtual environment,
 so a fresh venv always gets the full check. Standard library only.
 """

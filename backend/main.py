@@ -60,7 +60,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(
-    title="CyberShield",
+    title="Cyber Resilience Authority",
     description="Local-first AI-assisted cybersecurity triage and threat analysis platform.",
     version=APP_VERSION,
     lifespan=lifespan,
@@ -101,7 +101,7 @@ async def health():
     native_status = native.all_status()
     return {
         "status": "ok",
-        "application": "CyberShield",
+        "application": "Cyber Resilience Authority",
         "version": app.version,
         "ai": await check_ollama_status(),
         "threat_intelligence": {"providers": providers,
