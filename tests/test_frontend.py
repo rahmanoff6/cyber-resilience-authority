@@ -177,6 +177,7 @@ def test_cyber_resilience_authority_branding():
     assert '<span class="brand-name">Cyber Resilience Authority</span>' in INDEX and '<span class="brand-tag">Under ICTI</span>' in INDEX
     assert 'href="/static/assets/brand/favicon.svg"' in INDEX and 'src="/static/assets/brand/cra-mark.svg"' in INDEX
     assert all((ROOT / "frontend" / "assets" / "brand" / name).is_file() for name in ("cra-mark.svg", "favicon.svg"))
+    assert '<footer class="site-footer">' in INDEX and 'id="app-version"' in INDEX  # logo, name and release on every page
     old_name = [str(p.relative_to(ROOT)) for p in (ROOT / "frontend").rglob("*")
                 if p.is_file() and p.suffix in {".html", ".js", ".css", ".svg"} and "vendor" not in p.parts
                 and "CyberShield" in p.read_text(encoding="utf-8", errors="ignore")]
