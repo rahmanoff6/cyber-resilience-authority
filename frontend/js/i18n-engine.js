@@ -1,4 +1,4 @@
-/* Texts written by the CyberShield detection engines, used by i18n.js: [English, Russian, Tajik].
+/* Texts written by the Cyber Resilience Authority detection engines, used by i18n.js: [English, Russian, Tajik].
  * Finding titles and details, check details, explanations and provider messages arrive in English;
  * {name} marks a value that is copied (or, for the placeholders listed in i18n.js, translated too). */
 window.CS_I18N_ENGINE = [
@@ -53,7 +53,7 @@ window.CS_I18N_ENGINE = [
 ["Internationalized (punycode) hostname", "Интернационализированное имя хоста (punycode)", "Номи байналмилалии хост (punycode)"],
 ["Displays as '{host}'. Legitimate IDNs exist; inspect visually.", "Отображается как «{host}». Легитимные IDN существуют; проверьте визуально.", "Ҳамчун «{host}» нишон дода мешавад. IDN-ҳои қонунӣ ҳастанд; бо чашм санҷед."],
 ["Higher-abuse top-level domain .{tld}", "Домен верхнего уровня .{tld} с повышенным уровнем злоупотреблений", "Домени сатҳи болои .{tld}, ки бештар сӯистифода мешавад"],
-["On CyberShield's heuristic watchlist of TLDs over-represented in abuse reports.", "Входит в эвристический список CyberShield: такие домены верхнего уровня часто встречаются в жалобах на злоупотребления.", "Дар рӯйхати эвристикии CyberShield ҳаст: чунин доменҳои сатҳи боло дар шикоятҳо дар бораи сӯистифода зиёд вомехӯранд."],
+["On Cyber Resilience Authority's heuristic watchlist of TLDs over-represented in abuse reports.", "Входит в эвристический список Cyber Resilience Authority: такие домены верхнего уровня часто встречаются в жалобах на злоупотребления.", "Дар рӯйхати эвристикии Cyber Resilience Authority ҳаст: чунин доменҳои сатҳи боло дар шикоятҳо дар бораи сӯистифода зиёд вомехӯранд."],
 [".{tld} is on the watchlist", ".{tld} в списке наблюдения", ".{tld} дар рӯйхати назорат ҳаст"],
 [".{tld} is not on the watchlist", ".{tld} нет в списке наблюдения", ".{tld} дар рӯйхати назорат нест"],
 ["Deeply nested subdomains ({n} levels)", "Глубоко вложенные поддомены (уровней: {n})", "Зердоменҳои чуқур (сатҳҳо: {n})"],
@@ -451,7 +451,7 @@ window.CS_I18N_ENGINE = [
 ["Scan failed: {error}", "Сканирование не удалось: {error}", "Скан ноком шуд: {error}"],
 ["YARA rule matched: {rule}", "Сработало правило YARA: {rule}", "Қоидаи YARA мувофиқат кард: {rule}"],
 ["{description} Family: {family}.", "{description} Семейство: {family}.", "{description} Оила: {family}."],
-["Bundled CyberShield rule.", "Встроенное правило CyberShield.", "Қоидаи дохилии CyberShield."],
+["Bundled Cyber Resilience Authority rule.", "Встроенное правило Cyber Resilience Authority.", "Қоидаи дохилии Cyber Resilience Authority."],
 ["{n} rule(s) matched: {rules}.", "Сработало правил: {n} ({rules}).", "Қоидаҳои мувофиқатшуда: {n} ({rules})."],
 ["No matches from {n} bundled rule file(s).", "Совпадений нет (файлов встроенных правил: {n}).", "Мувофиқат нест (файлҳои қоидаҳои дохилӣ: {n})."],
 ["Ransom-note wording: an announcement that files were encrypted plus a decryption offer or tamper warning", "Формулировки записки о выкупе: сообщение о шифровании файлов и предложение расшифровки или предупреждение не трогать файлы", "Ибораҳои ёддошти фидя: хабари рамзгузории файлҳо ва пешниҳоди рамзкушоӣ ё огоҳӣ дар бораи даст нарасонидан"],
@@ -518,7 +518,7 @@ window.CS_I18N_ENGINE = [
 ["File exceeds the {n} MB limit", "Файл превышает лимит {n} МБ", "Файл аз ҳадди {n} МБ зиёд аст"],
 ["Media analysis failed: {error}", "Анализ медиа не удался: {error}", "Таҳлили медиа ноком шуд: {error}"],
 ["{feature} is unavailable: {reason}", "{feature}: недоступно, {reason}", "{feature}: дастрас нест, {reason}"],
-["Windows Application Control (Smart App Control / App Control for Business) blocked the native library {modules}. Other CyberShield modules keep working; see README 'Windows: blocked native libraries'.", "Windows Application Control (Smart App Control / App Control for Business) заблокировал нативную библиотеку {modules}. Остальные модули CyberShield работают; см. в README раздел «Windows: blocked native libraries».", "Windows Application Control (Smart App Control / App Control for Business) китобхонаи аслии {modules}-ро манъ кард. Дигар модулҳои CyberShield кор мекунанд; дар README бахши «Windows: blocked native libraries»-ро бинед."],
+["Windows Application Control (Smart App Control / App Control for Business) blocked the native library {modules}. Other Cyber Resilience Authority modules keep working; see README 'Windows: blocked native libraries'.", "Windows Application Control (Smart App Control / App Control for Business) заблокировал нативную библиотеку {modules}. Остальные модули Cyber Resilience Authority работают; см. в README раздел «Windows: blocked native libraries».", "Windows Application Control (Smart App Control / App Control for Business) китобхонаи аслии {modules}-ро манъ кард. Дигар модулҳои Cyber Resilience Authority кор мекунанд; дар README бахши «Windows: blocked native libraries»-ро бинед."],
 ["the library {modules} is not installed (run: pip install -r requirements.txt).", "библиотека {modules} не установлена (выполните: pip install -r requirements.txt).", "китобхонаи {modules} насб нашудааст (иҷро кунед: pip install -r requirements.txt)."],
 ["the native library {modules} failed to load: {error}", "нативная библиотека {modules} не загрузилась: {error}", "китобхонаи аслии {modules} бор нашуд: {error}"],
 ["Optional libraries not installed: {missing} (pip install -r requirements-ml.txt).", "Не установлены дополнительные библиотеки: {missing} (pip install -r requirements-ml.txt).", "Китобхонаҳои иловагӣ насб нашудаанд: {missing} (pip install -r requirements-ml.txt)."],

@@ -1,20 +1,20 @@
 /*
-    CyberShield bundled YARA rules (original rules written for CyberShield static triage).
+    Cyber Resilience Authority bundled YARA rules (original rules written for Cyber Resilience Authority static triage).
 
     These rules are deliberately narrow triage signatures, not a comprehensive malware
     corpus. Each rule carries:
         description  what the rule looks for
         severity     low | medium | high  (maps directly to the finding severity)
-        author       CyberShield
+        author       Cyber Resilience Authority
         family       only when the indicators are genuinely specific to one family
 */
 
-rule CyberShield_Ransom_Note_Phrases
+rule CRA_Ransom_Note_Phrases
 {
     meta:
         description = "Ransom-note wording: an announcement that files were encrypted plus a decryption offer or tamper warning"
         severity = "high"
-        author = "CyberShield"
+        author = "Cyber Resilience Authority"
         date = "2026-11-17"
 
     strings:
@@ -36,12 +36,12 @@ rule CyberShield_Ransom_Note_Phrases
         filesize < 25MB and 1 of ($enc*) and 1 of ($rec*, $warn*)
 }
 
-rule CyberShield_Recovery_Inhibition_Commands
+rule CRA_Recovery_Inhibition_Commands
 {
     meta:
         description = "Two or more different commands that delete shadow copies/backups or disable Windows recovery (ATT&CK T1490)"
         severity = "high"
-        author = "CyberShield"
+        author = "Cyber Resilience Authority"
         date = "2026-11-17"
 
     strings:
@@ -56,12 +56,12 @@ rule CyberShield_Recovery_Inhibition_Commands
         2 of them
 }
 
-rule CyberShield_PE_Shadow_Deletion_With_Crypto_API
+rule CRA_PE_Shadow_Deletion_With_Crypto_API
 {
     meta:
         description = "PE file that embeds a shadow-copy/backup deletion command and imports encryption and file-enumeration APIs"
         severity = "high"
-        author = "CyberShield"
+        author = "Cyber Resilience Authority"
         date = "2026-11-17"
 
     strings:
@@ -85,12 +85,12 @@ rule CyberShield_PE_Shadow_Deletion_With_Crypto_API
         and 1 of ($vss*) and 1 of ($api*) and 1 of ($enum*)
 }
 
-rule CyberShield_Tor_Payment_Note
+rule CRA_Tor_Payment_Note
 {
     meta:
         description = "Tor hidden-service contact combined with cryptocurrency payment and decryption wording"
         severity = "high"
-        author = "CyberShield"
+        author = "Cyber Resilience Authority"
         date = "2026-11-17"
 
     strings:
@@ -107,12 +107,12 @@ rule CyberShield_Tor_Payment_Note
         filesize < 25MB and ($onion or $tor) and 1 of ($pay*) and 1 of ($dec*)
 }
 
-rule CyberShield_WannaCry_Artifacts
+rule CRA_WannaCry_Artifacts
 {
     meta:
         description = "Several publicly documented WannaCry (WanaCrypt0r 2.0) artifact strings in one file"
         severity = "high"
-        author = "CyberShield"
+        author = "Cyber Resilience Authority"
         family = "WannaCry"
         date = "2026-11-17"
 
@@ -132,12 +132,12 @@ rule CyberShield_WannaCry_Artifacts
         3 of them
 }
 
-rule CyberShield_WannaCry_Encrypted_File_Header
+rule CRA_WannaCry_Encrypted_File_Header
 {
     meta:
         description = "File starts with the WANACRY! header that WannaCry writes to files it has encrypted (victim artifact, not the malware itself)"
         severity = "medium"
-        author = "CyberShield"
+        author = "Cyber Resilience Authority"
         family = "WannaCry"
         date = "2026-11-17"
 

@@ -57,7 +57,7 @@ DEEP_SCAN_LIMITATIONS = [
 ML_LIMITATIONS = [
     "PhishGuard was trained on the UCI Phishing Websites dataset (collected around 2015). It relies heavily on "
     "HTTPS (half of its split gain); most phishing sites now use HTTPS, so expect missed detections. Its accuracy "
-    "on today's URLs has not been measured by CyberShield.",
+    "on today's URLs has not been measured by Cyber Resilience Authority.",
 ]
 
 
@@ -241,7 +241,7 @@ def _check_tld(p: ParsedURL, suffix: str):
     tld = suffix.rsplit(".", 1)[-1]
     if tld in intel.SUSPICIOUS_TLDS:
         f = finding("url.suspicious_tld", f"Higher-abuse top-level domain .{tld}", "medium", category="infrastructure",
-                    evidence=f".{tld}", detail="On CyberShield's heuristic watchlist of TLDs over-represented in abuse reports.")
+                    evidence=f".{tld}", detail="On Cyber Resilience Authority's heuristic watchlist of TLDs over-represented in abuse reports.")
         return check("tld", "Suspicious TLD", "flag", f".{tld} is on the watchlist"), [f]
     return check("tld", "Suspicious TLD", "pass", f".{tld} is not on the watchlist"), []
 

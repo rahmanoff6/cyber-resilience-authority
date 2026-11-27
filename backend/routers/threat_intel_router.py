@@ -34,7 +34,7 @@ router = APIRouter()
 PERSISTED_LOOKUP_STATUSES = frozenset({"completed", "error"})
 OBSERVED_PROVIDER_STATUSES = frozenset({"completed", "not_found"})
 VERDICT_ORDER = ("unknown", "harmless", "suspicious", "malicious")
-GEO_DATA_BASIS = ("Provider-reported country attribution for indicators you looked up in CyberShield. "
+GEO_DATA_BASIS = ("Provider-reported country attribution for indicators you looked up in Cyber Resilience Authority. "
                   "Not global attack telemetry.")
 
 

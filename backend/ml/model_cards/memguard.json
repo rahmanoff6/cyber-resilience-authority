@@ -74,7 +74,7 @@
   },
   "caveats": [
     "CIC-MalMem-2022 is known to be almost perfectly separable: benign and malware dumps were captured under different conditions, so near-100% scores do not carry over to other machines.",
-    "Input must be the 55 VolMemLyzer feature columns extracted from a real memory dump; CyberShield does not capture or parse memory itself.",
+    "Input must be the 55 VolMemLyzer feature columns extracted from a real memory dump; Cyber Resilience Authority does not capture or parse memory itself.",
     "Family labels (Ransomware / Spyware / Trojan) describe the dataset's categories, not a specific malware family."
   ]
 }

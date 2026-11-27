@@ -3,7 +3,7 @@
 Input is a CSV with the 55 VolMemLyzer feature columns that the CIC-MalMem-2022 dataset uses
 (pslist.*, dlllist.*, handles.*, ldrmodules.*, malfind.*, psxview.*, modules.*, svcscan.*,
 callbacks.*), one row per memory dump. VolMemLyzer extracts them from a Volatility analysis
-of a real dump; CyberShield does not capture or parse memory itself.
+of a real dump; Cyber Resilience Authority does not capture or parse memory itself.
 
 Two XGBoost models run on every row (pure-Python runtime, no xgboost package):
   binary      malware vs benign
@@ -38,9 +38,9 @@ METHOD = "memguard-xgboost"
 LIMITATIONS = [
     "Trained on CIC-MalMem-2022 (Windows 10 lab VMs). That dataset is almost perfectly separable, so the reported "
     "99.98% accuracy is not expected on other machines; treat results as triage.",
-    "The input must be VolMemLyzer features extracted from a real memory dump; CyberShield does not capture memory.",
+    "The input must be VolMemLyzer features extracted from a real memory dump; Cyber Resilience Authority does not capture memory.",
     "Ransomware / Spyware / Trojan are the dataset's categories, not specific malware families.",
-    "The model scores are not calibrated probabilities and the model was not re-evaluated by CyberShield.",
+    "The model scores are not calibrated probabilities and the model was not re-evaluated by Cyber Resilience Authority.",
 ]
 SAMPLES = {
     "sample_benign.csv": "Benign",

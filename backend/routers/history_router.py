@@ -84,7 +84,7 @@ async def get_stats(db: Session = Depends(get_db)):
         "unclassified": total - high - medium - low,
         "by_type": {kind: int(by_type_raw.get(kind, 0)) for kind in SCAN_TYPES},
         "first_scan_at": iso_utc(first), "last_scan_at": iso_utc(last),
-        "data_basis": "Counts of analyses recorded in this CyberShield installation's local database.",
+        "data_basis": "Counts of analyses recorded in this Cyber Resilience Authority installation's local database.",
     }
 
 

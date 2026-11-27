@@ -37,7 +37,7 @@ LIMITATIONS = [
     "Authenticode: only the presence of an embedded signature is reported; certificate chain, signer and signature "
     "validity are not verified (signature presence does not equal signature validity).",
     "Entropy is ambiguous: packing, compression, embedded media and encryption all raise it.",
-    "YARA coverage is limited to the bundled CyberShield rules, and YARA runs only when yara-python is installed.",
+    "YARA coverage is limited to the bundled Cyber Resilience Authority rules, and YARA runs only when yara-python is installed.",
     "Import-based capability profiles describe what a program could do; legitimate backup/archive tools import the "
     "same APIs, and statically linked or runtime-resolved APIs are invisible.",
     "Archive members are not extracted or decompressed (only a few header bytes of some members are sniffed); "

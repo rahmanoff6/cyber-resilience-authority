@@ -2,7 +2,7 @@
 
 Loading the trusted certificate store takes about a quarter of a second on Windows, and httpx
 does it again for every new client, on the event loop. The status check alone builds a client on
-every page load, so CyberShield builds the context once and shares it: an ``ssl.SSLContext`` is
+every page load, so Cyber Resilience Authority builds the context once and shares it: an ``ssl.SSLContext`` is
 safe to use from many connections and threads, and this one is exactly httpx's default (system
 certificates through certifi, ``SSL_CERT_FILE``/``SSL_CERT_DIR`` honoured), so verification is
 unchanged.

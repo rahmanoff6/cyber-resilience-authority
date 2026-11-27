@@ -446,7 +446,7 @@ def test_yara_matches_crafted_benign_text():
     assert_contract(result)
     assert result["yara"]["performed"] is True
     rules = [row["rule"] for row in result["yara"]["matches"]]
-    assert "CyberShield_Ransom_Note_Phrases" in rules
+    assert "CRA_Ransom_Note_Phrases" in rules
     item = next(f for f in result["findings"] if f["source"] == "yara")
     assert item["severity"] == "high" and "$enc1" in item["evidence"]
     assert check_status(result, "yara") == "flag"
@@ -466,7 +466,7 @@ def test_bundled_rules_compile_without_warnings():
     for path in yara_scan.rule_files(pathlib.Path(__file__).resolve().parent.parent / "backend" / "yara_rules"):
         yara_module.compile(filepath=str(path), error_on_warning=True)
         text = path.read_text()
-        assert text.count("author = \"CyberShield\"") == text.count("\nrule ")
+        assert text.count("author = \"Cyber Resilience Authority\"") == text.count("\nrule ")
 
 
 def test_yara_not_installed_reports_not_performed(monkeypatch):

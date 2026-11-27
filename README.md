@@ -1,9 +1,10 @@
-# CyberShield 4.2.9
+# Cyber Resilience Authority 5.0.0
 
 **An AI-assisted, local-first platform for cyber-threat triage with explainable results.**
-Under the ICTI (International Cybersecurity and Technology Institute) initiative.
+Runs under ICTI (International Cybersecurity and Technology Investigation). Formerly CyberShield: settings keep the
+`CYBERSHIELD_` prefix and the database keeps the name `cybershield.db`, so an existing installation upgrades as it is.
 
-CyberShield analyses URLs, emails/messages, images/videos, ransom notes, suspicious files and
+Cyber Resilience Authority analyses URLs, emails/messages, images/videos, ransom notes, suspicious files and
 memory-dump features, and enriches indicators with external threat intelligence when you
 explicitly ask it to. A Command Center shows a live map built from public threat feeds, a
 clearly labelled attack simulation, this computer's live resource use and every ML model's
@@ -23,7 +24,7 @@ checks passed or raised a flag.
 Both launchers create `venv/`, install `requirements.txt`, try the optional YARA package,
 check Ollama, and start Uvicorn on **127.0.0.1 only**. API docs: <http://127.0.0.1:8000/docs>.
 After the first successful start they skip the install and the preflight while nothing has
-changed (requirements, Python, CyberShield version), so the server starts within seconds.
+changed (requirements, Python, Cyber Resilience Authority version), so the server starts within seconds.
 `run.bat --check` (or `./run.sh --check`) repeats the full check; a failed start repeats it
 automatically the next time.
 
@@ -42,7 +43,7 @@ marked **degraded** and the header shows "AI offline · heuristics only".
 Optional threat intelligence: copy `.env.example` to `.env` and add any of
 `VIRUSTOTAL_API_KEY`, `ABUSEIPDB_API_KEY`, `ABUSECH_AUTH_KEY` (URLhaus + MalwareBazaar).
 
-**Upgrading from 3.x:** stop the old CyberShield first (closing its window lets SQLite
+**Upgrading from 3.x:** stop the old Cyber Resilience Authority first (closing its window lets SQLite
 checkpoint), then copy `cybershield.db` **and**, if present, `cybershield.db-wal` and
 `cybershield.db-shm` into the new project root. The database runs in WAL mode, so recent
 scans can live in the `-wal` file; copying only `cybershield.db` from a running or crashed
@@ -59,7 +60,7 @@ builds. An organisation's **App Control for Business** policy blocks any file it
 not allow, whatever its reputation. Python then reports
 `ImportError: DLL load failed while importing … An Application Control policy has blocked this file`.
 
-How CyberShield handles this (since 4.0.1):
+How Cyber Resilience Authority handles this (since 4.0.1):
 
 | Library | Needed for | If blocked |
 |---|---|---|
@@ -98,7 +99,7 @@ If a **required** library is blocked, preflight prints the exact command for you
    firewall, and set `CYBERSHIELD_OLLAMA_URL=http://<Windows host IP>:11434` in WSL.
 5. **Organisation-managed PC:** ask the administrator to allow the file.
 
-CyberShield does not require turning Smart App Control off, and this guide does not
+Cyber Resilience Authority does not require turning Smart App Control off, and this guide does not
 recommend it: it is a system-wide security decision.
 
 ## Architecture
@@ -136,7 +137,7 @@ backend/
     history_service.py  single persistence path for all analyses
   feeds/seed.json    feed snapshot bundled with the release (the map has data before the first refresh)
   evaluation/        benchmark pipeline: python -m backend.evaluation
-  yara_rules/        CyberShield's own YARA rules
+  yara_rules/        Cyber Resilience Authority's own YARA rules
 data/                downloaded reference data (DB-IP database); created on the first feed refresh
 evaluation/          datasets/ (yours), results/ (reports), README.md
 tests/               pytest suite (no network, no real model server)
@@ -213,7 +214,7 @@ sampled video frames · Gemma 3 observations, **labelled unverified and capped a
 ✅ **DeepEye** (MobileNetV2, run in NumPy) scores the largest face found by the YuNet detector
 (images and sampled video frames). A score of 80 % or more raises the risk to MEDIUM; 50-80 % is a
 weak signal (LOW). A low score lowers nothing: DeepEye caught only 2 of 5 faces from a current
-StyleGAN generator in CyberShield's spot check, so it is a one-way signal.
+StyleGAN generator in Cyber Resilience Authority's spot check, so it is a one-way signal.
 Without the vision model and without provenance or DeepEye evidence the result is **UNCLASSIFIED**.
 
 ### Ransomware: `POST /api/ransomware/check` `{text}` · `POST /api/ransomware/file-check` (multipart)
@@ -230,7 +231,7 @@ Office macro indicators, ASCII/UTF-16 strings, optional YARA with bundled rules.
 Trojan category. Each row gets a malware score, family scores and whether both models agree;
 the most suspicious row is explained feature by feature. HIGH needs a score of 0.9 or more with
 both models agreeing; otherwise MEDIUM. Four sample files can be run from the page
-(`GET /api/memory/samples`). CyberShield does not capture or parse memory itself: export the
+(`GET /api/memory/samples`). Cyber Resilience Authority does not capture or parse memory itself: export the
 features with VolMemLyzer from a Volatility analysis.
 
 ### Threat intelligence: `/api/threat-intel/*`
@@ -263,7 +264,7 @@ keeps its last good data and shows the error. A snapshot from 2026-11-18 is bund
 * **My location**, live: once you allow it in the browser, a pulsing marker shows where you are,
   your country is outlined, and a status on the map gives the country, the accuracy and the last
   update (clicking it zooms in and marks the country "You are here"). It follows the browser's
-  location service as the position changes. The location stays in the browser: CyberShield does not
+  location service as the position changes. The location stays in the browser: Cyber Resilience Authority does not
   store or send it, and the page's Permissions-Policy allows location for the page itself only.
 
 The country panel shows World Bank 2025 population, internet users (% of population, latest
@@ -313,7 +314,7 @@ the endpoint remain for developers.
 | TextShield | Email | MiniLM-L12 embeddings + 6-layer classifier | 97 % (F1 0.95, n = 3,543) | LOW (optional) |
 
 \* Figures printed by each model's training notebook on a test split of its own dataset
-(in-distribution), checked against the notebooks in `notebooks/`; CyberShield has not re-measured them. Real-world performance is lower; the
+(in-distribution), checked against the notebooks in `notebooks/`; Cyber Resilience Authority has not re-measured them. Real-world performance is lower; the
 cards in `backend/ml/model_cards/` list the caveats (for example, PhishGuard's 2015 dataset makes
 HTTPS carry half of the model's split gain).
 
@@ -346,7 +347,7 @@ the hackathon repository). Until then TextShield is listed as *not installed*.
 
 ## Security model
 
-CyberShield has **no user accounts** and is designed for a single user on their own machine.
+Cyber Resilience Authority has **no user accounts** and is designed for a single user on their own machine.
 
 * Binds to `127.0.0.1`; requests from non-loopback clients are refused unless
   `CYBERSHIELD_ALLOW_REMOTE=1`. Do not enable that on an untrusted network.
@@ -379,7 +380,7 @@ URL, provider keys cleared) so it never touches your data or calls a real model.
 
 * No calibrated probabilities: confidence is qualitative, and ML scores are model scores.
 * Gemma 3 4B is a general-purpose model; it is not a validated phishing or deepfake detector.
-* No accuracy measured by CyberShield yet (see Evaluation); ML figures are the training
+* No accuracy measured by Cyber Resilience Authority yet (see Evaluation); ML figures are the training
   notebooks' in-distribution results.
 * DeepEye misses many faces from current generators and does not detect face swaps or
   diffusion images; MemGuard's dataset is nearly perfectly separable, so its 99.98 % will not

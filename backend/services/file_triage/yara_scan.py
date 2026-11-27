@@ -83,7 +83,7 @@ def _match_to_finding(match: Any) -> tuple[dict[str, Any], dict[str, Any]]:
     item = finding(
         f"yara_{match.rule}", f"YARA rule matched: {match.rule}", severity, category="yara_signature", source="yara",
         evidence=f"{match.rule}: {', '.join(identifiers) or 'condition-only match'}",
-        detail=(description or "Bundled CyberShield rule.") + (f" Family: {family}." if family else ""))
+        detail=(description or "Bundled Cyber Resilience Authority rule.") + (f" Family: {family}." if family else ""))
     return item, row
 
 

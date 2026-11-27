@@ -3,7 +3,7 @@
 The hackathon app needed TensorFlow (~1 GB of compiled libraries, a likely Smart App Control
 target). The trained weights were converted once to ``deepeye_mobilenetv2.npz`` and the layer
 graph to ``deepeye_graph.json``; this module executes that graph with NumPy only (already an
-optional CyberShield dependency). Outputs were checked against TensorFlow during conversion.
+optional Cyber Resilience Authority dependency). Outputs were checked against TensorFlow during conversion.
 
 Training data: Kaggle "140k Real and Fake Faces" (70k FFHQ photos vs 70k StyleGAN-generated
 faces). The model therefore detects fully GAN-generated, aligned face images. It was not trained

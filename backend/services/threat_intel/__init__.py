@@ -18,7 +18,7 @@ PRIVACY_STATEMENT = (
     "*.internal, ...) are never sent. URL fragments are stripped before lookup; the rest of a URL "
     "(including any user name, password or query string in it) is sent as entered, because "
     "providers match URLs exactly. Results are cached "
-    "in memory for 10 minutes and stored only in the local CyberShield database. Nothing is "
+    "in memory for 10 minutes and stored only in the local Cyber Resilience Authority database. Nothing is "
     "submitted or uploaded to providers (read-only queries; files are never uploaded)."
 )
 

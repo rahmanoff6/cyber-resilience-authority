@@ -1,6 +1,6 @@
 # Detector evaluation
 
-CyberShield shows TP / FP / FN / TN, accuracy, precision, recall and F1 **only** from
+Cyber Resilience Authority shows TP / FP / FN / TN, accuracy, precision, recall and F1 **only** from
 reports produced by this pipeline on labelled data. Until a report exists, every
 evaluation panel says **NOT YET MEASURED**. Scan history is never used as ground truth
 (it has no labels, and it is biased toward what you chose to scan).
@@ -76,5 +76,5 @@ reachable from the build environment, so **no benchmark has been run yet**.
 | url | PhiUSIIL Phishing URL Dataset (UCI #967, CC BY 4.0) | Legitimate URLs are mostly homepages, which makes negatives easy; report that bias. |
 | url | Phishing URLs from PhishTank / OpenPhish + benign from the Tranco list | Build a dated snapshot; sample benign URLs with paths, not just homepages. |
 | text | Nazario phishing corpus + Enron / SpamAssassin ham | Spam ≠ phishing: do not use generic spam as positives. |
-| ransomware_file | Benign: system binaries you own; malicious: MalwareBazaar samples **inside an isolated VM only** | Never handle live malware on the host running CyberShield. |
+| ransomware_file | Benign: system binaries you own; malicious: MalwareBazaar samples **inside an isolated VM only** | Never handle live malware on the host running Cyber Resilience Authority. |
 | deepfake | FaceForensics++ / Celeb-DF / DFDC (access by request) | Respect each dataset's usage terms; faces are personal data. |

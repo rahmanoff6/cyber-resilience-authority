@@ -1,4 +1,4 @@
-# CyberShield runtime dependencies (Python 3.10+)
+# Cyber Resilience Authority runtime dependencies (Python 3.10+)
 fastapi>=0.110,<1.0
 # Plain uvicorn (no [standard] extras): avoids optional native accelerators
 # (httptools, uvloop, watchfiles, websockets) that Windows Application Control may block.

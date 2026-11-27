@@ -35,7 +35,7 @@ logger = logging.getLogger("cybershield.threat_intel")
 CACHE_TTL_SECONDS = DEFAULT_TTL_SECONDS
 CACHEABLE_STATUSES = frozenset({"completed", "not_found"})
 DEFAULT_CACHE = TTLCache(ttl_seconds=CACHE_TTL_SECONDS)
-USER_AGENT = "CyberShield-ThreatIntel/1.0"
+USER_AGENT = "CRA-ThreatIntel/5.0"
 NOTE = ("Third-party reputation data. A clean or not-found result does not prove an indicator "
         "is safe, and a single listing can be a false positive.")
 

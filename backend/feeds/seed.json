@@ -1,6 +1,6 @@
 {
  "generated": "2026-11-18T16:03:03+00:00",
- "note": "Bundled snapshot taken when CyberShield 4.1.0 was built. Press 'Update live feeds' to refresh.",
+ "note": "Bundled snapshot taken for release 4.1.0. Press 'Update live feeds' to refresh.",
  "sources": {
   "dshield": {
    "status": "completed",
