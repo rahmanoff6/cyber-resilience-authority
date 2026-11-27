@@ -1,5 +1,11 @@
 # Changelog
 
+## 4.2.8: Quiet grid background (2026-11-27)
+
+- **Background:** a calmer page behind every section: a faint mint grid that fades towards the bottom, a soft blue
+  glow in the top left corner and a soft mint glow in the bottom right. The purple glow at the bottom is gone, so the
+  map and the charts stand out more.
+
 ## 4.2.7: A plain line above the map (2026-11-26)
 
 - **Command Center:** the "Threat landscape" label box above the map is gone; a single line, fading out at both ends,
