@@ -1,5 +1,16 @@
 # Changelog
 
+## 5.0.1: The authority's introduction (2026-11-28)
+
+- **Header:** the logo and the name are centred, much larger and lower on the page, with "Under ICTI" between two lines
+  below them, as an introduction to the platform. Under them come the status lights (this computer, the AI engine,
+  the language), then the module bar.
+- **Module bar:** bigger buttons and icons. When the nine buttons do not fit in one row they form two even rows (five
+  and four) in every language; phones keep the scrolling bar.
+- **The logo's ivory, used sparingly:** page titles, the zone dividers and the new footer now use the ivory of the name;
+  mint stays for live and interactive states, so fewer colours compete on screen.
+- **Footer:** the authority's mark, name, "Under ICTI" and the running release on every page.
+
 ## 5.0.0: Cyber Resilience Authority (2026-11-28)
 
 - **New name:** CyberShield is now the **Cyber Resilience Authority**, under ICTI (International Cybersecurity and
