@@ -89,7 +89,7 @@ class _PageText(HTMLParser):
 
 
 # Names and codes that read the same in every language.
-UNTRANSLATED = {"Cyber Resilience Authority", "EN", "RU", "TJ", "DShield", "Spamhaus", "CISA KEV", "psutil", "MemGuard", "URL"}
+UNTRANSLATED = {"EN", "RU", "TJ", "DShield", "Spamhaus", "CISA KEV", "psutil", "MemGuard", "URL"}
 
 
 def test_every_interface_text_is_translated_to_russian_and_tajik():
@@ -182,3 +182,26 @@ def test_cyber_resilience_authority_branding():
                 if p.is_file() and p.suffix in {".html", ".js", ".css", ".svg"} and "vendor" not in p.parts
                 and "CyberShield" in p.read_text(encoding="utf-8", errors="ignore")]
     assert not old_name, old_name
+
+
+def test_authority_name_changes_with_the_language():
+    table = _translations()
+    assert table["Cyber Resilience Authority"] == ("Управление по киберустойчивости", "Мақомоти устувории киберӣ")
+    assert table["Under ICTI"] == ("При ICTI", "Дар назди ICTI")
+    engine = (ROOT / "frontend" / "js" / "i18n-engine.js").read_text(encoding="utf-8")
+    body = engine.split("window.CS_I18N_ENGINE = [", 1)[1].rsplit("];", 1)[0]
+    rows = list(table.values()) + [tuple(r[1:]) for r in json.loads(f"[{body}]")]
+    # Russian and Tajik sentences name the authority in that language too, never in English.
+    assert not [r for r in rows if any("Cyber Resilience Authority" in c for c in r)]
+
+
+def test_module_bar_stays_put_on_one_line_and_opening_a_module_glides_to_it():
+    css = (ROOT / "frontend" / "css" / "style.css").read_text(encoding="utf-8")
+    rail = css[css.index(".module-rail {"):css.index("}", css.index(".module-rail {"))]
+    assert "sticky" not in rail and "flex-wrap: nowrap" in rail  # one line, and it does not follow the page down
+    assert "fitModuleRail" in APP and "--pill-size" in APP and "var(--pill-size" in css
+    nav = APP[APP.index("function navigate("):APP.index("function navigate(") + 1200]
+    assert "showWorkArea()" in nav and "scrollTo({ top: 0" not in nav
+    assert "{ updateHash: false, scroll: false }" in APP  # the first view is still the introduction
+    traces = (ROOT / "frontend" / "assets" / "brand" / "intro-traces.svg").read_text(encoding="utf-8")
+    assert "#ece4d2" in traces and "intro-traces.svg" in css  # the logo's ivory beside the introduction

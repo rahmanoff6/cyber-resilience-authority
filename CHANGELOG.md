@@ -1,5 +1,23 @@
 # Changelog
 
+## 5.0.2: One line of modules, a glide to the work (2026-11-28)
+
+- **The name in every language:** switching to Russian or Tajik now translates the authority's name too: "Управление
+  по киберустойчивости" and "Мақомоти устувории киберӣ", in the header, the footer, the browser tab title and every
+  message that names the authority.
+- **Module bar on one line again:** a little larger than before 5.0.1, sized to fit the window in one row. On a
+  narrower window every button shrinks evenly to stay on one line; only when that would make the text too small does
+  the bar fall back to two even rows. Phones keep the sideways scrolling bar.
+- **Opening a module glides to it:** choosing a module (or a card that leads to one) smoothly scrolls the page until the
+  module bar sits at the top of the window, so the logo leaves the screen and the page you are working on fills it.
+  Opening the platform still starts on the introduction.
+- **The module bar no longer follows you down the page:** it stays under the introduction instead of floating over the
+  content.
+- **Circuit traces from the logo:** a few faint traces in the logo's ivory and line weight fill the empty sides of the
+  introduction, pointing in toward the shield. Hidden on narrow screens.
+- **Phones:** the Command Center panels and the AI Models cards no longer run past the right edge of the screen; the
+  wide attack feed table scrolls inside its panel instead.
+
 ## 5.0.1: The authority's introduction (2026-11-28)
 
 - **Header:** the logo and the name are centred, much larger and lower on the page, with "Under ICTI" between two lines

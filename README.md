@@ -1,4 +1,4 @@
-# Cyber Resilience Authority 5.0.1
+# Cyber Resilience Authority 5.0.2
 
 **An AI-assisted, local-first platform for cyber-threat triage with explainable results.**
 Runs under ICTI (International Cybersecurity and Technology Investigation). Formerly CyberShield: settings keep the
