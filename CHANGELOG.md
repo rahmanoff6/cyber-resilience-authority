@@ -1,5 +1,10 @@
 # Changelog
 
+## 5.1.2: No panel, a smaller name (2026-11-29)
+
+- The creator details sit straight on the page again: the black panel and the capsule around the email are
+  removed, and the name is smaller.
+
 ## 5.1.1: Room to breathe, a signature plate (2026-11-29)
 
 - **Introduction:** the status lights sit lower, level with the side circuit lines, leaving clear space under

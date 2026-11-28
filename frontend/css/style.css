@@ -644,15 +644,11 @@ dialog.drawer::backdrop { background: rgba(2, 4, 8, .65); backdrop-filter: blur(
   .sev-dot, .hbar-fill { forced-color-adjust: none; }
 }
 .nowrap { white-space: nowrap; }
-/* The creator, at the end of the Command Center: a black plate so it stands apart from the page. Ivory is kept for
-   the name; the role is slate, the email and the three small buttons graphite. */
-.creator { position: relative; display: grid; justify-items: center; text-align: center; max-width: 760px; margin: 72px auto 0;
-  padding: 38px 24px 30px; background: linear-gradient(180deg, #000 0%, #04060a 100%); border: 1px solid #1b212b;
-  border-radius: 22px; box-shadow: 0 26px 60px rgba(0, 0, 0, .55); }
-.creator::before { content: ""; position: absolute; top: -1px; left: 50%; transform: translateX(-50%); width: 180px; height: 2px;
-  background: linear-gradient(90deg, transparent, var(--ivory), transparent); }
+/* The creator, at the end of the Command Center, straight on the page (no panel). Ivory is kept for the name; the
+   role is slate, the email plain light text, the three small buttons graphite. */
+.creator { display: grid; justify-items: center; text-align: center; margin: 64px 0 0; }
 .creator-name { color: var(--ivory); font-family: 'Cinzel', 'Trajan Pro', 'Times New Roman', Georgia, serif; font-weight: 700;
-  font-size: clamp(24px, 2.2vw, 32px); line-height: 1.25; letter-spacing: .16em; padding-left: .16em; text-transform: uppercase; }
+  font-size: 22px; line-height: 1.3; letter-spacing: .18em; padding-left: .18em; text-transform: uppercase; }
 .creator-role { display: flex; align-items: center; gap: 14px; margin-top: 12px; color: #8592a6; font-size: 11px; font-weight: 700;
   letter-spacing: .32em; text-transform: uppercase; }
 /* short traces ending in a node, as in the logo */
@@ -660,11 +656,8 @@ dialog.drawer::backdrop { background: rgba(2, 4, 8, .65); backdrop-filter: blur(
   background: linear-gradient(#343d4b, #343d4b) left center / calc(100% - 6px) 1px no-repeat,
     radial-gradient(circle, transparent 1.4px, #5b6779 1.9px, #5b6779 2.9px, transparent 3.4px) right center / 7px 7px no-repeat; }
 .creator-role::after { transform: scaleX(-1); margin-left: -.32em; }
-.creator-email { display: inline-flex; align-items: center; gap: 9px; max-width: 100%; margin-top: 20px; padding: 8px 17px;
-  border-radius: 999px; background: #0c1016; border: 1px solid #232a35; color: #cdd5e0; font-size: 13px; text-decoration: none;
-  overflow-wrap: anywhere; transition: border-color .2s var(--ease), color .2s var(--ease); }
-.creator-email .ico { width: 15px; height: 15px; color: #77849a; }
-.creator-email:hover, .creator-email:focus-visible { color: var(--ivory); border-color: var(--ivory-line); }
+.creator-email { margin-top: 12px; color: #cdd5e0; font-size: 13px; letter-spacing: .03em; text-decoration: none; overflow-wrap: anywhere; }
+.creator-email:hover, .creator-email:focus-visible { color: var(--ivory); text-decoration: underline; text-underline-offset: 3px; }
 .creator-links { display: flex; justify-content: center; gap: 12px; margin-top: 16px; }
 .social { position: relative; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%;
   color: #98a4b6; background: #0c1016; border: 1px solid #232a35;
@@ -699,8 +692,7 @@ dialog.drawer::backdrop { background: rgba(2, 4, 8, .65); backdrop-filter: blur(
   .site-footer { text-align: center; }
   .site-footer .foot-sep { display: none; }  /* the two names stack, so no dot is left at the line break */
   .site-footer > span { flex: 0 1 auto; }
-  .creator { padding: 30px 12px 24px; }
-  .creator-name { font-size: 21px; letter-spacing: .1em; padding-left: .1em; }
+  .creator-name { font-size: 18px; letter-spacing: .1em; padding-left: .1em; }
   .creator-role { gap: 8px; font-size: 10px; letter-spacing: .2em; }
   .creator-role::before, .creator-role::after { width: 26px; }
   .creator-role::after { margin-left: -.2em; }
