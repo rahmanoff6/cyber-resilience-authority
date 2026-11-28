@@ -1,7 +1,7 @@
-# Cyber Resilience Authority 5.0.2
+# Cyber Resilience Authority 5.0.3
 
 **An AI-assisted, local-first platform for cyber-threat triage with explainable results.**
-Runs under ICTI (International Cybersecurity and Technology Investigation). Formerly CyberShield: settings keep the
+Created and owned by Akbar Abdurahmonov. Runs under ICTI (International Cybersecurity and Technology Investigation). Formerly CyberShield: settings keep the
 `CYBERSHIELD_` prefix and the database keeps the name `cybershield.db`, so an existing installation upgrades as it is.
 
 Cyber Resilience Authority analyses URLs, emails/messages, images/videos, ransom notes, suspicious files and
@@ -369,7 +369,7 @@ Cyber Resilience Authority has **no user accounts** and is designed for a single
 
 ```bash
 pip install -r requirements-dev.txt -r requirements-optional.txt
-python -m pytest            # whole suite (438 tests); no network, no real model server
+python -m pytest            # whole suite (443 tests); no network, no real model server
 python scripts/smoke_test.py --base http://127.0.0.1:8000   # against a running server
 ```
 

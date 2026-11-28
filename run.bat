@@ -4,7 +4,7 @@ chcp 65001 >nul
 cd /d "%~dp0"
 echo.
 echo  ================================================
-echo   Cyber Resilience Authority 5.0.2 - Security Intelligence Workspace
+echo   Cyber Resilience Authority 5.0.3 - Security Intelligence Workspace
 echo  ================================================
 echo.
 
