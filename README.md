@@ -1,4 +1,4 @@
-# Cyber Resilience Authority 5.1.0
+# Cyber Resilience Authority 5.1.1
 
 **An AI-assisted, local-first platform for cyber-threat triage with explainable results.**
 Created and owned by Akbar Abdurahmonov. Runs under ICTI (International Cybersecurity and Technology Investigation). Formerly CyberShield: settings keep the

@@ -1,5 +1,14 @@
 # Changelog
 
+## 5.1.1: Room to breathe, a signature plate (2026-11-29)
+
+- **Introduction:** the status lights sit lower, level with the side circuit lines, leaving clear space under
+  "Under ICTI".
+- **Creator block:** a black plate with a much larger name; the role in slate between two short circuit lines, the
+  email in a dark capsule, and small graphite buttons. The footer is slate grey, so ivory is kept for the names.
+- **Fixes:** the "Not active" badge on the Command Center model cards no longer breaks onto two lines on wide
+  screens, and the authority's name stays centred on phones in Russian.
+
 ## 5.1.0: Sign-in, phone and public access (2026-11-29)
 
 - **One owner account:** the platform now asks for a login and password. The account can be created only once and only
