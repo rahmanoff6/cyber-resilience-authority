@@ -79,6 +79,7 @@ async function api(path, options = {}) {
   catch (_) { throw new Error('Cannot reach the Cyber Resilience Authority backend. Is it running?'); }
   let body = null;
   try { body = await response.json(); } catch (_) { /* non-JSON */ }
+  if (response.status === 401) { location.reload(); throw new Error('Sign in to continue.'); }  // session ended
   if (!response.ok) {
     const detail = body && body.detail;
     const message = typeof detail === 'string' ? detail
@@ -673,6 +674,9 @@ const ACTION_HANDLERS = {
     }
     runAnalysis('ioc', 'ioc', async () => { const d = await postJSON('/threat-intel/lookup', payload); state.geo = null; return d; });
   },
+  'sign-out': async () => {
+    try { await postJSON('/auth/logout', {}); } finally { location.reload(); }
+  },
   'to-ti': el => {
     navigate('threat-intel');
     $('#ioc-input').value = el.dataset.value || '';
@@ -834,16 +838,18 @@ function confusionMatrix(cm) {
 }
 /* ─────────────── Map: real layers + labelled simulation ─────────────── */
 const VERDICT_COLOR = { malicious: '#ff4d5e', suspicious: '#ffb020', harmless: '#2fe08a' };
-// Simulation only: attack types, display colours and relative frequency (synthetic, not measured).
+// Simulation only: attack types and relative frequency (synthetic, not measured). The whole simulation is drawn
+// in one muted ivory, the colour of the authority's name; the labels tell the types apart.
+const SIM_COLOR = '#d8cfb9';
 const ATTACK_TYPES = [
-  { key: 'Phishing', color: '#ff4dd2', weight: 26, sev: ['medium', 'high'] },
-  { key: 'Malware delivery', color: '#ff4d5e', weight: 17, sev: ['high', 'critical'] },
-  { key: 'Ransomware', color: '#ff2e3f', weight: 6, sev: ['critical'] },
-  { key: 'Brute force', color: '#ffb020', weight: 16, sev: ['low', 'medium'] },
-  { key: 'DDoS', color: '#a78bfa', weight: 10, sev: ['medium', 'high'] },
-  { key: 'Botnet C2', color: '#22d3ee', weight: 9, sev: ['high'] },
-  { key: 'Exploit attempt', color: '#fb923c', weight: 10, sev: ['high', 'critical'] },
-  { key: 'Port scan', color: '#94a3b8', weight: 6, sev: ['low'] },
+  { key: 'Phishing', weight: 26, sev: ['medium', 'high'] },
+  { key: 'Malware delivery', weight: 17, sev: ['high', 'critical'] },
+  { key: 'Ransomware', weight: 6, sev: ['critical'] },
+  { key: 'Brute force', weight: 16, sev: ['low', 'medium'] },
+  { key: 'DDoS', weight: 10, sev: ['medium', 'high'] },
+  { key: 'Botnet C2', weight: 9, sev: ['high'] },
+  { key: 'Exploit attempt', weight: 10, sev: ['high', 'critical'] },
+  { key: 'Port scan', weight: 6, sev: ['low'] },
 ];
 const SEV_CLASS = { low: 'low', medium: 'medium', high: 'high', critical: 'high' };
 const reducedMotion = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1047,13 +1053,13 @@ function simTick() {
   const type = pickWeighted(ATTACK_TYPES.map(t => [t, t.weight]), ATTACK_TYPES.reduce((s, t) => s + t.weight, 0));
   const severity = type.sev[Math.floor(Math.random() * type.sev.length)];
   const cve = type.key === 'Exploit attempt' ? (state.feeds?.sources?.cisa_kev?.summary?.latest || [])[Math.floor(Math.random() * 12)]?.cve : null;
-  const event = { at: new Date(), origin, target, type: type.key, color: type.color, severity, cve };
+  const event = { at: new Date(), origin, target, type: type.key, severity, cve };
   state.sim.events.unshift(event);
   state.sim.events.length = Math.min(state.sim.events.length, 400);
   state.sim.total += 1;
   state.sim.byType[type.key] = (state.sim.byType[type.key] || 0) + 1;
   if (severity === 'critical') state.sim.critical += 1;
-  if (layerOn('simulation')) drawArc(fo.properties.label, ft.properties.label, type.color, severity);
+  if (layerOn('simulation')) drawArc(fo.properties.label, ft.properties.label, SIM_COLOR, severity);
   renderSimPanels();
 }
 function drawArc(from, to, color, severity) {
@@ -1071,11 +1077,11 @@ function renderSimPanels() {
   $('#sim-total').textContent = fmtInt(state.sim.total);
   $('#sim-rate').textContent = fmtInt(Math.round(state.sim.total / minutes));
   $('#sim-critical').textContent = fmtInt(state.sim.critical);
-  const types = ATTACK_TYPES.map(t => ({ label: t.key, value: state.sim.byType[t.key] || 0, color: t.color }));
+  const types = ATTACK_TYPES.map(t => ({ label: t.key, value: state.sim.byType[t.key] || 0, color: 'var(--sim-bar)' }));
   hbars('#sim-types', types, state.sim.total, 'Waiting for simulated events…');
   $('#sim-feed').innerHTML = state.sim.events.slice(0, 9).map((e, i) => `<tr class="feed-row${i ? '' : ' new'}">
     <td class="mono muted">${esc(e.at.toLocaleTimeString(locale()))}</td><td>${esc(shortName(e.origin))}</td><td>${esc(shortName(e.target))}</td>
-    <td><span class="type-dot" style="background:${esc(e.color)}"></span>${esc(e.type)}${e.cve ? ` <small class="mono muted">${esc(e.cve)}</small>` : ''}</td>
+    <td>${esc(e.type)}${e.cve ? ` <small class="mono muted">${esc(e.cve)}</small>` : ''}</td>
     <td><span class="risk-badge ${SEV_CLASS[e.severity]}">${esc(e.severity)}</span></td></tr>`).join('');
 }
 function startSimulation() {

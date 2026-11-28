@@ -53,8 +53,9 @@ class Settings:
         "CYBERSHIELD_CORS_ORIGINS", "http://localhost:8000,http://127.0.0.1:8000")))
     # Host-header allowlist (DNS-rebinding protection). The test suite adds "testserver" through
     # the environment (tests/conftest.py); it is not accepted by default.
+    # CYBERSHIELD_EXTRA_HOSTS adds to the list (scripts/serve.py puts this computer's Wi-Fi address there).
     allowed_hosts: tuple[str, ...] = tuple(_csv(os.getenv(
-        "CYBERSHIELD_ALLOWED_HOSTS", "localhost,127.0.0.1,[::1]")))
+        "CYBERSHIELD_ALLOWED_HOSTS", "localhost,127.0.0.1,[::1]")) + _csv(os.getenv("CYBERSHIELD_EXTRA_HOSTS", "")))
     # Requests from non-loopback clients are refused unless explicitly allowed.
     allow_remote_clients: bool = _bool("CYBERSHIELD_ALLOW_REMOTE", False)
     # Analysis requests per client per minute (0 disables the limiter).

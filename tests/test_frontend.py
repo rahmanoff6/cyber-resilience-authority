@@ -19,7 +19,7 @@ def test_no_em_or_en_dashes_in_project_texts():
                     and path.name != "LICENSE-yunet.txt" and "__pycache__" not in path.parts):
                 text = path.read_text(encoding="utf-8", errors="ignore")
                 offenders += [f"{path.relative_to(ROOT)}" for ch in DASHES if ch in text]
-    for name in ("README.md", "CHANGELOG.md", ".env.example", "run.bat", "run.sh"):
+    for name in ("README.md", "CHANGELOG.md", ".env.example", "run.bat", "run.sh", "run_wifi.bat", "run_public.bat"):
         if any(ch in (ROOT / name).read_text(encoding="utf-8") for ch in DASHES):
             offenders.append(name)
     assert not offenders, sorted(set(offenders))
@@ -89,7 +89,7 @@ class _PageText(HTMLParser):
 
 
 # Names and codes that read the same in every language.
-UNTRANSLATED = {"EN", "RU", "TJ", "Telegram", "LinkedIn", "GitHub", "DShield", "Spamhaus", "CISA KEV", "psutil", "MemGuard", "URL"}
+UNTRANSLATED = {"EN", "RU", "TJ", "Telegram", "LinkedIn", "GitHub", "abdurahmonovakbar32@gmail.com", "DShield", "Spamhaus", "CISA KEV", "psutil", "MemGuard", "URL"}
 
 
 def test_every_interface_text_is_translated_to_russian_and_tajik():
@@ -213,5 +213,31 @@ def test_creator_links_and_name_close_the_command_center():
     block = dashboard[dashboard.index('<div class="creator">'):]
     assert re.findall(r'<a class="social" href="([^"]+)" target="_blank" rel="noopener noreferrer"', block) == [
         "https://t.me/rhmnff4", "https://www.linkedin.com/in/akbar-abdurahmonov", "https://github.com/rahmanoff6"]
-    assert '<p class="creator-name">Akbar Abdurahmonov</p>' in block and '<p class="creator-role">Creator and owner</p>' in block
+    # name, role and email first, the three buttons under them
+    order = [block.index(part) for part in ('<p class="creator-name">Akbar Abdurahmonov</p>',
+             '<p class="creator-role">Creator and owner</p>', 'href="mailto:abdurahmonovakbar32@gmail.com"',
+             '<nav class="creator-links"')]
+    assert order == sorted(order)
     assert INDEX.count('<div class="creator">') == 1  # only the Command Center
+
+
+def test_sign_in_page_is_translated_and_wired():
+    login = (ROOT / "frontend" / "login.html").read_text(encoding="utf-8")
+    script = (ROOT / "frontend" / "js" / "login.js").read_text(encoding="utf-8")
+    table = _translations()
+    parser = _PageText()
+    parser.feed(login)
+    texts = {t for t in parser.found if re.search(r"[A-Za-z]{2}", t) and t not in UNTRANSLATED}
+    texts |= set(re.findall(r"(?:showError\(|textContent = )'([^']+)'", script))
+    assert not sorted(t for t in texts if t not in table)
+    used = set(re.findall(r"\$\('#([\w-]+)", script))
+    assert used and not used - set(re.findall(r'id="([\w-]+)"', login))
+    assert 'method="post"' in login and "data-action=\"sign-out\"" in INDEX and "'sign-out'" in APP
+
+
+def test_attack_simulation_is_drawn_in_one_ivory():
+    css = (ROOT / "frontend" / "css" / "style.css").read_text(encoding="utf-8")
+    types = APP[APP.index("const ATTACK_TYPES = ["):APP.index("];", APP.index("const ATTACK_TYPES = ["))]
+    assert "color" not in types and "const SIM_COLOR = '#d8cfb9';" in APP and "var(--sim-bar)" in APP
+    sim_badge = re.search(r"^\.sim-badge \{[^}]*\}", css, re.M).group(0)
+    assert "var(--ivory)" in sim_badge and "255, 77, 210" not in sim_badge

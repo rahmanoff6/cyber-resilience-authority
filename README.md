@@ -1,4 +1,4 @@
-# Cyber Resilience Authority 5.0.3
+# Cyber Resilience Authority 5.1.0
 
 **An AI-assisted, local-first platform for cyber-threat triage with explainable results.**
 Created and owned by Akbar Abdurahmonov. Runs under ICTI (International Cybersecurity and Technology Investigation). Formerly CyberShield: settings keep the
@@ -50,6 +50,32 @@ scans can live in the `-wal` file; copying only `cybershield.db` from a running 
 instance can lose them. The `scan_history` table is unchanged; the `intel_observations`
 (4.0) and `feed_snapshots` (4.1) tables are created automatically. Old records still open in
 History (legacy fields).
+
+## Your account
+
+The first time you open <http://127.0.0.1:8000> **on the computer that runs the platform**, it asks you to create
+the owner account: a login and a password of at least 10 characters. There is only ever this one account. It can be
+created only on that computer, so nobody who reaches the platform from elsewhere can claim it. Every visit after
+that needs the login and password; "Sign out" is next to the language buttons, and restarting the server signs
+everyone out.
+
+Forgot the password? On the computer, run `venv\Scripts\python.exe scripts\reset_owner.py`
+(Linux/macOS: `venv/bin/python scripts/reset_owner.py`), then create the account again. Scan history is kept. The
+account (a salted password hash, never the password) is in `data/owner_account.json`; copy that file into a new
+installation to keep the same account.
+
+## Phone and other devices
+
+The platform always runs on your computer; a phone only opens it in its browser. Create your account first, close
+the `run.bat` window, then start one of these:
+
+| Start | Who can reach it | Notes |
+|---|---|---|
+| `run_wifi.bat` | Devices on the same Wi-Fi, at the `http://192.168...` address it prints | Home or other trusted Wi-Fi only (not encrypted). If Windows asks about the firewall, allow private networks only. |
+| `run_public.bat` | Anywhere (other Wi-Fi, mobile data), at the `https://...trycloudflare.com` address it prints | Encrypted. Needs the free Cloudflare tunnel program once: `winget install --id Cloudflare.cloudflared`. The address changes at every start; Cloudflare offers these quick tunnels for testing, without an uptime promise. |
+
+The computer must stay on, and closing the window takes the platform offline. Linux/macOS:
+`venv/bin/python scripts/serve.py wifi` or `public`.
 
 ## Windows: blocked native libraries
 
@@ -347,10 +373,14 @@ the hackathon repository). Until then TextShield is listed as *not installed*.
 
 ## Security model
 
-Cyber Resilience Authority has **no user accounts** and is designed for a single user on their own machine.
+Cyber Resilience Authority is designed for a single owner and has exactly one account (see [Your account](#your-account)).
 
-* Binds to `127.0.0.1`; requests from non-loopback clients are refused unless
-  `CYBERSHIELD_ALLOW_REMOTE=1`. Do not enable that on an untrusted network.
+* **Sign-in:** everything except the sign-in page needs a session (default deny, including the API and its docs).
+  The password is stored as a salted PBKDF2-SHA256 hash (600,000 rounds); the session cookie is HttpOnly,
+  SameSite=Strict and Secure over https. Five wrong attempts make an address wait 15 minutes.
+* **Account creation** is possible once, only from a browser on the computer itself (localhost, no proxy headers).
+* Binds to `127.0.0.1` by default; requests from non-loopback clients are refused unless
+  `CYBERSHIELD_ALLOW_REMOTE=1` (which `run_wifi.bat` sets for its own run).
 * **DNS rebinding:** strict `Host` allowlist. **CSRF:** state-changing requests with a
   foreign `Origin`, `Origin: null` or `Sec-Fetch-Site: cross-site` are refused. This also
   covers multipart uploads, which skip CORS preflight.
@@ -369,7 +399,7 @@ Cyber Resilience Authority has **no user accounts** and is designed for a single
 
 ```bash
 pip install -r requirements-dev.txt -r requirements-optional.txt
-python -m pytest            # whole suite (443 tests); no network, no real model server
+python -m pytest            # whole suite (454 tests); no network, no real model server
 python scripts/smoke_test.py --base http://127.0.0.1:8000   # against a running server
 ```
 

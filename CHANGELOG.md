@@ -1,5 +1,18 @@
 # Changelog
 
+## 5.1.0: Sign-in, phone and public access (2026-11-29)
+
+- **One owner account:** the platform now asks for a login and password. The account can be created only once and only
+  on the computer that runs it; after that nobody else can register. Everything else is closed without signing in,
+  wrong guesses are slowed down, and "Sign out" sits next to the language buttons. `scripts/reset_owner.py` resets a
+  forgotten password.
+- **Phone and other devices:** `run_wifi.bat` opens the platform to the same Wi-Fi; `run_public.bat` gives an
+  encrypted public address through a Cloudflare quick tunnel (needs `cloudflared` once).
+- **Calmer simulation:** the attack simulation (bars, map arcs, labels, "Simulated" badges) is drawn in one muted ivory
+  instead of eight bright colours and pink.
+- **Creator block:** name, role and email first, then three smaller round buttons under them.
+- New tests cover who can create the account, what stays closed, guess limits and the public link.
+
 ## 5.0.3: Signed by its creator (2026-11-28)
 
 - **Creator links:** the Command Center now ends with three round buttons (Telegram, LinkedIn, GitHub) in the logo's
