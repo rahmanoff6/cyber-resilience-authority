@@ -4,17 +4,17 @@ import logging
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 
-from backend import native
+from backend import auth, native
 from backend.config import settings
 from backend.database import create_tables
 from backend.http_client import ssl_context
-from backend.routers import (deepfake_router, evaluation_router, history_router, memory_router, ml_router,
+from backend.routers import (auth_router, deepfake_router, evaluation_router, history_router, memory_router, ml_router,
                              ransomware_router, system_router, text_router, threat_intel_router, url_router)
 from backend.security import SecurityMiddleware
 from backend.services.ollama_service import check_ollama_status
@@ -23,7 +23,7 @@ from backend.version import APP_VERSION
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
 # index.html links these with "?v=<token>"; the token changes whenever one of these files changes.
-VERSIONED_ASSETS = ("js/app.js", "js/i18n.js", "js/i18n-data.js", "js/i18n-engine.js", "css/style.css")
+VERSIONED_ASSETS = ("js/app.js", "js/login.js", "js/i18n.js", "js/i18n-data.js", "js/i18n-engine.js", "css/style.css")
 ASSET_VERSION_PLACEHOLDER = "__ASSET_VERSION__"
 
 
@@ -75,10 +75,12 @@ app.add_middleware(
     allow_methods=["GET", "POST", "DELETE", "OPTIONS"],
     allow_headers=["Content-Type", "Accept"],
 )
+app.add_middleware(auth.AuthMiddleware)  # sign-in required, checked right after the security rules
 app.add_middleware(SecurityMiddleware,
                    max_body_bytes=max(settings.max_video_bytes, settings.max_image_bytes,
                                       settings.max_ransomware_file_bytes) + 1024 * 1024)
 
+app.include_router(auth_router.router, prefix="/api/auth", tags=["Sign in"])
 app.include_router(url_router.router, prefix="/api/url", tags=["URL Check"])
 app.include_router(text_router.router, prefix="/api/text", tags=["Text Analysis"])
 app.include_router(deepfake_router.router, prefix="/api/deepfake", tags=["Deepfake"])
@@ -117,7 +119,9 @@ app.mount("/static", RevalidatedStaticFiles(directory=FRONTEND_DIR), name="stati
 
 
 @app.get("/", include_in_schema=False)
-def serve_index():
-    html = (FRONTEND_DIR / "index.html").read_text(encoding="utf-8")
+def serve_index(request: Request):
+    # The workspace for the signed-in owner, the sign-in page for everyone else.
+    page = "index.html" if auth.sessions.get(request.cookies.get(auth.COOKIE)) else "login.html"
+    html = (FRONTEND_DIR / page).read_text(encoding="utf-8")
     return HTMLResponse(html.replace(ASSET_VERSION_PLACEHOLDER, asset_version()),
-                        headers={"Cache-Control": "no-cache"})
+                        headers={"Cache-Control": "no-store"})

@@ -19,6 +19,7 @@ DRIVER = r"""
 import io, json, warnings
 warnings.simplefilter("ignore")
 from fastapi.testclient import TestClient
+from backend import auth
 from backend.main import app
 
 def jpeg():
@@ -30,6 +31,7 @@ def mp4_bytes():
 
 out = {}
 with TestClient(app) as c:
+    c.cookies.set(auth.COOKIE, auth.sessions.create("tester"))
     health = c.get("/api/health").json()
     out["native"] = {k: [v["available"], v["blocked_by_policy"]] for k, v in health["capabilities"]["native"].items()}
     out["url"] = c.post("/api/url/check", json={"url": "https://paypal.com.evil.top/"}).status_code

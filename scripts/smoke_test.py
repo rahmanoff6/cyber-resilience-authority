@@ -5,6 +5,7 @@
 It records real scans in that server's database. Not collected by pytest.
 """
 import argparse
+import getpass
 import json
 
 import httpx
@@ -24,6 +25,8 @@ def main() -> None:
     parser.add_argument("--base", default="http://127.0.0.1:8000")
     base = parser.parse_args().base
     with httpx.Client(base_url=base, timeout=300) as client:
+        login = {"username": input("Login: "), "password": getpass.getpass("Password: ")}
+        client.post("/api/auth/login", json=login).raise_for_status()
         print(json.dumps(client.get("/api/health").json()["ai"], indent=2))
         for path, payload in CASES:
             r = client.post(path, json=payload)

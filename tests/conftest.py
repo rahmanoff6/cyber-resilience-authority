@@ -18,6 +18,7 @@ os.environ["CYBERSHIELD_RATE_LIMIT_PER_MINUTE"] = "0"
 os.environ["CYBERSHIELD_ALLOWED_HOSTS"] = "localhost,127.0.0.1,[::1],testserver"
 os.environ["CYBERSHIELD_CORS_ORIGINS"] = "http://localhost:8000,http://127.0.0.1:8000"
 os.environ["CYBERSHIELD_ALLOW_REMOTE"] = "0"
+os.environ["CYBERSHIELD_EXTRA_HOSTS"] = ""
 for key in ("VIRUSTOTAL_API_KEY", "ABUSEIPDB_API_KEY", "ABUSECH_AUTH_KEY"):
     os.environ[key] = ""
 
@@ -31,10 +32,13 @@ def tmp_root() -> Path:
 
 @pytest.fixture()
 def client():
+    """The app as the signed-in owner (tests/test_auth.py covers signing in itself)."""
     from fastapi.testclient import TestClient
 
+    from backend import auth
     from backend.main import app
     with TestClient(app) as test_client:
+        test_client.cookies.set(auth.COOKIE, auth.sessions.create("tester"))
         yield test_client
 
 

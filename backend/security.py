@@ -1,7 +1,7 @@
 """HTTP-layer protections for a local-first service.
 
-Cyber Resilience Authority binds to 127.0.0.1 and has no user accounts. The realistic attacks against
-such a service come from *web pages the user visits*, not from the network:
+Cyber Resilience Authority binds to 127.0.0.1 by default and has one owner account (backend/auth.py).
+The attacks handled here come mostly from *web pages the user visits*:
 
 * DNS rebinding: a hostile page rebinds its hostname to 127.0.0.1 and then reads the
   API as same-origin. Mitigated by a strict Host-header allowlist.
@@ -26,6 +26,8 @@ from urllib.parse import urlsplit
 from backend.config import settings
 
 UNSAFE_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
+# Host names added while running, such as the public link that scripts/serve.py opens.
+EXTRA_HOSTS: set[str] = set()
 STRICT_CSP = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; "
               "connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; "
               "form-action 'self'")
@@ -109,7 +111,7 @@ class SecurityMiddleware:
         if not settings.allow_remote_clients and not _is_loopback(client):
             return await _send_json(send, 403, "Remote clients are disabled (local-only deployment).")
         host = _host_only(_header(scope, b"host") or "")
-        if host not in settings.allowed_hosts:
+        if host not in settings.allowed_hosts and host not in EXTRA_HOSTS:
             return await _send_json(send, 400, "Invalid Host header.")
         path, method = scope.get("path", ""), scope.get("method", "GET")
         if path.startswith("/api/") and method in UNSAFE_METHODS:

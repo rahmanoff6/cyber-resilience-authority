@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="dark" />
+  <title>Sign in | Cyber Resilience Authority</title>
+  <link rel="icon" type="image/svg+xml" href="/static/assets/brand/favicon.svg" />
+  <link rel="stylesheet" href="/static/css/style.css?v=__ASSET_VERSION__" />
+</head>
+<body class="login-page">
+
+<div class="backdrop-grid" aria-hidden="true"></div>
+
+<header class="topbar">
+  <div class="brand">
+    <img class="brand-logo" src="/static/assets/brand/cra-mark.svg" alt="" width="38" height="46" />
+    <div class="brand-text">
+      <span class="brand-name">Cyber Resilience Authority</span>
+      <span class="brand-tag">Under ICTI</span>
+    </div>
+  </div>
+  <div class="topbar-status">
+    <div class="lang-switch" role="group" aria-label="Language">
+      <button type="button" class="lang-btn active" data-lang="en">EN</button>
+      <button type="button" class="lang-btn" data-lang="ru">RU</button>
+      <button type="button" class="lang-btn" data-lang="tg" title="Тоҷикӣ">TJ</button>
+    </div>
+  </div>
+</header>
+
+<main class="login-main">
+  <!-- method="post": if the script ever fails to load, the password must not end up in the address bar -->
+  <form class="panel login-panel" id="login-form" method="post" action="/" novalidate hidden>
+    <h1 id="login-title">Sign in</h1>
+    <p class="muted login-lead" id="login-lead">Only the owner of this platform can enter.</p>
+    <label class="input-label" for="login-user">Login</label>
+    <input class="field" type="text" id="login-user" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="64" required />
+    <label class="input-label" for="login-pass">Password</label>
+    <input class="field" type="password" id="login-pass" name="password" autocomplete="current-password" maxlength="256" required />
+    <div id="login-repeat" hidden>
+      <label class="input-label" for="login-pass2">Repeat password</label>
+      <input class="field" type="password" id="login-pass2" autocomplete="new-password" maxlength="256" />
+    </div>
+    <p class="login-error" id="login-error" role="alert" hidden></p>
+    <button type="submit" class="btn btn-ivory" id="login-submit">Sign in</button>
+  </form>
+  <div class="panel login-panel" id="login-wait" hidden>
+    <p class="login-lead">This platform has no owner yet. Create the account on the computer that runs it, then sign in from here.</p>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <img src="/static/assets/brand/cra-mark.svg" alt="" width="20" height="24" />
+  <span>Cyber Resilience Authority</span><span class="foot-sep">·</span><span>Under ICTI</span>
+</footer>
+
+<script src="/static/js/i18n-data.js?v=__ASSET_VERSION__"></script>
+<script src="/static/js/i18n.js?v=__ASSET_VERSION__"></script>
+<script src="/static/js/login.js?v=__ASSET_VERSION__"></script>
+</body>
+</html>
