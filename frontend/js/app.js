@@ -1413,7 +1413,6 @@ async function loadHealth() {
       : ai.available ? tf('AI · {model} not installed', { model: ai.configured_model }) : t('AI offline · heuristics only');
     chipAi.title = ai.available ? tf('Ollama at {url}', { url: ai.base_url }) : t('Ollama is not reachable; analyses run in degraded heuristic mode.');
     state.healthLoaded = true;
-    $('#app-version').textContent = h.version ? `v${h.version}` : '';
     renderNativeStatus(h.capabilities?.native || {});
     renderLimits(h.limits);
   } catch (_) {

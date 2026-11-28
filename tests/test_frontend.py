@@ -89,7 +89,7 @@ class _PageText(HTMLParser):
 
 
 # Names and codes that read the same in every language.
-UNTRANSLATED = {"EN", "RU", "TJ", "DShield", "Spamhaus", "CISA KEV", "psutil", "MemGuard", "URL"}
+UNTRANSLATED = {"EN", "RU", "TJ", "Telegram", "LinkedIn", "GitHub", "DShield", "Spamhaus", "CISA KEV", "psutil", "MemGuard", "URL"}
 
 
 def test_every_interface_text_is_translated_to_russian_and_tajik():
@@ -177,7 +177,8 @@ def test_cyber_resilience_authority_branding():
     assert '<span class="brand-name">Cyber Resilience Authority</span>' in INDEX and '<span class="brand-tag">Under ICTI</span>' in INDEX
     assert 'href="/static/assets/brand/favicon.svg"' in INDEX and 'src="/static/assets/brand/cra-mark.svg"' in INDEX
     assert all((ROOT / "frontend" / "assets" / "brand" / name).is_file() for name in ("cra-mark.svg", "favicon.svg"))
-    assert '<footer class="site-footer">' in INDEX and 'id="app-version"' in INDEX  # logo, name and release on every page
+    footer = INDEX[INDEX.index('<footer class="site-footer">'):INDEX.index("</footer>")]  # logo and name on every page
+    assert "Cyber Resilience Authority" in footer and "Under ICTI" in footer and "version" not in footer
     old_name = [str(p.relative_to(ROOT)) for p in (ROOT / "frontend").rglob("*")
                 if p.is_file() and p.suffix in {".html", ".js", ".css", ".svg"} and "vendor" not in p.parts
                 and "CyberShield" in p.read_text(encoding="utf-8", errors="ignore")]
@@ -205,3 +206,12 @@ def test_module_bar_stays_put_on_one_line_and_opening_a_module_glides_to_it():
     assert "{ updateHash: false, scroll: false }" in APP  # the first view is still the introduction
     traces = (ROOT / "frontend" / "assets" / "brand" / "intro-traces.svg").read_text(encoding="utf-8")
     assert "#ece4d2" in traces and "intro-traces.svg" in css  # the logo's ivory beside the introduction
+
+
+def test_creator_links_and_name_close_the_command_center():
+    dashboard = INDEX[INDEX.index('<section id="dashboard"'):INDEX.index('<section id="url"')]
+    block = dashboard[dashboard.index('<div class="creator">'):]
+    assert re.findall(r'<a class="social" href="([^"]+)" target="_blank" rel="noopener noreferrer"', block) == [
+        "https://t.me/rhmnff4", "https://www.linkedin.com/in/akbar-abdurahmonov", "https://github.com/rahmanoff6"]
+    assert '<p class="creator-name">Akbar Abdurahmonov</p>' in block and '<p class="creator-role">Creator and owner</p>' in block
+    assert INDEX.count('<div class="creator">') == 1  # only the Command Center

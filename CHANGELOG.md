@@ -1,5 +1,13 @@
 # Changelog
 
+## 5.0.3: Signed by its creator (2026-11-28)
+
+- **Creator links:** the Command Center now ends with three round buttons (Telegram, LinkedIn, GitHub) in the logo's
+  ivory on black, each opening in a new tab, with "Akbar Abdurahmonov, Creator and owner" under them (written in
+  Cyrillic in Russian and Tajik).
+- **Footer:** the version number is no longer shown; the logo, name and "Under ICTI" stay.
+- **Header traces:** one of the two lower circuit lines on each side is removed; it sat too close to the module bar.
+
 ## 5.0.2: One line of modules, a glide to the work (2026-11-28)
 
 - **The name in every language:** switching to Russian or Tajik now translates the authority's name too: "Управление
