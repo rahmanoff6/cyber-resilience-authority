@@ -1,0 +1,5 @@
+# Cyber Resilience Authority, test sample
+# Page: Ransomware Detection, tab Static file triage
+# Expected result: Medium risk
+# How to use: upload ONE file and press Run static triage. Nothing is ever run; the platform only reads it.
+# All files here are harmless text made to look risky.

@@ -1,0 +1,13 @@
+# Cyber Resilience Authority, test sample
+# Page: URL Check
+# Expected result: Low risk
+# How to use: copy ONE link, paste it into URL Check and press Analyze URL.
+# Keep Deep scan off. Do not open these links in a browser.
+
+https://www.google.com/
+https://github.com/
+https://www.wikipedia.org/
+https://www.microsoft.com/en-us/security
+https://www.paypal.com/
+https://www.amazon.com/
+https://www.un.org/en/

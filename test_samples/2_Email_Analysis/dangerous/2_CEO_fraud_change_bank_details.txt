@@ -1,0 +1,21 @@
+# Cyber Resilience Authority, test sample
+# Page: Email Analysis
+# Expected result: High risk
+# How to use: copy the text under the line, paste it into the text box and press Analyze message.
+# Do not copy these notes.
+
+==================== copy everything below this line ====================
+
+From: "Director, Head Office" <director@company-hq-mail.com>
+Reply-To: director.private@gmail.com
+Subject: Confidential payment today
+
+Hi,
+
+I need you to process an urgent wire transfer of 48,500 USD today. Our supplier has changed their bank details, please use the new account below and do not call or email anyone about this, it is strictly confidential.
+
+New IBAN: TJ00 0000 0000 0000 0000 0000
+Reply only to this email. I am in a meeting and cannot talk.
+
+Regards,
+Director

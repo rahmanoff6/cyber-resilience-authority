@@ -1,0 +1,13 @@
+# Cyber Resilience Authority, test sample
+# Page: Ransomware Detection, tab Text / ransom note
+# Expected result: High risk
+# How to use: copy the text under the line, paste it into the text box and press Analyze text.
+# Do not copy these notes.
+
+==================== copy everything below this line ====================
+
+2026-11-26 03:12:44 cmd.exe /c vssadmin delete shadows /all /quiet
+2026-11-26 03:12:45 cmd.exe /c wbadmin delete catalog -quiet
+2026-11-26 03:12:46 cmd.exe /c bcdedit /set {default} recoveryenabled No
+2026-11-26 03:12:47 cmd.exe /c bcdedit /set {default} bootstatuspolicy ignoreallfailures
+2026-11-26 03:13:02 explorer.exe created README_RESTORE_FILES.txt on the desktop

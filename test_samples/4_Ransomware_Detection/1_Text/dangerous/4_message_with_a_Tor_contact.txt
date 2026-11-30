@@ -1,0 +1,11 @@
+# Cyber Resilience Authority, test sample
+# Page: Ransomware Detection, tab Text / ransom note
+# Expected result: High risk
+# How to use: copy the text under the line, paste it into the text box and press Analyze text.
+# Do not copy these notes.
+
+==================== copy everything below this line ====================
+
+Hello. We have information that concerns your company.
+For details, contact our team only through the Tor browser at http://exampledemo23456.onion
+Do not contact the police.

@@ -1,0 +1,9 @@
+# Cyber Resilience Authority, test sample
+# Page: Ransomware Detection, tab Static file triage
+# Expected result: Low risk
+# How to use: upload this file as it is and press Run static triage.
+# It is plain text and cannot run.
+
+Meeting notes
+- Presentation on Friday
+- Slides by Thursday

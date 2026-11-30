@@ -1,0 +1,10 @@
+# Cyber Resilience Authority, test sample
+# Page: Ransomware Detection, tab Text / ransom note
+# Expected result: Low risk
+# How to use: copy the text under the line, paste it into the text box and press Analyze text.
+# Do not copy these notes.
+
+==================== copy everything below this line ====================
+
+Reminder: the security awareness training takes place on Monday at 14:00 in room 3.
+We will talk about strong passwords and how to recognise suspicious emails.

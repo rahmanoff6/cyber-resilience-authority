@@ -1,0 +1,5 @@
+# Cyber Resilience Authority, test sample
+# Page: Deepfake Detection
+# Expected result: Low risk with an 'edited' finding (editing alone is not proof of a fake)
+# How to use: drop ONE image on the upload area and press Analyze media.
+# These are drawn landscapes with hidden file details; no real person is shown.

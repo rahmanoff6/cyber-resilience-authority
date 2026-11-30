@@ -1,0 +1,17 @@
+# Cyber Resilience Authority, test sample
+# Page: Email Analysis
+# Expected result: Low risk
+# How to use: copy the text under the line, paste it into the text box and press Analyze message.
+# Do not copy these notes.
+
+==================== copy everything below this line ====================
+
+From: "Nigora Rahimova" <nigora@example.com>
+Subject: Notes from today's team meeting
+
+Hi all,
+
+Thanks for joining today. Short summary: the presentation is on Friday at 10:00, Farhod prepares the slides and I will book the room. Please send me your comments on the draft by Thursday.
+
+See you on Friday,
+Nigora

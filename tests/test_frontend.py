@@ -19,7 +19,7 @@ def test_no_em_or_en_dashes_in_project_texts():
                     and path.name != "LICENSE-yunet.txt" and "__pycache__" not in path.parts):
                 text = path.read_text(encoding="utf-8", errors="ignore")
                 offenders += [f"{path.relative_to(ROOT)}" for ch in DASHES if ch in text]
-    for name in ("README.md", "CHANGELOG.md", ".env.example", "run.bat", "run.sh", "run_wifi.bat", "run_public.bat"):
+    for name in ("README.md", "CHANGELOG.md", ".env.example", "run.bat", "run.sh"):
         if any(ch in (ROOT / name).read_text(encoding="utf-8") for ch in DASHES):
             offenders.append(name)
     assert not offenders, sorted(set(offenders))

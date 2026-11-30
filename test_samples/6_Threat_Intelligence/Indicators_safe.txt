@@ -1,0 +1,14 @@
+# Cyber Resilience Authority, test sample
+# Page: Threat Intelligence
+# Expected result: clean, no reports (live answer)
+# What these are: Well-known public DNS resolvers and websites, plus the SHA-256 of an empty file.
+# How to use: enter ONE indicator and press Look up.
+# Needs API keys in .env; answers come live from the providers and can change.
+
+8.8.8.8
+1.1.1.1
+9.9.9.9
+google.com
+wikipedia.org
+microsoft.com
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855

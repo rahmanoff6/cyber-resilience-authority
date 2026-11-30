@@ -1,0 +1,10 @@
+# Cyber Resilience Authority, test sample
+# Page: Ransomware Detection, tab Text / ransom note
+# Expected result: Low risk
+# How to use: copy the text under the line, paste it into the text box and press Analyze text.
+# Do not copy these notes.
+
+==================== copy everything below this line ====================
+
+Dear colleagues, Windows updates will be installed tonight between 22:00 and 23:00.
+Please save your work and leave your computer switched on. Thank you, IT department.

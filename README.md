@@ -1,4 +1,4 @@
-# Cyber Resilience Authority 5.1.2
+# Cyber Resilience Authority 5.2.0
 
 **An AI-assisted, local-first platform for cyber-threat triage with explainable results.**
 Created and owned by Akbar Abdurahmonov. Runs under ICTI (International Cybersecurity and Technology Investigation). Formerly CyberShield: settings keep the
@@ -11,6 +11,15 @@ clearly labelled attack simulation, this computer's live resource use and every 
 reported accuracy.
 Each result says what was detected, the exact evidence, which method produced it and which
 checks passed or raised a flag.
+
+## User Book and video
+
+* **User Book (PDF):** [`docs/Cyber_Resilience_Authority_User_Book.pdf`](docs/Cyber_Resilience_Authority_User_Book.pdf):
+  every page, check and result explained with screenshots, a collection of frequently asked questions and guidelines
+  for the proper use of the platform.
+* **Video walkthrough:** coming soon on YouTube. The link will be added here.
+* **Test samples:** [`test_samples/`](test_samples/) holds dangerous, suspicious and safe inputs for every analysis
+  page, each with a short note on how to use it and the expected result.
 
 > **Status labels used in this document:** ✅ implemented and tested here · 🧪 implemented,
 > verified only against mocked/synthetic data.
@@ -63,19 +72,6 @@ Forgot the password? On the computer, run `venv\Scripts\python.exe scripts\reset
 (Linux/macOS: `venv/bin/python scripts/reset_owner.py`), then create the account again. Scan history is kept. The
 account (a salted password hash, never the password) is in `data/owner_account.json`; copy that file into a new
 installation to keep the same account.
-
-## Phone and other devices
-
-The platform always runs on your computer; a phone only opens it in its browser. Create your account first, close
-the `run.bat` window, then start one of these:
-
-| Start | Who can reach it | Notes |
-|---|---|---|
-| `run_wifi.bat` | Devices on the same Wi-Fi, at the `http://192.168...` address it prints | Home or other trusted Wi-Fi only (not encrypted). If Windows asks about the firewall, allow private networks only. |
-| `run_public.bat` | Anywhere (other Wi-Fi, mobile data), at the `https://...trycloudflare.com` address it prints | Encrypted. Needs the free Cloudflare tunnel program once: `winget install --id Cloudflare.cloudflared`. The address changes at every start; Cloudflare offers these quick tunnels for testing, without an uptime promise. |
-
-The computer must stay on, and closing the window takes the platform offline. Linux/macOS:
-`venv/bin/python scripts/serve.py wifi` or `public`.
 
 ## Windows: blocked native libraries
 
@@ -380,7 +376,7 @@ Cyber Resilience Authority is designed for a single owner and has exactly one ac
   SameSite=Strict and Secure over https. Five wrong attempts make an address wait 15 minutes.
 * **Account creation** is possible once, only from a browser on the computer itself (localhost, no proxy headers).
 * Binds to `127.0.0.1` by default; requests from non-loopback clients are refused unless
-  `CYBERSHIELD_ALLOW_REMOTE=1` (which `run_wifi.bat` sets for its own run).
+  `CYBERSHIELD_ALLOW_REMOTE=1`.
 * **DNS rebinding:** strict `Host` allowlist. **CSRF:** state-changing requests with a
   foreign `Origin`, `Origin: null` or `Sec-Fetch-Site: cross-site` are refused. This also
   covers multipart uploads, which skip CORS preflight.
@@ -399,7 +395,7 @@ Cyber Resilience Authority is designed for a single owner and has exactly one ac
 
 ```bash
 pip install -r requirements-dev.txt -r requirements-optional.txt
-python -m pytest            # whole suite (454 tests); no network, no real model server
+python -m pytest            # whole suite (456 tests); no network, no real model server
 python scripts/smoke_test.py --base http://127.0.0.1:8000   # against a running server
 ```
 

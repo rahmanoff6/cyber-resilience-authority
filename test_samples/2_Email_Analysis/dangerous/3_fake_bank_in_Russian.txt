@@ -1,0 +1,17 @@
+# Cyber Resilience Authority, test sample
+# Page: Email Analysis
+# Expected result: High risk
+# How to use: copy the text under the line, paste it into the text box and press Analyze message.
+# Do not copy these notes.
+
+==================== copy everything below this line ====================
+
+From: "Служба безопасности банка" <security@bank-online-verify.xyz>
+Subject: Ваш счёт будет заблокирован
+
+Уважаемый клиент!
+
+Мы обнаружили подозрительную активность. Ваш аккаунт будет заблокирован в течение 24 часов.
+Срочно подтвердите пароль и данные карты по ссылке: http://bank-login.secure-verify.xyz/confirm
+
+Служба безопасности

@@ -1,0 +1,14 @@
+# Cyber Resilience Authority, test sample
+# Page: Ransomware Detection, tab Text / ransom note
+# Expected result: High risk
+# How to use: copy the text under the line, paste it into the text box and press Analyze text.
+# Do not copy these notes.
+
+==================== copy everything below this line ====================
+
+YOUR FILES HAVE BEEN ENCRYPTED
+ВНИМАНИЕ! ВСЕ ВАШИ ФАЙЛЫ ЗАШИФРОВАНЫ!
+Ваши документы, фотографии и базы данных зашифрованы.
+Чтобы получить ключ для расшифровки, оплатите 0.3 BTC на кошелёк bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh
+Свяжитесь с нами через Tor: http://exampledemo23456.onion
+Если вы не заплатите в течение 48 часов, ваши данные будут опубликованы.

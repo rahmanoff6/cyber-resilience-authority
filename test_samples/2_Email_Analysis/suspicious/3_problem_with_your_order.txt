@@ -1,0 +1,16 @@
+# Cyber Resilience Authority, test sample
+# Page: Email Analysis
+# Expected result: Medium risk
+# How to use: copy the text under the line, paste it into the text box and press Analyze message.
+# Do not copy these notes.
+
+==================== copy everything below this line ====================
+
+From: "Online Store" <orders@shop-orders-mail.net>
+Subject: Problem with your order
+
+Dear Customer,
+
+There is a problem with your order. Please respond as soon as possible.
+
+Online Store

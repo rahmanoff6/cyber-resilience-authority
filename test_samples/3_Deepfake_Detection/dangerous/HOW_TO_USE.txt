@@ -1,0 +1,5 @@
+# Cyber Resilience Authority, test sample
+# Page: Deepfake Detection
+# Expected result: High risk (the file says an AI tool made it)
+# How to use: drop ONE image on the upload area and press Analyze media.
+# These are drawn landscapes with hidden file details; no real person is shown.

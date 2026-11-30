@@ -1,0 +1,10 @@
+# Cyber Resilience Authority, test sample
+# Page: Ransomware Detection, tab Text / ransom note
+# Expected result: Medium risk
+# How to use: copy the text under the line, paste it into the text box and press Analyze text.
+# Do not copy these notes.
+
+==================== copy everything below this line ====================
+
+Helpdesk ticket 5512: since this morning several files on the shared drive have a new extension, for example
+report_q3.xlsx.locked and budget_2026.docx.locked. Users cannot open them. Please check.

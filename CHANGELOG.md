@@ -1,5 +1,17 @@
 # Changelog
 
+## 5.2.0: User Book and test samples (2026-11-30)
+
+- **User Book:** `docs/Cyber_Resilience_Authority_User_Book.pdf` explains every page, every check and every result
+  with screenshots of the platform, plus a collection of frequently asked questions, guidelines for proper use, a
+  glossary and reference tables.
+- **Test samples:** `test_samples/` holds dangerous, suspicious and safe inputs for URL Check, Email Analysis,
+  Deepfake Detection, Ransomware Detection (text and files), Memory Forensics and Threat Intelligence. Every file
+  starts with a short note: the page, the expected result and what to do. Each sample was checked against the engines.
+- **Memory Forensics:** lines starting with `#` in an uploaded CSV are treated as notes and skipped.
+- **Phone launchers removed for now:** `run_wifi.bat`, `run_public.bat` and `scripts/serve.py` are gone; the
+  platform accepts connections only from the computer it runs on. The sign-in stays.
+
 ## 5.1.2: No panel, a smaller name (2026-11-29)
 
 - The creator details sit straight on the page again: the black panel and the capsule around the email are

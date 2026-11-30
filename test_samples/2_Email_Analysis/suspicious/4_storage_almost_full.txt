@@ -1,0 +1,16 @@
+# Cyber Resilience Authority, test sample
+# Page: Email Analysis
+# Expected result: Medium risk
+# How to use: copy the text under the line, paste it into the text box and press Analyze message.
+# Do not copy these notes.
+
+==================== copy everything below this line ====================
+
+From: "Support" <support@cloud-storage-team.net>
+Subject: Storage almost full
+
+Dear user,
+
+Your storage is almost full. Upgrade your plan here: https://tinyurl.com/storage-upgrade
+
+Support team

@@ -1,0 +1,10 @@
+# Cyber Resilience Authority, test sample
+# Page: Ransomware Detection, tab Text / ransom note
+# Expected result: Medium risk
+# How to use: copy the text under the line, paste it into the text box and press Analyze text.
+# Do not copy these notes.
+
+==================== copy everything below this line ====================
+
+Helpdesk ticket 5513: users report that files on the shared drive now end with .encrypted
+and a text file HOW_TO_DECRYPT.txt appeared in every folder.

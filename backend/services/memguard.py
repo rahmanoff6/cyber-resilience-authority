@@ -71,7 +71,9 @@ def parse_csv(data: bytes) -> tuple[list[dict[str, float]], list[str]]:
         text = data.decode("utf-8-sig")
     except UnicodeDecodeError as exc:
         raise ValueError("The CSV file must be UTF-8 text") from exc
-    reader = csv.DictReader(io.StringIO(text))
+    # Lines starting with "#" are notes (the test samples carry short instructions on top) and are skipped.
+    lines = [line for line in text.splitlines(keepends=True) if not line.lstrip().startswith("#")]
+    reader = csv.DictReader(io.StringIO("".join(lines)))
     if not reader.fieldnames:
         raise ValueError("The CSV file has no header row")
     names = feature_names()

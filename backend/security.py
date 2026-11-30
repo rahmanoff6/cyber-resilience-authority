@@ -26,7 +26,7 @@ from urllib.parse import urlsplit
 from backend.config import settings
 
 UNSAFE_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
-# Host names added while running, such as the public link that scripts/serve.py opens.
+# Host names that may be added while the server runs.
 EXTRA_HOSTS: set[str] = set()
 STRICT_CSP = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; "
               "connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; "

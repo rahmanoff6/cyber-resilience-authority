@@ -1,0 +1,12 @@
+# Cyber Resilience Authority, test sample
+# Page: URL Check
+# Expected result: Medium risk
+# How to use: copy ONE link, paste it into URL Check and press Analyze URL.
+# Keep Deep scan off. Do not open these links in a browser.
+
+https://bit.ly/3xYz9Qa
+https://tinyurl.com/claim-your-prize-now
+https://free-gift-cards.xyz/claim
+https://best-deals-online.top/catalog/shoes
+https://example.com/out?url=https://unknown-site.top/page
+http://185.94.111.1/files/update

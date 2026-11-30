@@ -1,0 +1,16 @@
+# Cyber Resilience Authority, test sample
+# Page: Email Analysis
+# Expected result: Low risk
+# How to use: copy the text under the line, paste it into the text box and press Analyze message.
+# Do not copy these notes.
+
+==================== copy everything below this line ====================
+
+From: "GitHub" <noreply@github.com>
+Subject: Your weekly digest
+
+Here is what happened in the repositories you follow this week: 3 new releases, 12 merged pull requests and 5 new discussions.
+
+Read more on https://github.com/
+
+You are receiving this because you subscribed to weekly digests.

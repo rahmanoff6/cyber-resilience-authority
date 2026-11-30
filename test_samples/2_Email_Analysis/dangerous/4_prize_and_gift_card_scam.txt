@@ -1,0 +1,18 @@
+# Cyber Resilience Authority, test sample
+# Page: Email Analysis
+# Expected result: High risk
+# How to use: copy the text under the line, paste it into the text box and press Analyze message.
+# Do not copy these notes.
+
+==================== copy everything below this line ====================
+
+From: "Rewards Center" <winner@lucky-prize-center.top>
+Subject: Congratulations! You have won an iPhone 17
+
+Dear user,
+
+You have been selected as the winner of our monthly prize draw! To claim your prize, pay the small delivery fee with a gift card or Bitcoin within 12 hours.
+
+Click here to claim now: https://prize-claim.click/winner?id=88213
+
+Act now or your prize will be given to someone else!

@@ -1,0 +1,16 @@
+# Cyber Resilience Authority, test sample
+# Page: Email Analysis
+# Expected result: Medium risk
+# How to use: copy the text under the line, paste it into the text box and press Analyze message.
+# Do not copy these notes.
+
+==================== copy everything below this line ====================
+
+From: "Delivery Service" <notify@parcel-status.info>
+Subject: Your parcel is waiting
+
+Dear Customer,
+
+Your parcel could not be delivered. Choose a new delivery date here: https://bit.ly/parcel-redelivery
+
+Delivery Service

@@ -1,0 +1,14 @@
+# Cyber Resilience Authority, test sample
+# Page: URL Check
+# Expected result: High risk
+# How to use: copy ONE link, paste it into URL Check and press Analyze URL.
+# Keep Deep scan off. Do not open these links in a browser.
+
+http://paypal.com.secure-login.xyz/verify?account=update
+https://appleid.apple.com.account-verify.top/signin
+http://login.microsoftonline.com.session-check.xyz/common/oauth2/authorize
+https://www.amazon.com.order-refund.click/account/login
+https://drive-google.share-docs.icu/files/Invoice_2026.pdf.exe
+http://xn--pypal-4ve.com/signin
+http://3232235777/secure/online-banking/login.php
+http://micros0ft-account.xyz/login?redirect=https%3A%2F%2Faccount.microsoft.com

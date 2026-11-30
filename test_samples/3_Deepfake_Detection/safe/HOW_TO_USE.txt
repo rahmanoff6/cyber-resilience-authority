@@ -1,0 +1,5 @@
+# Cyber Resilience Authority, test sample
+# Page: Deepfake Detection
+# Expected result: Unclassified without AI, Low with the local AI on (real camera details)
+# How to use: drop ONE image on the upload area and press Analyze media.
+# These are drawn landscapes with hidden file details; no real person is shown.
