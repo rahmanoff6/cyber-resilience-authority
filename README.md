@@ -12,12 +12,16 @@ reported accuracy.
 Each result says what was detected, the exact evidence, which method produced it and which
 checks passed or raised a flag.
 
+<p align="center"><a href="https://www.youtube.com/watch?v=9JEH4dDfvUs&t=31s"><img src="https://img.youtube.com/vi/9JEH4dDfvUs/maxresdefault.jpg" width="640" alt="Cyber Resilience Authority: full platform overview video on YouTube"></a></p>
+<p align="center"><b><a href="https://www.youtube.com/watch?v=9JEH4dDfvUs&t=31s">Watch the platform overview video on YouTube</a></b></p>
+
 ## User Book and video
 
 * **User Book (PDF):** [`docs/Cyber_Resilience_Authority_User_Book.pdf`](docs/Cyber_Resilience_Authority_User_Book.pdf):
   every page, check and result explained with screenshots, a collection of frequently asked questions and guidelines
   for the proper use of the platform.
-* **Video walkthrough:** coming soon on YouTube. The link will be added here.
+* **Video walkthrough:** [Cyber Resilience Authority, platform overview on YouTube](https://www.youtube.com/watch?v=9JEH4dDfvUs&t=31s): the platform in
+  use, from the Command Center to every analysis page.
 * **Test samples:** [`test_samples/`](test_samples/) holds dangerous, suspicious and safe inputs for every analysis
   page, each with a short note on how to use it and the expected result.
 

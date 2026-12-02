@@ -982,7 +982,7 @@ async function selectCountry(codeOrName, fetchObs = true) {
   const simFrom = state.sim.events.filter(e => e.origin === code).length, simTo = state.sim.events.filter(e => e.target === code).length;
   const here = myLoc.feature === feature && layerOn('location') ? `<span class="me-badge">${esc(t('You are here'))}</span>` : '';
   $('#map-side').innerHTML = `<div class="country-name">${esc(countryName(p))}${here}</div><div class="country-codes">${esc([code, p.iso_a3].filter(Boolean).join(' · ') || 'no ISO code')}</div>
-    <div class="side-section"><h3>Country</h3>${s ? kvTable([['Capital', s.capital], ['Region', t(s.region_wb || p.subregion)], ['Income level', t(s.income_level)],
+    <div class="side-section"><h3>Country</h3>${s ? kvTable([['Capital', s.capital], ['Region', t(p.subregion || s.region_wb)], ['Income level', t(s.income_level)],
       ['Population', s.population ? `${fmtInt(s.population)} (${s.population_year})` : null],
       ['Internet users', s.internet_users_pct != null ? tf('{pct}% of population ({year})', { pct: s.internet_users_pct, year: s.internet_users_year }) : null]])
       + `<p class="muted small">${esc(tf('Source: {provider} ({indicator}; updated {date}).', { provider: src.population?.provider || 'World Bank', indicator: src.population?.indicator || 'SP.POP.TOTL', date: src.population?.last_updated || '-' }))}</p>`

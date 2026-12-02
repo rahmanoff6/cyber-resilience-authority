@@ -9,6 +9,9 @@
   Deepfake Detection, Ransomware Detection (text and files), Memory Forensics and Threat Intelligence. Every file
   starts with a short note: the page, the expected result and what to do. Each sample was checked against the engines.
 - **Memory Forensics:** lines starting with `#` in an uploaded CSV are treated as notes and skipped.
+- **Overview video:** the platform overview is on YouTube and linked from the README.
+- **Country panel:** Region shows the map's geographic subregion (for example Central Asia) instead of the World
+  Bank group, with Russian and Tajik names.
 - **Phone launchers removed for now:** `run_wifi.bat`, `run_public.bat` and `scripts/serve.py` are gone; the
   platform accepts connections only from the computer it runs on. The sign-in stays.
 
