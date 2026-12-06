@@ -22,6 +22,9 @@ checks passed or raised a flag.
   for the proper use of the platform.
 * **Video walkthrough:** [Cyber Resilience Authority, platform overview on YouTube](https://www.youtube.com/watch?v=9JEH4dDfvUs&t=31s): the platform in
   use, from the Command Center to every analysis page.
+* **In Russian (на русском):** the User Book, [`docs/Cyber_Resilience_Authority_User_Book_RU.pdf`](docs/Cyber_Resilience_Authority_User_Book_RU.pdf),
+  and the overview video with Russian narration and on-screen text, in the
+  [`v5.2.0-ru` release](https://github.com/rahmanoff6/cyber-resilience-authority/releases/tag/v5.2.0-ru) (4K, 1080p and subtitles).
 * **Test samples:** [`test_samples/`](test_samples/) holds dangerous, suspicious and safe inputs for every analysis
   page, each with a short note on how to use it and the expected result.
 
