@@ -25,6 +25,11 @@ checks passed or raised a flag.
 * **In Russian (на русском):** the User Book, [`docs/Cyber_Resilience_Authority_User_Book_RU.pdf`](docs/Cyber_Resilience_Authority_User_Book_RU.pdf),
   and the overview video with Russian narration and on-screen text, in the
   [`v5.2.0-ru` release](https://github.com/rahmanoff6/cyber-resilience-authority/releases/tag/v5.2.0-ru) (4K, 1080p and subtitles).
+* **In Tajik (бо забони тоҷикӣ):** the User Book, [`docs/Cyber_Resilience_Authority_User_Book_TJ.pdf`](docs/Cyber_Resilience_Authority_User_Book_TJ.pdf),
+  with screenshots of the platform's Tajik interface.
+* **Short overview videos:** a quick tour of the six analysis pages, what each one does and what it is for, in English
+  (3 min 43 s) and in Russian (4 min 23 s), in the
+  [`v5.2.0-tj` release](https://github.com/rahmanoff6/cyber-resilience-authority/releases/tag/v5.2.0-tj) (4K, 1080p and subtitles).
 * **Test samples:** [`test_samples/`](test_samples/) holds dangerous, suspicious and safe inputs for every analysis
   page, each with a short note on how to use it and the expected result.
 
